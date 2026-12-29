@@ -132,6 +132,7 @@ test('the status gate covers every job and rejects unexpectedly skipped checks',
   );
   needs.plan.outputs = {
     checks: 'true',
+    scan: 'true',
     full: 'true',
     publish: 'true',
     manual: 'false',
@@ -327,4 +328,35 @@ test('release tags target the version commit and preserve Markdown', async () =>
     createRelease(() => ({ object: { sha: 'wrong' } }), 'tested', log),
     /another commit/
   );
+});
+
+test('package evidence is JSON even when the Husky prepare hook would print a notice', () => {
+  const out = execFileSync(
+    process.execPath,
+    ['scripts/check-npm-tarball-size.mjs'],
+    { env: { ...process.env, HUSKY: '0' }, encoding: 'utf8' }
+  );
+  assert.match(out, /compressed bytes/);
+});
+test('analysis needs matching interpreter evidence and cannot pass with a finding', async (t) => {
+  const { checkCodeqlResults } =
+    await import('../scripts/check-codeql-results.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'anygram-reports-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const check = () => checkCodeqlResults(dir, () => {});
+  assert.throws(check);
+  const report = {
+    version: '2.1.0',
+    runs: [{ tool: { driver: { name: 'CodeQL' } }, results: [] }],
+  };
+  const save = () =>
+    writeFileSync(join(dir, 'analysis.sarif'), JSON.stringify(report));
+  save();
+  assert.throws(check);
+  mkdirSync(join(dir, 'interpreter'));
+  writeFileSync(join(dir, 'interpreter', 'analysis.log'), 'complete');
+  assert.equal(check(), 1);
+  report.runs[0].results.push({ ruleId: 'test' });
+  save();
+  assert.throws(check);
 });

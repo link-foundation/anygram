@@ -49,6 +49,7 @@ export function plan(env) {
     return {
       checks: true,
       full: env.GITHUB_EVENT_NAME !== 'schedule',
+      scan: true,
       publish,
       manual,
     };
@@ -59,6 +60,7 @@ export function plan(env) {
   );
   return {
     ...flags,
+    scan: flags.checks && env.PR_ACTION === 'ready_for_review',
     full: flags.checks && env.PR_ACTION === 'ready_for_review',
   };
 }

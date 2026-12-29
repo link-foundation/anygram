@@ -34,9 +34,9 @@ jobs:
       group: rerun-unacquired-${{ github.event.workflow_run.id }}
       cancel-in-progress: false
     permissions:
-      actions: write
+      actions: write # request failed-job reruns
       contents: read
-      checks: read
+      checks: read # verify the runner allocation annotation
     steps:
       - uses: actions/checkout@v7.0.1
         with:

@@ -5,6 +5,7 @@ export function failures(needs) {
   const required = {
     plan: true,
     quality: true,
+    codeql: flags.scan === 'true',
     fast: flags.checks === 'true',
     test: flags.full === 'true',
     'web-framework-integration': flags.full === 'true',

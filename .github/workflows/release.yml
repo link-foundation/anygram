@@ -48,6 +48,7 @@ jobs:
     outputs:
       checks: ${{ steps.changes.outputs.checks }}
       full: ${{ steps.changes.outputs.full }}
+      scan: ${{ steps.changes.outputs.scan }}
       publish: ${{ steps.changes.outputs.publish }}
       manual: ${{ steps.changes.outputs.manual }}
     steps:
@@ -78,12 +79,13 @@ jobs:
           node scripts/detect-code-changes.mjs
 
   preflight:
+    name: Verify npm trusted publisher
     needs: plan
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      id-token: write
+      id-token: write # npm trusted publisher exchange
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
@@ -97,6 +99,7 @@ jobs:
       - run: node scripts/setup-npm.mjs
 
   quality:
+    name: Quality and dependency checks
     needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -124,7 +127,7 @@ jobs:
         if: needs.plan.outputs.checks == 'true'
         run: |
           while IFS= read -r -d '' lock; do
-            npm audit --audit-level=high --prefix "$(dirname "$lock")"
+            npm audit --package-lock-only --audit-level=high --prefix "$(dirname "$lock")"
           done < <(git ls-files -z package-lock.json 'experiments/*/package-lock.json')
       - uses: actions/setup-python@v7.1.0
         if: needs.plan.outputs.checks == 'true'
@@ -156,6 +159,7 @@ jobs:
           node scripts/check-npm-tarball-size.mjs
 
   fast:
+    name: Pipeline and durable delivery contracts
     needs: plan
     if: needs.plan.outputs.checks == 'true'
     runs-on: ubuntu-24.04
@@ -187,6 +191,53 @@ jobs:
           grep -q '^# todo 0$' contracts.tap
           node experiments/durable-crash.mjs
           node examples/outage-recovery.mjs
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    needs: plan
+    if: needs.plan.outputs.scan == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    env:
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'
+      LGTM_PYTHON_SETUP_VERSION: '3'
+      CODEQL_EXTRACTOR_PYTHON_OPTION_PYTHON_EXECUTABLE_NAME: python3
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate the latest merge result
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/simulate-fresh-merge.sh
+      - if: matrix.language == 'python'
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: github/codeql-action/init@v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          trap-caching: false
+          build-mode: none
+      - run: mkdir "$RUNNER_TEMP/interpreter"
+      - uses: github/codeql-action/analyze@v4.39.3
+        env:
+          CODEQL_ACTION_EXTRA_OPTIONS: >-
+            {"database":{"interpret-results":["--logdir=${{ runner.temp }}/interpreter"]}}
+        with:
+          # Inspect the local result directly, including on read-only forks.
+          upload: never
+          output: codeql-results
+      - name: Reject missing reports, analysis errors and findings
+        run: |
+          cp -R "$RUNNER_TEMP/interpreter" codeql-results/
+          node scripts/check-codeql-results.mjs codeql-results
 
   test:
     name: Test (${{ matrix.runtime }} on ${{ matrix.os }})
@@ -313,10 +364,12 @@ jobs:
         run: deno test --no-config --node-modules-dir=manual --allow-read --allow-env --allow-net=127.0.0.1 ./*.integration.js
 
   release:
+    name: Publish verified npm package and GitHub release
     needs:
       [
         plan,
         quality,
+        codeql,
         fast,
         test,
         terminal-integration,
@@ -331,8 +384,8 @@ jobs:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
     permissions:
-      contents: write
-      id-token: write
+      contents: write # create version commit and release
+      id-token: write # npm trusted publisher exchange
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -358,10 +411,12 @@ jobs:
         run: node scripts/create-github-release.mjs
 
   changeset-pr:
+    name: Create manual changeset PR
     needs:
       [
         plan,
         quality,
+        codeql,
         fast,
         test,
         terminal-integration,
@@ -374,8 +429,8 @@ jobs:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # create the manual changeset branch
+      pull-requests: write # open the changeset PR
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -411,6 +466,7 @@ jobs:
       [
         plan,
         quality,
+        codeql,
         fast,
         preflight,
         test,
