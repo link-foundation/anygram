@@ -204,6 +204,8 @@ export function terminalHarness(
   class FixtureBot extends Constructor {
     constructor(token) {
       super(token, {
+        // Each terminal scenario restarts its synthetic update sequence at 1.
+        durability: false,
         botInfo: { id: 1, is_bot: true, username: 'terminalbot' },
         fetch: fetcher,
         ...botOptions,
