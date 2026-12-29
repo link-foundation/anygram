@@ -103,7 +103,7 @@ def compare() -> None:
 
 def logs() -> None:
     pattern = re.compile(
-        r"##\[(?:error|warning)\]|npm warn|TimeoutNegativeWarning|DeprecationWarning|[0-9]+ vulnerabilities?\b|packages are deprecated|build scripts were ignored|lifecycle scripts|^warning:",
+        r"##\[(?:error|warning)\]|npm warn|Malformed accepted CodeQL|Bot API request timed out|primaryLocationLineHash|TimeoutNegativeWarning|DeprecationWarning|[0-9]+ vulnerabilities?\b|packages are deprecated|build scripts were ignored|lifecycle scripts|^warning:",
         re.IGNORECASE,
     )
     with (folder / "diagnostics.tsv").open("w") as out:

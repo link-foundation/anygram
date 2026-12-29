@@ -1058,7 +1058,7 @@ experiments/budget-runner-demo.sh	022b6c1f151e0f5563e74f1d85a5be4926c624a24608b0
 experiments/check-duplication-gate.mjs	-	-	bd20e6384e4086da7342a07f13df330ba9d916c082fb5635423d4ca53e2d9ae4	compared by path and digest
 experiments/check_issue_149_upstream.py	-	10576185db5137c941aef009b2dfb60b9ae1e73b588a8339f37bd371e2826c9a	-	compared by path and digest
 experiments/ci-lockfile-probe.mjs	764e065e4d5b720387bcef84065e1a47265d1b13868cbaf979cdd00582c52c5f	-	-	compared by path and digest
-experiments/ci.test.mjs	-	-	3eae93fe5a99a9acf714252a9f34a6f294b3e4e0d31d140eb8f73ff2c35a459c	compared by path and digest
+experiments/ci.test.mjs	-	-	90fc2b4dfb0811bca5dfaac1104517e1d31aecdd8edfdb0200cc26b36c5db7ee	compared by path and digest
 experiments/cli-symlink-probe.mjs	971b56d93654440aa03c98913dda627ab42282d99de59b95505521a0343ccd0a	-	-	compared by path and digest
 experiments/codemod-visible-skips.mjs	a213a8c3373332e02bf9ffcc5f35d4362e8d5184acdd2679da99bfb1097ab811	-	-	compared by path and digest
 experiments/collect-community-source.mjs	-	-	b4777ca965132b6335b6d1e79553799d198d0930025350b1c24f6e30b1c61102	compared by path and digest
@@ -1070,7 +1070,7 @@ experiments/collect-meta-source.mjs	-	-	5b5b5ae0e4ec063a1e5e9aa64c7e106ddd5ddf74
 experiments/collect-research.mjs	-	-	aaefe423e33d41424b0b2f5448d88c3d8479847d347685cf5c40e81d0c83fa10	compared by path and digest
 experiments/collect-terminal-source.mjs	-	-	f5381dc7eafc8fd44fa826fed6a7d07454adc3a0346c3d6463ac3ef70769ac26	compared by path and digest
 experiments/collect-test-inventory.mjs	-	-	69e0e0c2f2f17340b384d0cf46305a6296a5c6e16d3035fbd7a22abc4b713da8	compared by path and digest
-experiments/compare-ci.py	-	-	10fe552ddce4afa101c437a8a860106d98dceecebb8a823c9ebe482b076d8cba	compared by path and digest
+experiments/compare-ci.py	-	-	130d44ef6aad6d0b93bc508d1074a6724c2e9a03000cfdc5c56bb6a2d4e4669e	compared by path and digest
 experiments/composer-before-loader.mjs	-	-	6702beafb1499f4d1c31c601ce8d6735c9f24e7439d926324622a45411cbfa2b	compared by path and digest
 experiments/composer-fluency-check.mjs	-	-	da0479a4765d0f8767bf662e43f7e804778b3b8f0cf79bebd9efe691a5e5709e	compared by path and digest
 experiments/composer-types-runtime/package-lock.json	-	-	c386723ecd3883f2eb6172bdfc3b02df3bc46a2667dd8aba9107ada4f52c96b2	compared by path and digest
@@ -1296,7 +1296,7 @@ scripts/changesets.mjs	-	-	8e9cdc559320185edcee6f9f3c921019b7a547efed8b79e440647
 scripts/check-artifact-archive.mjs	73c77eee765e28b20f5844cdd3e5aa33c1c2880f4d809c44c12f76700c42dd3e	-	-	No artifact transfer, app build, website, container or Python distribution
 scripts/check-changesets.mjs	a110f3cdf37150379b221a6800843bd47f9870fc3ae69b5582c8ba582a9d9632	-	7eda86c1d5cf8a11af4ab66abc09d99248d6967bef34a4bcce2fcee3e4877db5	Anygram implementation
 scripts/check-ci-workflows.mjs	69c44820a4431cf3762d84cda69fae99e4aea544ba1a3b73e3dc997c37b3d292	-	-	actionlint, zizmor, job deadlines, pipeline-status.mjs and ci.test.mjs
-scripts/check-codeql-results.mjs	adea9d3e37dd6ed973cab3daa95b3e9c5482b194e835377a7072e4678e039de3	-	decbace55d91593992025d9cfd355eacd65238bc7e8acbc16504b0298853a995	Anygram implementation
+scripts/check-codeql-results.mjs	adea9d3e37dd6ed973cab3daa95b3e9c5482b194e835377a7072e4678e039de3	-	f321b093f8ae4a6103f632435dbd73be5a1c0cafa500ba885d5546a900e39c2c	Anygram implementation
 scripts/check-dependency-graph.sh	7f8347dce68cdfb9ee83c8f4df334bb077c6c3dac51577b64d970cbd6e85c8bc	98bbbc0cb9f3d59c735c8befbba78ce5384e57e11732e117d7b5dfb259ae6c39	-	quality lock audits and codeql jobs
 scripts/check-deprecated-packages.mjs	e8f38d8dd92627da360e330331324226e653006ce06780e94fc727627985d25e	a96d05fd3fd43afc499f3db6f6052a2312c321a6dea639b00349cb9c58336e11	-	quality lock audits and codeql jobs
 scripts/check-desktop-compat.mjs	e89f89a34061dec309f54ae52dad1f740e8ff732b09c50d0b4cd254d993f0f10	-	-	No artifact transfer, app build, website, container or Python distribution
@@ -1712,7 +1712,7 @@ tests/bot-context-services.test.js	-	-	b025804dd940f58eabd5dfde5db318cd11c00493a
 tests/bot-file-links.test.js	-	-	b9e974f3484e3a9d8d8f4bc32b1ba6e7785689ee9565edc7efbb07a31f1b969c	compared by path and digest
 tests/bot-handler-errors.test.js	-	-	a8ceb0532a3ab89bc8f1baa9488b8d37e7d17deb01aa54ec13da2c02ebad7029	compared by path and digest
 tests/bot-model-facts.test.js	-	-	562746cc8f5b179ae46414c7775dd3d7c4070b65d5f65afb606c8c1912fe8ba0	compared by path and digest
-tests/bot-operations.test.js	-	-	b7594fc790375a801bc2f17a276e94ab259b515eb8fbbe403e071bae4a7d0ac7	compared by path and digest
+tests/bot-operations.test.js	-	-	eea8b4c9e8a8b18e66ac66aa94f53d82445d113d5c69ee7e1320b133aea4cb6b	compared by path and digest
 tests/bot-positional-api.test.js	-	-	604ce66135ecffe22c13fb4df545abbae33286bc6a90f1f81e6b5b3db94d19d5	compared by path and digest
 tests/bot-positional-wire.test.js	-	-	81d1e310285248bc0c3d3531c12e8e1dd5d92dbcc28b63e74a4cd6c3e9214326	compared by path and digest
 tests/bot-query-composer.test.js	-	-	b333f199e6b05e1fcda86990c1ff379bc29bf5a0118af690b87fd91eb1b790ef	compared by path and digest
