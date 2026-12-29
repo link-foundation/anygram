@@ -907,15 +907,16 @@ message documents use the advertised size and can refresh expired file reference
 by reloading the original message. For other origins, provide
 `refreshFileReference`; refreshes are bounded and never resend a message.
 
-Node >=20.18.3 is required. Tests also run on Bun and Deno.
+Node >=20.18.3 is required at runtime. Use Node 24 for development tools.
+Bun and Deno share the dependencies installed from the npm lockfile.
 
 ```sh
-npm install
+npm ci
 npm test
 npm run check
 npm run typecheck
 bun test
-deno test --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
+deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 ```
 
 The pinned schema corpus exercises all 869 methods and 1,758 non-boolean

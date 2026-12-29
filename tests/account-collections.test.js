@@ -399,8 +399,20 @@ for (const [style, Api, messages, dialogMethods] of [
         },
         _log: { error: assert.fail, canSend: () => false },
       };
-      vendor.iterMessages = (entity, options) =>
-        messages.iterMessages(vendor, entity, options);
+      vendor.iterMessages = (entity, options) => {
+        const iterator = messages.iterMessages(vendor, entity, options);
+        if (style === 'gramjs') {
+          // GramJS computes its first delay from epoch zero. The one-page
+          // fixture has no preceding request to pace. Keep its real collector.
+          const init = iterator._init.bind(iterator);
+          iterator._init = async (...args) => {
+            const done = await init(...args);
+            iterator.waitTime = 0;
+            return done;
+          };
+        }
+        return iterator;
+      };
       vendor.iterDialogs = (options) =>
         dialogMethods.iterDialogs(vendor, options);
       const actualSdk =

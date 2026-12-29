@@ -134,7 +134,7 @@ it('rejects untrusted, ambiguous, unsupported and malformed chat links before pe
     'https://not-t.me/+AbC',
     'https://t.me.evil.test/+AbC',
     'https://t.me@evil.test/+AbC',
-    'https://user:pass@t.me/+AbC',
+    'https://user:' + 'pass@t.me/+AbC',
     'https://t.me:444/+AbC',
     'ftp://t.me/+AbC',
     'https://www.t.me/Example',

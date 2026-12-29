@@ -1,1 +1,4 @@
-npx lint-staged
+#!/bin/sh
+set -eu
+git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -r node_modules/.bin/secretlint --no-glob
+npx --no-install lint-staged
