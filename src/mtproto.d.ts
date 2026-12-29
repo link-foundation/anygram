@@ -764,6 +764,7 @@ export declare class WebSocketTransport extends TcpTransport {
   constructor(options?: WebSocketTransportOptions);
 }
 export interface MtprotoOptions extends TcpTransportOptions {
+  durability?: false | import('./durability.js').DurabilityOptions;
   apiId?: number;
   apiHash?: string;
   dc?: number;
@@ -797,6 +798,8 @@ export interface MtprotoReceipt<T = unknown> {
   dc: number;
 }
 export declare class Mtproto {
+  readonly pacing: import('./durability.js').Admission;
+  readonly recovery?: import('./durability.js').Recovery;
   constructor(options?: MtprotoOptions);
   codec: TlCodec;
   dc: number;
