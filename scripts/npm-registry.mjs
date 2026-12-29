@@ -67,6 +67,7 @@ export function buildPackageVersionUrl(packageName, version, registryUrl) {
  * @param {string} packageName
  * @param {string} version
  * @param {object} options
+ * @param {string} [options.integrity] Expected npm pack subresource integrity
  * @param {Function} [options.fetchFn]
  * @param {string} [options.registryUrl]
  * @returns {Promise<boolean>}
@@ -75,6 +76,7 @@ export async function isPackageVersionPublished(
   packageName,
   version,
   {
+    integrity,
     fetchFn = fetch,
     registryUrl = getNpmRegistryFromEnv() || DEFAULT_NPM_REGISTRY_URL,
   } = {}
@@ -104,6 +106,11 @@ export async function isPackageVersionPublished(
 
   const metadata = await response.json();
   assertVersionDocument(metadata, packageName, version);
+  if (integrity !== undefined && metadata.dist?.integrity !== integrity) {
+    throw new Error(
+      `npm tarball integrity mismatch for ${packageName}@${version}`
+    );
+  }
   return true;
 }
 

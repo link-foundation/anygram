@@ -294,6 +294,21 @@ test('npm errors cannot masquerade as absent or successful versions', async () =
   await assert.rejects(
     lookup({ ok: true, json: () => ({ name: 'other', version: '1.2.3' }) })
   );
+  const verified = (integrity) =>
+    isPackageVersionPublished('anygram', '1.2.3', {
+      integrity: 'expected',
+      fetchFn: () => ({
+        ok: true,
+        json: () => ({
+          name: 'anygram',
+          version: '1.2.3',
+          dist: { integrity },
+        }),
+      }),
+    });
+  assert.equal(await verified('expected'), true);
+  await assert.rejects(verified(), /integrity mismatch/);
+  await assert.rejects(verified('other'), /integrity mismatch/);
   let writes = 0;
   const options = {
     exists: () => writes === 1,

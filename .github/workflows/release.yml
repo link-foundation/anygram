@@ -413,8 +413,8 @@ jobs:
           BUMP_TYPE: ${{ inputs.bump_type }}
           RELEASE_DESCRIPTION: ${{ inputs.description }}
         run: node scripts/version-and-commit.mjs --mode "$RELEASE_MODE"
-      - run: node scripts/check-npm-tarball-size.mjs
-      - run: node scripts/publish-to-npm.mjs
+      - name: Check package size, publish and verify registry integrity
+        run: node scripts/publish-to-npm.mjs
       - env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/create-github-release.mjs

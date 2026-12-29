@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { manifest, root } from './changesets.mjs';
+import { checkNpmTarballSize } from './check-npm-tarball-size.mjs';
 import { retryRead } from './github-api.mjs';
 import {
   isPackageVersionPublished,
@@ -35,10 +36,19 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const registryUrl = DEFAULT_NPM_REGISTRY_URL;
+  const [pack] = checkNpmTarballSize({ cwd: root });
+  if (
+    pack.name !== manifest.name ||
+    pack.version !== manifest.version ||
+    !/^sha512-[A-Za-z0-9+/]{86}==$/.test(pack.integrity)
+  ) {
+    throw new Error('Missing or inconsistent npm pack identity');
+  }
   const result = await publish({
     exists: () =>
       isPackageVersionPublished(manifest.name, manifest.version, {
         registryUrl,
+        integrity: pack.integrity,
       }),
     upload: () =>
       execFileSync(
