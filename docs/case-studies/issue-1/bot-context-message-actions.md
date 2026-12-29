@@ -3,7 +3,7 @@
 This change binds all 29 pinned grammY 1.46.0 and 14 pinned Telegraf 4.16.3
 message action helpers, plus Telegraf's persistent chat action, through existing
 shared positional APIs. Independent arguments and 17 event shapes live in
-[`tests/fixtures/context-message-actions.js`](../../../../tests/fixtures/context-message-actions.js).
+[`tests/fixtures/context-message-actions.js`](../../../tests/fixtures/context-message-actions.js).
 Inventory assertions check actual SDK prototypes. Immutable SDK source
 fingerprints are recorded in [the delivery comparison](bot-context-delivery.md).
 
@@ -63,7 +63,7 @@ overrides, immutable inputs, every helper's cancellation and pre-cancellation,
 eight selected-backend HTTP cases and eight independently bounded media-source
 deadlines. HTTP cases compare forwarding, reactions, bulk deletion and inline
 editing through actual native, grammY, Telegraf and node-telegram-bot-api backends.
-The [checked example](../../../../examples/typed-bot-context-message-actions.ts)
+The [checked example](../../../examples/typed-bot-context-message-actions.ts)
 retains SDK-specific context signatures and shared request controls.
 
 All 1,780 core cases pass on Node, Bun and Deno. The 119 focused Node 20

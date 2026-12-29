@@ -1,4 +1,5 @@
 """Extract public field facts from an archived official Bot API page."""
+
 import hashlib
 import json
 import re
@@ -61,9 +62,11 @@ class Models(HTMLParser):
         if self.section is None:
             return
         if tag in ("td", "th") and self.cell is not None:
+            assert self.row is not None
             self.row.append(re.sub(r"\s+", " ", "".join(self.cell)).strip())
             self.cell = None
         if tag == "tr" and self.row is not None:
+            assert self.table is not None
             self.table.append(self.row)
             self.row = None
         if tag == "table" and self.table is not None:
@@ -79,9 +82,15 @@ class Models(HTMLParser):
 
 def fact(row):
     name, kind, description = row
-    result = {"name": name, "type": kind, "optional": description.startswith("Optional")}
+    result = {
+        "name": name,
+        "type": kind,
+        "optional": description.startswith("Optional"),
+    }
     # Record only explicit constant facts, never explanatory prose.
-    match = re.search(r'(?:always|must be) [“"]([^”"]+)[”"]', description, re.I)
+    match = re.search(
+        r'(?:always|must be) [“"]([^”"]+)[”"]', description, re.IGNORECASE
+    )
     if kind == "String" and match:
         result["values"] = [match[1]]
     elif kind == "String" and name in ("type", "status", "source"):
@@ -89,15 +98,17 @@ def fact(row):
         if match and match[1] not in ("one", "either", "a", "the"):
             result["values"] = [match[1]]
     if kind == "String" and "values" not in result:
-        choices = re.search(r'(?:one of|can be(?: either)?)\s+(?=[“"])', description, re.I)
+        choices = re.search(
+            r'(?:one of|can be(?: either)?)\s+(?=[“"])', description, re.IGNORECASE
+        )
         if choices:
-            quoted = re.findall(r'“([^”]+)”|"([^"]+)"', description[choices.end():])
+            quoted = re.findall(r'“([^”]+)”|"([^"]+)"', description[choices.end() :])
             values = list(dict.fromkeys(a or b for a, b in quoted))
             if values:
                 result["values"] = values
     if kind == "String" and "attach://" in description:
         result["upload"] = True
-    if kind == "Integer" and re.search(r"always 0(?:\.|$)", description, re.I):
+    if kind == "Integer" and re.search(r"always 0(?:\.|$)", description, re.IGNORECASE):
         result["values"] = [0]
     return result
 
@@ -108,7 +119,11 @@ def extract(source):
     names = {s["name"].lower(): s["name"] for s in parser.sections}
     output = []
     for section in parser.sections:
-        tables = [t for t in section["tables"] if t and t[0] == ["Field", "Type", "Description"]]
+        tables = [
+            t
+            for t in section["tables"]
+            if t and t[0] == ["Field", "Type", "Description"]
+        ]
         if len(tables) > 1:
             raise ValueError(f"Multiple field tables: {section['name']}")
         fields = [fact(row) for row in tables[0][1:]] if tables else []
@@ -118,12 +133,16 @@ def extract(source):
             alternatives = ["String", f"Array of {section['name']}"]
         elif "String can be used instead of this object" in intro:
             alternatives = ["String"]
-        output.append({
-            "name": section["name"],
-            "fields": fields,
-            "alternatives": alternatives,
-            "members": list(dict.fromkeys(names[n] for n in section["members"] if n in names)),
-        })
+        output.append(
+            {
+                "name": section["name"],
+                "fields": fields,
+                "alternatives": alternatives,
+                "members": list(
+                    dict.fromkeys(names[n] for n in section["members"] if n in names)
+                ),
+            }
+        )
     return output
 
 
@@ -135,5 +154,9 @@ if __name__ == "__main__":
         "sha256": hashlib.sha256(data).hexdigest(),
         "models": extract(data.decode()),
     }
-    Path(sys.argv[2]).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
-    print(f"Extracted {len(result['models'])} models, {sum(len(m['fields']) for m in result['models'])} fields")
+    Path(sys.argv[2]).write_text(
+        json.dumps(result, indent=2, ensure_ascii=False) + "\n"
+    )
+    print(
+        f"Extracted {len(result['models'])} models, {sum(len(m['fields']) for m in result['models'])} fields"
+    )

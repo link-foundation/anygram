@@ -6,7 +6,7 @@ derive context identifiers and call the shared positional APIs, retaining the
 selected backend and request controls. Production imports no optional SDK.
 
 The independently supplied argument inventory is
-[`tests/fixtures/context-admin.js`](../../../../tests/fixtures/context-admin.js).
+[`tests/fixtures/context-admin.js`](../../../tests/fixtures/context-admin.js).
 Each helper is checked against the actual SDK prototype and API payloads. The
 source fingerprints are the same pinned contexts documented in
 [the delivery comparison](bot-context-delivery.md).
@@ -55,7 +55,7 @@ All checks distinguish an absent identifier from zero.
 Declarations reuse regenerated positional argument tuples, remove the context
 prefixes and preserve SDK-specific signatures. Optional unpin message identifiers
 remain optional. The checked
-[example](../../../../examples/typed-bot-context-admin.ts) exercises author,
+[example](../../../examples/typed-bot-context-admin.ts) exercises author,
 forum, business, subscription, cancellation and the two moderation styles.
 Complete SDK argument/result models remain unfinished.
 

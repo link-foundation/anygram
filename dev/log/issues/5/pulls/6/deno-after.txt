@@ -1,0 +1,13 @@
+Check tests/bot-api-compatibility.test.js
+running 9 tests from ./tests/bot-api-compatibility.test.js
+matches the actual grammY text edit signature used by terminal output ... ok (2ms)
+preserves the actual Telegraf chat and inline edit signatures ... ok (1ms)
+edits inline messages through the grammY API and forwards cancellation ... ok (484µs)
+routes Bot context edits independently of positional API style ... ok (6ms)
+routes Telegraf context edits independently of positional API style ... ok (3ms)
+exposes structured Bot API failures for unchanged terminal edit recovery ... ok (6ms)
+preserves actual grammY and Telegraf structured error data through normalization ... ok (269µs)
+redacts tokens from all structured native Bot API error aliases ... ok (2ms)
+constructs a direct context with an independent Telegraf API view ... ok (204µs)
+
+ok | 9 passed | 0 failed (28ms)

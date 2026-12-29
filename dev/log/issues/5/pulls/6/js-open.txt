@@ -1,0 +1,24 @@
+417	PR test gate skips changes to the temp cleanup adapter and release badge fixture
+416	Release change detection can skip failed code after a docs-only push to main
+415	Release validation rejects main after the preview writer lands generated screenshots
+414	Check registry visibility before repeating a publish after a lost response
+413	Validate packaged Electron payloads before uploading desktop artifacts
+412	npm audit report accepts an empty findings map even when metadata reports high severity findings
+411	Bind new release tags to the packaged commit when main advances
+410	Require a matching latest run before replaying unacquired jobs
+409	Security scope can skip every scanner when the latest successful push is HEAD
+408	Avoid exhausting all hosted macOS test retries on the same congested arm64 pool
+407	Distinguish assigned hosted test runners timing out with no recorded steps
+406	Scheduled tool check recommends a browser-commander upgrade incompatible with the pinned preview image
+405	CI emits YAML anchor and Windows Git fixture warnings in otherwise successful jobs
+404	Separate manual validation from publishing and support the ready-for-review test tier
+403	Guard runner retries against incomplete attempt job lists
+402	Pipeline Status labels a pull request head as main in cancellation diagnostics
+401	Runner recovery accepts fewer jobs than total_count and can miss a mixed failure
+400	Docker preflight cleanup can lose relative Location headers under Git Bash on Windows
+399	Workflows status gate accepts skipped mandatory checks
+398	Separate dependency graph CLI diagnostics from comparison evidence
+397	First-publish guidance recommends retired classic npm tokens
+396	npm tarball gate fails when a prepack script prints progress
+395	Lychee retry accepts a truncated report when only one of two errors recovers
+394	A stale optional NPM_TOKEN fails release preflight even after successful npm OIDC exchange

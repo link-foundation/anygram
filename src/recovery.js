@@ -11,6 +11,9 @@ function advance(progress, key, id) {
     progress[key] = id;
   }
 }
+function receipt(rows, key) {
+  return Object.getOwnPropertyDescriptor(rows, key)?.value;
+}
 function due(row, now) {
   if (row.until > now) {
     return false;
@@ -171,7 +174,7 @@ export class Recovery {
   }
   owned(work, change) {
     return this.tx((state, now) => {
-      const row = state.rows[work.row.key];
+      const row = receipt(state.rows, work.row.key);
       if (row?.lease !== work.lease || row.until <= now) {
         throw new Error('Lost handler lease');
       }
@@ -221,7 +224,7 @@ export class Recovery {
         backend: this.backend(),
       };
     });
-    return this.tx((state, now) => {
+    return await this.tx((state, now) => {
       if (state.rows[info.key] || state.retired[info.key]) {
         return false;
       }
@@ -246,7 +249,7 @@ export class Recovery {
     });
   }
   async markRead(key) {
-    const row = await this.tx((s) => s.rows[key]);
+    const row = await this.tx((s) => receipt(s.rows, key));
     if (
       !row?.id ||
       row.status !== 'done' ||
@@ -264,7 +267,7 @@ export class Recovery {
     });
     if (result === true) {
       await this.tx((s) => {
-        s.rows[key].markedRead = true;
+        receipt(s.rows, key).markedRead = true;
       });
     }
     return result;
@@ -272,7 +275,7 @@ export class Recovery {
   claim(key, nested) {
     const lease = randomUUID();
     return this.tx((s, t) => {
-      const row = s.rows[key];
+      const row = receipt(s.rows, key);
       if (!row || !due(row, t)) {
         return;
       }
@@ -507,7 +510,7 @@ export class Recovery {
   }
   replay(key, { duplicateRisk = false } = {}) {
     return this.tx((s) => {
-      const row = s.rows[key];
+      const row = receipt(s.rows, key);
       if (!row || row.lease) {
         throw new Error('Unavailable receipt');
       }

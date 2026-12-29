@@ -3,7 +3,7 @@
 This change binds 51 grammY 1.46.0 and 27 Telegraf 4.16.3 context helper names to
 the existing shared positional APIs. The independently supplied arguments and
 ten event shapes live in
-[`tests/fixtures/context-services.js`](../../../../tests/fixtures/context-services.js).
+[`tests/fixtures/context-services.js`](../../../tests/fixtures/context-services.js).
 Both inventory sizes and every helper's existence on the actual SDK prototype
 are asserted. The SDK context fingerprints are recorded in
 [the delivery comparison](bot-context-delivery.md).
@@ -65,7 +65,7 @@ Public API argument widths reuse the already regenerated grammY signature facts.
 The same binding now preserves administration override calls without duplicating
 an SDK implementation. Context declaration types share prefix-removal machinery
 and the regenerated positional argument tuples. A
-[checked example](../../../../examples/typed-bot-context-services.ts) exercises
+[checked example](../../../examples/typed-bot-context-services.ts) exercises
 both styles. Complete SDK argument/result models remain open.
 
 The 96 focused service cases pass, as does the new administration override case.

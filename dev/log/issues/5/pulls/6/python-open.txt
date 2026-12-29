@@ -1,0 +1,25 @@
+237	Release change detection can skip failed code after a docs-only push to main
+236	PyPI release gate accepts unrelated HTTP 200 metadata as the requested version
+235	Verify Codecov uploader signer trust on fresh Linux runners
+234	Bind new release tags to the packaged commit when main advances
+233	Distinguish assigned hosted test runners timing out with no recorded steps
+232	CodeQL probes python2 on a Python 3-only runner despite explicit interpreter settings
+231	Runner recovery accepts fewer jobs than total_count and can miss a mixed failure
+230	Workflows status gate accepts skipped mandatory checks
+229	Lychee retry accepts a truncated report when only one of two errors recovers
+224	Dependabot health can report success on malformed pull state or missing author
+223	Change detection counts generated .gitkeep draft markers as code
+222	Reject invalid PREFLIGHT_MODE values before running release checks
+221	Pipeline status accepts an empty needs object as a successful run
+220	Reject failed stored CodeQL analyses even when the upload and local report checks succeed
+219	Dependency review annotates unchanged dependencies during lock format changes
+218	Reject malformed or mismatched GitHub release receipts before skipping publication
+217	Distinguish retired multi-ecosystem groups in Dependabot health reports
+216	Runner recovery can restart an obsolete release run after a newer push
+215	Check the locked CI credential scanner for new Secretlint releases
+214	Avoid the pipx setuptools warning in the pedantic Zizmor audit
+211	Address all 4 open issues in link-foundation/python-ai-driven-development-pipeline-template
+210	Dependency graph probe accepts malformed comparison records as enabled
+209	Manifest verification counts a descriptor annotation as a published architecture
+208	Docker Hub preflight misreads proxy headers and passes release with an unverified target
+207	File-size check rejects exactly 1,000 lines when a source ends with a newline

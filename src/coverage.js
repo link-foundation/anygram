@@ -65,6 +65,9 @@ function validate(options) {
       'Explicit archive consent, credentials, chat and verification required'
     );
   }
+  return validateBounds(limit, maxPages, overlap);
+}
+function validateBounds(limit, maxPages, overlap) {
   if (
     !Number.isInteger(limit) ||
     limit < 1 ||
@@ -80,12 +83,10 @@ function validate(options) {
   }
   return { limit, maxPages, overlap };
 }
-async function verified(record, options, range, now) {
-  const { source, chat, credential } = options;
-  const update = record.update;
+function checkRecord(update, chat) {
   const body = update?.message ?? update?.edited_message;
   const fields = Object.keys(update ?? {}).filter((k) => k !== 'update_id');
-  const date = 1000 * (body?.edit_date ?? body?.date);
+
   if (
     !body ||
     fields.length !== 1 ||
@@ -93,7 +94,17 @@ async function verified(record, options, range, now) {
       (!Number.isSafeInteger(body.edit_date) || body.edit_date < body.date)) ||
     String(body.chat?.id) !== String(chat) ||
     !Number.isSafeInteger(body.message_id) ||
-    !Number.isSafeInteger(update.update_id) ||
+    !Number.isSafeInteger(update.update_id)
+  ) {
+    throw new Error('Invalid history record');
+  }
+  return 1000 * (body.edit_date ?? body.date);
+}
+async function verified(record, options, range, now) {
+  const { source, chat, credential } = options;
+  const update = record.update;
+  const date = checkRecord(update, chat);
+  if (
     !Number.isSafeInteger(date) ||
     date < range.from ||
     date >= range.to ||
@@ -150,16 +161,7 @@ export async function backfill(runtime, options) {
       cursor,
       limit,
     });
-    if (
-      !Array.isArray(result.records) ||
-      result.records.length > limit ||
-      (result.next !== undefined &&
-        (typeof result.next !== 'string' ||
-          result.next === cursor ||
-          result.next.length > 4096))
-    ) {
-      throw new Error('Invalid archive page');
-    }
+    validatePage(result, limit, cursor);
     const updates = [];
     for (const record of result.records) {
       const { prior, update } = await verified(
@@ -199,4 +201,17 @@ export async function backfill(runtime, options) {
     cursor = result.next;
   }
   return status;
+}
+
+function validatePage(result, limit, cursor) {
+  if (
+    !Array.isArray(result.records) ||
+    result.records.length > limit ||
+    (result.next !== undefined &&
+      (typeof result.next !== 'string' ||
+        result.next === cursor ||
+        result.next.length > 4096))
+  ) {
+    throw new Error('Invalid archive page');
+  }
 }

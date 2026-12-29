@@ -1,0 +1,16 @@
+Testing validate-changeset.mjs exists... PASSED
+Testing validate-changeset.mjs syntax check... PASSED
+Testing validate-changeset.mjs rejects unavailable comparisons... PASSED
+Testing merge-changesets.mjs exists... PASSED
+Testing merge-changesets.mjs syntax check... PASSED
+Testing merge-changesets.mjs combines multiple changesets... PASSED
+Testing merge-changesets.mjs uses highest bump type (major)... PASSED
+Testing merge-changesets.mjs skips with single changeset... PASSED
+Testing merge-changesets.mjs skips with no changesets... PASSED
+Testing validate-changeset.mjs format validation... PASSED
+
+==================================================
+Test Results for changeset scripts:
+  Passed: 10
+  Failed: 0
+==================================================

@@ -444,12 +444,7 @@ export class Mtproto {
       }
       this.onUpdate = (value) => manager.feed(value);
       await manager.initialize();
-      for (let count = 0; count < maxPolls && !signal.aborted; count++) {
-        await manager.tick();
-        signal.throwIfAborted();
-        await this.pollUpdates({ ...options, signal });
-        await this.drainUpdates(signal);
-      }
+      await this.#pollUpdates(manager, maxPolls, signal, options);
     } catch (error) {
       recordUpdateFailure(failures, error, signal);
     } finally {
@@ -467,6 +462,14 @@ export class Mtproto {
     return manager?.state;
   }
 
+  async #pollUpdates(manager, maxPolls, signal, options) {
+    for (let count = 0; count < maxPolls && !signal.aborted; count++) {
+      await manager.tick();
+      signal.throwIfAborted();
+      await this.pollUpdates({ ...options, signal });
+      await this.drainUpdates(signal);
+    }
+  }
   invoke(request, options) {
     const { method, params } = requestOf(request);
     return this.call(method, params, options);

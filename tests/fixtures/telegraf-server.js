@@ -16,7 +16,8 @@ export async function telegrafTlsOptions() {
   };
 }
 
-export function telegrafServerRequest(server, tls, options = {}) {
+export async function telegrafServerRequest(server, tls, options = {}) {
+  const ca = tls ? (await telegrafTlsOptions()).cert : undefined;
   const body = options.body ?? JSON.stringify(webhookUpdate);
   return new Promise((resolve, reject) => {
     const request = (tls ? httpsRequest : httpRequest)(
@@ -26,7 +27,7 @@ export function telegrafServerRequest(server, tls, options = {}) {
         path: '/hook',
         method: 'POST',
         agent: false,
-        rejectUnauthorized: false,
+        ca,
         headers: { 'x-telegram-bot-api-secret-token': 'secret' },
         ...options,
       },

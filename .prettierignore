@@ -10,3 +10,6 @@ CLAUDE.md
 # Case study raw data files (downloaded from external sources)
 docs/case-studies/*/data/
 src/schema/*.json
+
+# Raw investigation snapshots and CI logs
+dev/log/

@@ -1,0 +1,7 @@
+link-foundation/js-ai-driven-development-pipeline-template:scripts/rerun-unacquired.mjs: * - `rerun` (default; .github/workflows/rerun-unacquired.yml): reads the
+link-foundation/disk-space-saviour:scripts/rerun-unacquired.mjs: * - `rerun` (default; .github/workflows/rerun-unacquired.yml): reads the
+link-foundation/link-cli:dev/log/issues/172/pulls/174/templates/java-tree.txt: .github/workflows/rerun-unacquired.yml
+link-foundation/link-cli:dev/log/issues/172/pulls/174/templates/java-tree.txt: experiments/rerun-unacquired.test.mjs
+link-foundation/links-notation:docs/releases.md: `rerun-unacquired.yml`, up to the third attempt; after that, run
+link-foundation/link-cli:dev/log/issues/165/pulls/166/templates/js/selected-files.txt: .github/workflows/rerun-unacquired.yml
+link-foundation/link-cli:dev/log/issues/165/pulls/166/templates/js/selected-files.txt: scripts/rerun-unacquired.mjs

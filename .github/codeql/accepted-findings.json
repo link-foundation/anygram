@@ -1,0 +1,37 @@
+[
+  {
+    "ruleId": "js/weak-cryptographic-algorithm",
+    "path": "experiments/secret-legacy-fixtures.mjs",
+    "primaryLocationLineHash": "1bc27bb36f1a3d24:1",
+    "sha256": "93206f479c7565305e5a44bb1d49fae2c3fe9f099be8f2e52201ed35e29efd00",
+    "reason": "Independent legacy v1 reference on deterministic fixture bytes only."
+  },
+  {
+    "ruleId": "js/weak-cryptographic-algorithm",
+    "path": "src/secret-files.js",
+    "primaryLocationLineHash": "cd0fb016849697e4:1",
+    "sha256": "2838ea69db15a1ccbd95a340a72e6b33a5371ea3f7911e81053831b81113cb77",
+    "reason": "Telegram encrypted-file wire fingerprint, required for interoperability. This field is not a message authenticator."
+  },
+  {
+    "ruleId": "js/weak-cryptographic-algorithm",
+    "path": "tests/secret-key-exchange.test.js",
+    "primaryLocationLineHash": "945e05429d6afe1d:1",
+    "sha256": "28a4946cbbf5eee2ce230a2c58743e6891d5e9259a4a5f56f3bddca546388cf4",
+    "reason": "Independent check of the Telegram wire key fingerprint in a test."
+  },
+  {
+    "ruleId": "js/insufficient-password-hash",
+    "path": "src/journal.js",
+    "primaryLocationLineHash": "4c98fe7c8a5e82ca:1",
+    "sha256": "9a02a96f0983f45dd204ad38ce565ac67511e77866104e23f53fa5615c79c538",
+    "reason": "Stable journal namespace derived from a session identifier. No password verifier is stored or checked."
+  },
+  {
+    "ruleId": "js/insufficient-password-hash",
+    "path": "tests/password.test.js",
+    "primaryLocationLineHash": "df1da12f65b3f32:1",
+    "sha256": "f7d37ca7b0c421d7313510c76cf53c1d5edd39f4b2c874efb184b4763dd65f79",
+    "reason": "Test server transcript hash for SRP with a fixed test password. Password derivation separately uses PBKDF2."
+  }
+]

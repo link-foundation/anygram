@@ -110,7 +110,7 @@ export class BotApi extends BotOperations {
       throw new TypeError('Invalid Bot API method');
     }
     options?.signal?.throwIfAborted();
-    return this.pacing.run(method, params, options, (body = params) =>
+    return await this.pacing.run(method, params, options, (body = params) =>
       this.perform(method, body, options)
     );
   }

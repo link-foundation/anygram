@@ -8,6 +8,17 @@ const message = (id, pts) => ({
   pts_count: 1,
 });
 describe('ordered update recovery', () => {
+  it('rejects non-numeric channel keys before updating access hashes', async () => {
+    const manager = new UpdateManager({ invoke: () => {} });
+    await assert.rejects(
+      manager.feed({
+        _: 'updates',
+        chats: [{ _: 'channel', id: 'constructor', access_hash: 42n }],
+        updates: [],
+      }),
+      /Invalid watched channel/
+    );
+  });
   it('recovers a common pts gap, emits missing events, and drops duplicates', async () => {
     const seen = [];
     const calls = [];
