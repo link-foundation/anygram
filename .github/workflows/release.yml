@@ -32,7 +32,9 @@ on:
         required: false
         type: string
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # === DETECT CHANGES - determines which jobs should run ===
@@ -301,6 +303,20 @@ jobs:
         if: matrix.runtime == 'node'
         run: npm install
 
+      - name: Require durable intake and adapter contracts
+        if: matrix.runtime == 'node' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          set -eo pipefail
+          node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js | tee contracts.tap
+          grep -Eq '^# tests [1-9][0-9]+' contracts.tap
+          grep -q 'ok .*all ten backend paths' contracts.tap
+          grep -q 'ok .*recovers once on every transport' contracts.tap
+          grep -q '^# skipped 0$' contracts.tap
+          grep -q '^# todo 0$' contracts.tap
+          node experiments/durable-crash.mjs
+          node examples/outage-recovery.mjs
+
       - name: Run tests (Node.js)
         if: matrix.runtime == 'node'
         run: npm test
@@ -327,7 +343,7 @@ jobs:
 
       - name: Run tests (Deno)
         if: matrix.runtime == 'deno'
-        run: deno test --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
+        run: deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 
   terminal-integration:
     name: Terminal PTY and GIF integration

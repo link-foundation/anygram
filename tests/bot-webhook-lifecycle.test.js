@@ -37,6 +37,7 @@ function customHook(handleUpdate, init = async () => {}) {
 
 it('continues to accept native Fetch requests without an adapter argument', async () => {
   const bot = new Bot('123:webhook', {
+    durability: false,
     client: { canUseWebhookReply: () => true },
   });
   bot.use((ctx) => ctx.api.sendMessage(7, 'Fetch'));
@@ -50,7 +51,10 @@ it('continues to accept native Fetch requests without an adapter argument', asyn
 });
 
 it('bounds preparsed framework updates before middleware dispatch', async () => {
-  const bot = new Bot('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Bot('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   let handled = false;
   bot.use(() => {
     handled = true;
@@ -195,7 +199,10 @@ it('includes unfinished Node request bodies in the deadline and releases listene
       ended++;
     },
   };
-  const bot = new Bot('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Bot('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   await webhookCallback(bot, 'http', {
     timeoutMilliseconds: 0,
     onTimeout: 'return',
@@ -218,7 +225,10 @@ it('cancels an unfinished Fetch request body after its deadline', async () => {
     body,
     duplex: 'half',
   });
-  const bot = new Bot('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Bot('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   const response = await webhookCallback(bot, 'bun', {
     timeoutMilliseconds: 0,
     onTimeout: 'return',
@@ -228,7 +238,7 @@ it('cancels an unfinished Fetch request body after its deadline', async () => {
 });
 
 it('rejects inherited adapter names and invalid timeout/body controls before dispatch', () => {
-  const bot = new Bot('123:webhook');
+  const bot = new Bot('123:webhook', { durability: false });
   for (const name of ['__proto__', 'toString', 'missing']) {
     assert.throws(() => webhookCallback(bot, name), /Unknown webhook adapter/);
   }
@@ -289,6 +299,7 @@ it('includes initialization in the response deadline and does not dispatch after
 
 it('preserves Telegraf start-command registration while blocking webhook polling conflicts', async () => {
   const bot = new Telegraf('123:webhook', {
+    durability: false,
     botInfo: { id: 123, username: 'bot' },
   });
   const callback = webhookCallback(bot, 'callback');

@@ -6,6 +6,7 @@ export const plainPayload = (value) => JSON.parse(JSON.stringify(value));
 export function recordingBot(Constructor) {
   const calls = [];
   const bot = new Constructor('context:fixture', {
+    durability: false,
     api: {
       callApi(method, params, options) {
         calls.push({

@@ -88,6 +88,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
   it(`pre-cancels all ${style} service operations before HTTP`, async () => {
     let requests = 0;
     const bot = new Constructor('services:fixture', {
+      durability: false,
       fetch: async () => {
         requests++;
         return new Response(JSON.stringify({ ok: true, result: true }));
@@ -120,7 +121,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'services:fixture'
         );
-        const bot = new Constructor('services:fixture', { api: client });
+        const bot = new Constructor('services:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(complete, bot.api, {}, bot.telegram);
         await ctx.answerInlineQuery([], { cache_time: 0 });
         await ctx.getUserChatBoosts();

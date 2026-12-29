@@ -86,3 +86,4 @@ export {
   link,
   blockquote,
 } from './formatting.js';
+export { FileJournal } from './journal.js';

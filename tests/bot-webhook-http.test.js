@@ -6,6 +6,7 @@ import { Telegraf } from '../src/index.js';
 /** Finite incoming Telegram-like HTTP requests with an actual Node response. */
 async function incomingWebhook(run) {
   const bot = new Telegraf('123:webhook', {
+    durability: false,
     api: { callApi: async () => true },
   });
   const server = createServer((request, response) => {

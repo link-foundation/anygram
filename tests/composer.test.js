@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import * as anygram from '../src/index.js';
@@ -59,6 +60,7 @@ it('composes nested middleware objects, commands and text handlers like the actu
 
 it('supports a Telegraf start handler while launch controls polling', async () => {
   const bot = new anygram.Telegraf('123:offline', {
+    durability: isolatedJournal(),
     botInfo: { id: 123, username: 'testbot' },
     fetch: () => assert.fail('offline dispatch must not connect'),
   });
@@ -87,7 +89,10 @@ it('shares middleware composition with Bot and rejects repeated next calls', asy
       await next();
     }
   );
-  const bot = new anygram.Bot('123:offline', { botInfo: { id: 123 } });
+  const bot = new anygram.Bot('123:offline', {
+    durability: isolatedJournal(),
+    botInfo: { id: 123 },
+  });
   bot.use(composer);
   await assert.rejects(
     bot.handleUpdate(update('hello')),

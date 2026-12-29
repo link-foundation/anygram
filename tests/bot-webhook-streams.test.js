@@ -15,7 +15,10 @@ it('cancels an overflowing Fetch body without reading the rest or dispatching', 
       cancelled++;
     },
   });
-  const bot = new Bot('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Bot('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   bot.use(() => handled++);
   await assert.rejects(
     webhookCallback(bot, 'bun', { maxBytes: 64 })(
@@ -34,7 +37,10 @@ it('cancels an overflowing Fetch body without reading the rest or dispatching', 
 
 it('rejects aborted Node bodies immediately and releases every owned listener', async () => {
   const request = Object.assign(new EventEmitter(), { headers: {} });
-  const bot = new Bot('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Bot('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   const callback = webhookCallback(bot, 'http', { timeoutMilliseconds: 200 });
   const task = callback(request, { end() {} });
   // Deliver only after the lazy body consumer owns its listeners.
@@ -58,6 +64,7 @@ for (const mode of [
 ]) {
   it(`serves the http adapter ${mode} through real bounded Node sockets`, async () => {
     const bot = new Bot('123:webhook', {
+      durability: false,
       botInfo: { id: 123 },
       client: { canUseWebhookReply: () => true },
     });

@@ -75,6 +75,9 @@ export function webhookOptions(options) {
 export function frameworkWebhook(bot, adapter, options = {}) {
   const { onTimeout, timeoutMilliseconds, maxBytes, secretToken } =
     webhookOptions(options);
+  if (bot.recovery && !secretToken) {
+    throw new Error('Durable webhook requires secretToken');
+  }
   const factory =
     typeof adapter === 'function'
       ? (args) => adapter(...args)
@@ -94,6 +97,7 @@ export function frameworkWebhook(bot, adapter, options = {}) {
       throw new Error('Bot already uses webhooks; long polling is unavailable');
     };
   }
+  bot.recovery?.start();
   let initialization;
   const initialize = () =>
     (initialization ??= Promise.resolve()
@@ -121,7 +125,9 @@ export function frameworkWebhook(bot, adapter, options = {}) {
     };
     try {
       const task = Promise.resolve().then(async () => {
-        await initialize();
+        if (!bot.recovery) {
+          await initialize();
+        }
         if (!active) {
           return;
         }
@@ -134,6 +140,12 @@ export function frameworkWebhook(bot, adapter, options = {}) {
           await handler.unauthorized();
         } else {
           const update = await handler.update;
+          if (bot.recovery) {
+            await bot.recovery.capture([
+              boundedWebhookUpdate(update, maxBytes),
+            ]);
+            await initialize();
+          }
           if (active) {
             await bot.handleUpdate(
               boundedWebhookUpdate(update, maxBytes),
@@ -142,14 +154,23 @@ export function frameworkWebhook(bot, adapter, options = {}) {
           }
         }
       });
-      await webhookDeadline(task, onTimeout, timeoutMilliseconds, args, () => {
-        active = false;
-      });
+      await webhookDeadline(
+        task,
+        bot.recovery ? 'throw' : onTimeout,
+        timeoutMilliseconds,
+        args,
+        () => {
+          active = false;
+        }
+      );
       active = false;
       if (!used && !denied) {
         await handler.end?.();
       }
       return await handler.handlerReturn;
+    } catch (error) {
+      await bot.recovery?.failure('webhookFailures');
+      throw error;
     } finally {
       active = false;
       await handler.close?.();

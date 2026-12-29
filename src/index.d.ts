@@ -1,4 +1,11 @@
 import type {
+  Admission,
+  Delivery,
+  DurabilityOptions,
+  Recovery,
+} from './durability.js';
+export * from './durability.js';
+import type {
   TelegrafOptions,
   TelegrafTelegramApi,
   TelegrafLaunchOptions,
@@ -289,6 +296,8 @@ export interface Adapter {
   execute(operation: string, args: unknown[]): Promise<unknown>;
 }
 export interface ClientOptions {
+  durability?: false | DurabilityOptions;
+  token?: string;
   adapters?: Adapter[];
   backend?: string;
   parseMode?: AccountParseModeInput;
@@ -468,6 +477,8 @@ export interface Anygram
     AccountRichMethods<AccountRichCanonicalMessage>,
     AccountMediaMethods {}
 export declare class Anygram {
+  readonly recovery?: Recovery;
+  readonly pacing: Admission;
   constructor(options?: ClientOptions);
   adapters: Adapter[];
   selected?: string;
@@ -599,6 +610,7 @@ export declare class InputFile {
   }): Promise<Uint8Array>;
 }
 export interface BotApiOptions {
+  durability?: false | DurabilityOptions;
   token: string;
   baseUrl?: string;
   apiMode?: 'bot' | 'user';
@@ -622,6 +634,7 @@ export type BotFileLink = (
 ) => Promise<URL>;
 type BotSendMessageOptions = BotOther<'sendMessage', 'chat_id' | 'text'>;
 export declare class BotApi {
+  readonly pacing: Admission;
   constructor(options: BotApiOptions);
   api: BotMethods;
   callApi: BotApiCall;
@@ -775,7 +788,8 @@ export interface UpdateManagerOptions {
   clock?: () => number;
 }
 export interface RunUpdatesOptions
-  extends Omit<UpdateManagerOptions, 'invoke'>, RequestOptions {
+  extends Omit<UpdateManagerOptions, 'invoke' | 'onUpdate'>, RequestOptions {
+  onUpdate?: (update: TlRequest, work?: Delivery) => void | Promise<void>;
   stateStore?: import('./storage.js').SessionStore;
   maxPolls?: number;
   maxWait?: number;
@@ -910,6 +924,7 @@ export interface Context
     GrammyContextCheckers,
     GrammyContextContent {}
 export declare class Context {
+  delivery?: Delivery;
   static has: ContextCheckers;
   constructor(
     update: BotUpdate,
@@ -1201,6 +1216,8 @@ export declare class Composer<C extends CommonContext = Context> {
 export declare class Bot<
   C extends CommonContext = Context,
 > extends Composer<C> {
+  readonly recovery?: Recovery;
+  readonly pacing: Admission;
   constructor(token: string, options?: BotOptions);
   api: ContextApi;
   telegram: TelegrafApi;
@@ -1255,6 +1272,7 @@ export declare const Telegraf: Omit<
     options?: TelegrafOptions<C>
   ): Telegraf<C>;
 };
+export interface TelegramBot extends Pick<Bot, 'recovery' | 'pacing'> {}
 export declare class TelegramBot {
   constructor(token: string, options?: BotOptions);
   api: ContextApi;

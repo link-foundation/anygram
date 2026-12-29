@@ -1,3 +1,6 @@
+import { accountRecovery } from './recovery.js';
+import { journal } from './journal.js';
+import { Pacing } from './pacing.js';
 import { TelegramError, UnsupportedError } from './errors.js';
 import { methodProxy, requestOf, nativeTlObjects } from './requests.js';
 import { iterateHistory } from './operations.js';
@@ -12,7 +15,11 @@ import {
 } from './account-text.js';
 
 export class Anygram {
-  constructor({ adapters = [], backend, debug, parseMode } = {}) {
+  constructor(options = {}) {
+    const { adapters = [], backend, debug, parseMode } = options;
+    this.pacing =
+      options.pacing ??
+      new Pacing(journal(options, adapters[0]?.client ?? adapters[0] ?? this));
     if (parseMode !== undefined) {
       this.setParseMode(parseMode);
     }
@@ -26,6 +33,18 @@ export class Anygram {
       throw new TypeError(`Unknown backend: ${backend}`);
     }
     this.selected = backend;
+    const route = () =>
+      this.adapters.find((a) => !this.selected || this.selected === a.name);
+    this.recovery = accountRecovery(
+      this,
+      this.pacing,
+      () => route()?.name,
+      undefined,
+      route()?.protocol
+    );
+    if (options.durability?.onUpdate) {
+      this.recovery.start();
+    }
     this.raw = methodProxy(this.invoke.bind(this));
     this.api = methodProxy(this.callBotApi.bind(this));
     this.telegram = this.api;
@@ -44,6 +63,7 @@ export class Anygram {
       new Anygram({
         adapters: this.adapters,
         backend,
+        pacing: this.pacing,
         debug: this.debug,
       })
     );
@@ -107,14 +127,16 @@ export class Anygram {
         await method.resolve(
           {
             getInputEntity: (peer, settings) =>
-              adapter.execute('getInputEntity', [peer, settings]),
+              adapter.execute('getInputEntity', [peer, settings], this.pacing),
           },
           options
         );
         options?.signal?.throwIfAborted();
-        return adapter.invoke(requestOf(method), options);
+        Object.assign(request, requestOf(method));
       }
-      return adapter.invoke(request, options);
+      return this.pacing.run(request.method, request.params, options, () =>
+        adapter.invoke(request, options)
+      );
     });
   }
 
@@ -124,7 +146,9 @@ export class Anygram {
 
   callBotApi(method, params = {}, options) {
     return this.route('bot', (adapter) =>
-      adapter.bot(method, botTextParams(params), options)
+      this.pacing.run(method, params, options, (body = params) =>
+        adapter.bot(method, botTextParams(body), options)
+      )
     );
   }
 
@@ -145,7 +169,12 @@ export class Anygram {
           args[index] = { ...args[index], parseMode: false };
         }
       }
-      return adapter.execute(operation, args);
+      if (adapter.managed) {
+        return adapter.execute(operation, args, this.pacing);
+      }
+      return this.pacing.operation(operation, args, () =>
+        adapter.execute(operation, args)
+      );
     });
   }
 

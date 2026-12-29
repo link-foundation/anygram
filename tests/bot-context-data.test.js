@@ -195,7 +195,7 @@ for (const backend of [
     const token = 'context-data:fixture';
     try {
       const api = await selectedBotClient(backend, server.root, token);
-      const bot = new Bot(token, { api });
+      const bot = new Bot(token, { durability: false, api });
       bot.on('business_message', async (ctx) => {
         assert.equal(ctx.businessConnectionId, 'business:1');
         assert.equal(ctx.from.id, 8);
@@ -206,6 +206,7 @@ for (const backend of [
       await bot.handleUpdate({ update_id: 1, business_message: message });
       for (const Constructor of [Bot, Telegraf]) {
         const reactionBot = new Constructor(token, {
+          durability: false,
           api,
           botInfo: { id: 123, username: 'bot' },
         });

@@ -49,6 +49,7 @@ function harness({ updates = [], blocked = false } = {}) {
       createBot: async (options) => {
         events.push(['bot', options]);
         bot = new TelegramBot(token, {
+          durability: false,
           api: {
             async callApi(method, params, request) {
               calls.push({ method, params });

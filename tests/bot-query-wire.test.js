@@ -25,6 +25,7 @@ for (const backend of [
     const before = globalThis.structuredClone(update);
     try {
       const bot = new Bot(token, {
+        durability: false,
         api: await selectedBotClient(backend, server.root, token),
       });
       const signal = new globalThis.AbortController().signal;

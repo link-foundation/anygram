@@ -1,3 +1,4 @@
+import { isolatedJournal } from './durability.js';
 import { createServer as httpServer } from 'node:http';
 import { Agent, createServer as httpsServer } from 'node:https';
 import { Telegraf as OriginalTelegraf } from 'telegraf';
@@ -75,6 +76,7 @@ export function tracedAgent(cert) {
 
 export function agentBot(reference, telegram, options = {}) {
   const bot = new (reference ? OriginalTelegraf : Telegraf)('123:agent', {
+    durability: isolatedJournal(),
     telegram,
     ...options,
   });

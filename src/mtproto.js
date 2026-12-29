@@ -1,3 +1,6 @@
+import { accountRecovery } from './recovery.js';
+import { journal } from './journal.js';
+import { Pacing } from './pacing.js';
 import { gunzipSync } from 'node:zlib';
 import { TlCodec, TlReader } from './tl.js';
 import { createAuthKey } from './auth-key.js';
@@ -146,6 +149,7 @@ export class Mtproto {
       timeout,
       ...transportOptions,
     });
+    this.pacing = new Pacing(journal({ ...transportOptions, authKey }, this));
     this.cipher = authKey ? new MtprotoCipher(authKey) : null;
     this.salt = salt;
     this.sequence = 0;
@@ -226,6 +230,13 @@ export class Mtproto {
       exchange: (request) => this.plainExchange(request, options),
     }).then(async ({ authKey, salt, timeOffset }) => {
       this.cipher = new MtprotoCipher(authKey);
+      if (this.pacing.journal && !this.pacing.journal.stable) {
+        this.pacing.journal.key = journal(
+          { authKey, durability: this.pacing.journal.config },
+          this
+        ).key;
+        this.pacing.journal.stable = true;
+      }
       this.salt = salt;
       this.timeOffset = timeOffset;
       await this.onSession?.(this.saveSession());
@@ -270,6 +281,12 @@ export class Mtproto {
       ...options,
       afterMessageIds: rpcDependencies(options?.afterMessageIds),
     };
+    const { _: operation, ...payload } = request;
+    return this.pacing.run(operation, payload, options, () =>
+      this.enqueueCall(request, options)
+    );
+  }
+  enqueueCall(request, options) {
     const run = () => this.datacenters.call(request, options);
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => {});
@@ -385,6 +402,26 @@ export class Mtproto {
     let manager;
     try {
       signal.throwIfAborted();
+      this.recovery = accountRecovery(
+        this,
+        this.pacing,
+        () => 'native',
+        onUpdate ?? previous
+      );
+      if (this.recovery) {
+        const runtime = this.recovery;
+        if (!stateStore) {
+          stateStore = {
+            load: () => runtime.tx((s) => s.cursor),
+            save: (value) =>
+              runtime.tx((s) => {
+                s.cursor = value;
+              }),
+          };
+        }
+        onUpdate = (update) => runtime.receive(update);
+        await runtime.start();
+      }
       const stored = await readUpdateState(state, stateStore);
       signal.throwIfAborted();
       manager = new UpdateManager({
@@ -421,6 +458,7 @@ export class Mtproto {
       } catch (error) {
         recordUpdateFailure(failures, error, signal);
       }
+      this.recovery?.stop();
       this.onUpdate = previous;
       this.updatesController = undefined;
       this.updateManager = undefined;

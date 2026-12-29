@@ -14,6 +14,7 @@ const botInfo = {
 
 async function scenario(name, reference, mode) {
   const bot = new (reference ? ActualBot : Bot)('123:framework', {
+    durability: false,
     botInfo,
     client: { canUseWebhookReply: () => true },
   });

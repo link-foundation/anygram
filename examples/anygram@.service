@@ -1,0 +1,23 @@
+[Unit]
+Description=Anygram Telegram %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=anygram
+Group=anygram
+StateDirectory=anygram
+StateDirectoryMode=0700
+UMask=0077
+Environment=ANYGRAM_DIRECTORY=/var/lib/anygram
+EnvironmentFile=/etc/anygram.env
+WorkingDirectory=/opt/anygram
+ExecStart=/usr/bin/node examples/durable-bot.mjs %i
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

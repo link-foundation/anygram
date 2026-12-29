@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api as GrammyApi, Context as GrammyContext } from 'grammy';
@@ -44,6 +45,7 @@ function recordingBot(Constructor = Bot) {
   return {
     calls,
     bot: new Constructor('controls:fixture', {
+      durability: false,
       api: {
         callApi(method, params, options) {
           calls.push({
@@ -293,6 +295,7 @@ it('preserves legitimate raw Telegram timeout parameters while accepting raw sig
 it('cancels native positional helpers before dispatching any request', async () => {
   let requests = 0;
   const bot = new Bot('controls:fixture', {
+    durability: false,
     fetch: async () => {
       requests++;
       return new Response(JSON.stringify({ ok: true, result: true }));
@@ -317,12 +320,13 @@ for (const backend of [
 ]) {
   it(`bounds a blocked context upload before the selected ${backend} dispatch`, async () => {
     const api = await createClient({
+      durability: isolatedJournal(),
       token: 'controls:fixture',
       backend,
       native: backend === 'native',
       libraries: backend === 'native' ? [] : [backend],
     });
-    const bot = new Bot('controls:fixture', { api });
+    const bot = new Bot('controls:fixture', { durability: false, api });
     const ctx = new Context(update, bot.api);
     let release;
     const blocked = new Promise((resolve) => {

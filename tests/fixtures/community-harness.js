@@ -66,7 +66,10 @@ export async function communityFixture({
   if (migrated) {
     const { createCommunityPosts } =
       await import('../../examples/community-posts.js');
-    bot = new TelegramBot('community:fixture', { api: transport });
+    bot = new TelegramBot('community:fixture', {
+      durability: false,
+      api: transport,
+    });
     app = await createCommunityPosts({
       bot,
       account,
@@ -85,7 +88,7 @@ export async function communityFixture({
     }
     const OriginalBot = class extends TelegramBot {
       constructor(token) {
-        super(token, { api: transport });
+        super(token, { durability: false, api: transport });
       }
     };
     bot = new Function('require', 'Date', `${source}\nreturn bot;`)(

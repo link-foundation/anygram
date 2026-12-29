@@ -18,7 +18,10 @@ it('retains file-link configuration in a directly constructed context', async ()
     baseUrl: 'https://files.example.invalid/prefix',
   });
   api.callApi = () => assert.fail('Metadata-only context link invoked an RPC');
-  for (const contextApi of [api, new Bot(token, { api }).api]) {
+  for (const contextApi of [
+    api,
+    new Bot(token, { durability: false, api }).api,
+  ]) {
     const context = new Context({}, contextApi, { id: 1 });
     assert.equal(
       String(

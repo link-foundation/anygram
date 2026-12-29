@@ -23,6 +23,7 @@ export async function webhookReplyScenario(
       ? Bot
       : Telegraf;
   const bot = new Constructor('123:webhook', {
+    durability: false,
     botInfo,
     baseUrl: server.root,
     client: { apiRoot: server.root, ...options.client },

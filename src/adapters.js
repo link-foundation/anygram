@@ -176,7 +176,8 @@ export function createAdapter(
       return client.call(request.method, params, options);
     },
     bot: botRequester(name, client, style, botOptions),
-    async execute(operation, args) {
+    managed: true,
+    async execute(operation, args, pacing) {
       const method = methods[operation] ?? operation;
       if (
         (bot || adapter.supports('invoke')) &&
@@ -190,12 +191,20 @@ export function createAdapter(
           botOptions.fileOptions
         )
       ) {
-        return operations[operation](...args);
+        return managedOperations(pacing)[operation](...args);
       }
+      const send = () => client[method](...args);
       if (operation === 'sendMessage' && style === 'gramjs') {
+        if (pacing) {
+          return pacing.operation(operation, args, () =>
+            client[method](args[0], { ...args[2], message: args[1] })
+          );
+        }
         return client[method](args[0], { ...args[2], message: args[1] });
       }
-      const result = await client[method](...args);
+      const result = await (pacing
+        ? pacing.operation(operation, args, send)
+        : send());
       if (operation === 'start' && onSession && client.session?.save) {
         await onSession(client.session.save());
       }
@@ -211,5 +220,30 @@ export function createAdapter(
   const operations = bot
     ? new BotOperations(adapter.bot, botOptions.fileOptions)
     : new RpcOperations(adapter.invoke.bind(adapter));
+  const views = new WeakMap();
+  function managedOperations(pacing) {
+    if (!pacing?.journal) {
+      return operations;
+    }
+    if (!views.has(pacing)) {
+      const view = bot
+        ? new BotOperations(
+            (method, params, options) =>
+              pacing.run(method, params, options, (body = params) =>
+                adapter.bot(method, body, options)
+              ),
+            botOptions.fileOptions
+          )
+        : new RpcOperations((r, o) =>
+            pacing.run(r.method, r.params, o, () => adapter.invoke(r, o))
+          );
+      if (!bot) {
+        view.peers = operations.peers;
+        view.peerContexts = operations.peerContexts;
+      }
+      views.set(pacing, view);
+    }
+    return views.get(pacing);
+  }
   return adapter;
 }

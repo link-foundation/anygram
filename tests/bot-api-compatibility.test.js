@@ -38,7 +38,7 @@ it('matches the actual grammY text edit signature used by terminal output', asyn
       return Promise.resolve(true);
     },
   };
-  const bot = new Bot('terminal:test', { api: transport });
+  const bot = new Bot('terminal:test', { durability: false, api: transport });
   await bot.api.editMessageText(
     7,
     9,
@@ -68,6 +68,7 @@ it('preserves the actual Telegraf chat and inline edit signatures', async () => 
   );
   const actual = [];
   const bot = new Telegraf('terminal:test', {
+    durability: false,
     api: {
       callApi: (method, params) => {
         actual.push({ method, params });
@@ -92,6 +93,7 @@ it('edits inline messages through the grammY API and forwards cancellation', asy
   const calls = [];
   const signal = new globalThis.AbortController().signal;
   const bot = new Bot('inline:test', {
+    durability: false,
     api: {
       callApi: (method, params, options) => {
         calls.push({ method, params, options });
@@ -123,6 +125,7 @@ for (const Constructor of [Bot, Telegraf]) {
     const calls = [];
     for (const inline of [false, true]) {
       const bot = new Constructor('context:test', {
+        durability: false,
         botInfo: { id: 123, username: 'testbot' },
         fetch: async (url, { body }) => {
           calls.push(JSON.parse(body));
@@ -219,6 +222,7 @@ it('redacts tokens from all structured native Bot API error aliases', async () =
 it('constructs a direct context with an independent Telegraf API view', async () => {
   const calls = [];
   const bot = new Bot('direct:test', {
+    durability: false,
     api: {
       callApi: (method, params) => {
         calls.push({ method, params });

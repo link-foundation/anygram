@@ -42,16 +42,13 @@ export class TelegramError extends Error {
     }
     const type = errorText(error);
     const details = error ?? {};
-    const wait = /(?:FLOOD|SLOWMODE|FLOOD_PREMIUM)_WAIT_(\d+)/.exec(type);
+    const wait = waitSeconds(type);
     const migrate = /(?:PHONE|NETWORK|USER|FILE)_MIGRATE_(\d+)/.exec(type);
     return new TelegramError(type, {
-      code: details.code ?? details.error_code,
+      code: details.error_code ?? details.response?.statusCode ?? details.code,
       type,
       backend,
-      retryAfter:
-        details.seconds ??
-        details.parameters?.retry_after ??
-        (wait ? Number(wait[1]) : undefined),
+      retryAfter: details.seconds ?? details.parameters?.retry_after ?? wait,
       migrateTo:
         details.newDc ??
         details.parameters?.migrate_to_chat_id ??
@@ -65,6 +62,7 @@ function errorText(error) {
   return (
     error?.errorMessage ??
     error?.error_message ??
+    error?.description ??
     error?.text ??
     error?.message ??
     String(error)
@@ -72,7 +70,7 @@ function errorText(error) {
 }
 
 function botResponse(error) {
-  const response = error?.response ?? error;
+  const response = error?.response?.body ?? error?.response ?? error;
   return response?.ok === false &&
     Number.isInteger(response.error_code) &&
     typeof response.description === 'string'
@@ -87,7 +85,7 @@ export function botApiError(response, options = {}) {
     code: response.error_code,
     type: 'BOT_API_ERROR',
     backend: options.backend,
-    retryAfter: parameters.retry_after,
+    retryAfter: parameters.retry_after ?? waitSeconds(response.description),
     migrateTo: parameters.migrate_to_chat_id,
     cause: options.cause,
   });
@@ -104,4 +102,12 @@ export function botApiError(response, options = {}) {
       parameters,
     },
   });
+}
+
+export function waitSeconds(message) {
+  const match =
+    /(?:FLOOD(?:_PREMIUM)?_WAIT_|SLOWMODE_WAIT_|retry[ _]after[: ]+|wait of )(\d+(?:\.\d+)?)/i.exec(
+      message
+    );
+  return match ? Number(match[1]) : undefined;
 }

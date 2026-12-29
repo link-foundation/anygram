@@ -13,7 +13,7 @@ for (const name of frameworks) {
     `installed ${name} rejects owned update byte overflow before middleware`,
     { timeout: 10000 },
     async () => {
-      const bot = new Bot('123:framework', { botInfo });
+      const bot = new Bot('123:framework', { durability: false, botInfo });
       let updates = 0;
       bot.use(() => updates++);
       const callback = webhookCallback(bot, name, {
@@ -42,7 +42,10 @@ for (const name of frameworks) {
         async () => {
           const Constructor = reference ? ActualBot : Bot;
           const callbackFactory = reference ? actualCallback : webhookCallback;
-          const bot = new Constructor('123:framework', { botInfo });
+          const bot = new Constructor('123:framework', {
+            durability: false,
+            botInfo,
+          });
           const release = deferred();
           const finished = deferred();
           let completed = false;
@@ -89,6 +92,7 @@ for (const reference of [true, false]) {
       const Constructor = reference ? ActualBot : Bot;
       const callbackFactory = reference ? actualCallback : webhookCallback;
       const bot = new Constructor('123:framework', {
+        durability: false,
         botInfo,
         client: { canUseWebhookReply: () => true },
       });

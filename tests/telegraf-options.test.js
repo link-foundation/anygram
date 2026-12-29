@@ -177,6 +177,7 @@ for (const [label, firstOptions, secondOptions, conflict, selected] of [
         return polling ? [] : true;
       };
       const bot = new Telegraf('123:poll-options', {
+        durability: false,
         telegram: { apiRoot: 'http://127.0.0.1:1/', ...telegram },
         botInfo: { id: 123, username: 'bot' },
         ...(selected && { api: { callApi: result } }),
@@ -217,6 +218,7 @@ it('preserves object-key identity without coercing a custom transport token', ()
 it('retains relative owned base URLs understood by a custom fetch hook', async () => {
   const paths = [];
   const bot = new Telegraf('123:relative-options', {
+    durability: false,
     baseUrl: '/relative',
     botInfo: { id: 123 },
     fetch: async (url) => {
@@ -263,6 +265,7 @@ for (const Constructor of [Bot, TelegramBot]) {
       finish = resolve;
     });
     const first = new Constructor('123:cross-options', {
+      durability: false,
       baseUrl: 'http://127.0.0.1:1/a',
       apiMode: 'user',
       testEnv: true,
@@ -274,6 +277,7 @@ for (const Constructor of [Bot, TelegramBot]) {
       },
     });
     const second = new Telegraf('123:cross-options', {
+      durability: false,
       telegram: { apiRoot: 'http://127.0.0.1:1/unused', apiMode: 'user' },
       botInfo: { id: 123 },
       fetch: async (url) => {

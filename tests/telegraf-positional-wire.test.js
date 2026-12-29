@@ -107,6 +107,7 @@ for (const backend of [
     try {
       const token = 'telegraf:wire';
       const bot = new Telegraf(token, {
+        durability: false,
         api: await selectedBotClient(backend, server.root, token),
       });
       const before = globalThis.structuredClone(calls);
@@ -154,6 +155,7 @@ for (const backend of [
 
   it(`bounds Telegraf nested upload preparation through ${backend}`, async () => {
     const bot = new Telegraf('telegraf:deadline', {
+      durability: false,
       api: await selectedBotClient(
         backend,
         'http://127.0.0.1:1',

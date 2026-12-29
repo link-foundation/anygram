@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api as GramApi } from 'telegram/tl/index.js';
@@ -74,6 +75,7 @@ for (const [style, Vendor, uploads, utils] of [
     assert.equal(requests.length, 1);
     const calls = [];
     const client = new Anygram({
+      durability: isolatedJournal(),
       adapters: [
         createAdapter(
           'native',
@@ -151,6 +153,7 @@ for (const [style, Vendor, uploads, utils] of [
       return { _: 'updatesTooLong' };
     });
     const client = new Anygram({
+      durability: isolatedJournal(),
       adapters: [createAdapter('native', remote.client, { kind: 'mtproto' })],
     });
     try {
@@ -219,6 +222,7 @@ for (const kind of ['gramjs', 'teleproto', 'mtcute', 'mtproto', 'native']) {
       };
       const Vendor = kind === 'gramjs' ? GramApi : TeleApi;
       const client = new Anygram({
+        durability: isolatedJournal(),
         backend: kind,
         adapters: [
           createAdapter(

@@ -14,7 +14,7 @@ const update = (id) => ({
   },
 });
 const instance = (Constructor = TelegramBot) =>
-  new Constructor('errors:fixture', { botInfo: identity });
+  new Constructor('errors:fixture', { durability: false, botInfo: identity });
 
 async function settled(task) {
   let watchdog;
@@ -230,6 +230,7 @@ it('continues finite polling and advances offsets only after event recovery', as
   const trace = [];
   let requests = 0;
   const bot = new TelegramBot('errors:fixture', {
+    durability: false,
     botInfo: identity,
     fetch: async (url, options) => {
       requests++;

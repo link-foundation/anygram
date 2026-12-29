@@ -121,7 +121,7 @@ it('retains native sticky RegExp matching semantics for query triggers', async (
 
 it('routes async filter predicate failures through the existing bot catcher', async () => {
   const reason = new Error('predicate rejected');
-  const bot = new Bot('queries:fixture');
+  const bot = new Bot('queries:fixture', { durability: false });
   let recovered;
   bot
     .filter(async () => {

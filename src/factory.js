@@ -40,6 +40,8 @@ async function optionalLibrary(name, options) {
       name,
       new module.TelegramClient(backendSession, apiId, apiHash, {
         deviceModel: 'Anygram',
+        requestRetries: 1,
+        floodSleepThreshold: 0,
         systemVersion: 'JavaScript',
         ...clientOptions,
       }),
@@ -63,17 +65,26 @@ async function optionalLibrary(name, options) {
   if (['grammy', 'telegraf', 'node-telegram-bot-api'].includes(name)) {
     const module = await import(name);
     const Constructor = module.Bot ?? module.Telegraf;
-    return createAdapter(name, new Constructor(token, clientOptions), {
-      maxUploadBytes: options.maxUploadBytes,
-      timeout: options.timeout,
-      fetch: options.fetch,
-      fileOptions: botFileOptions(
-        name,
+    return createAdapter(
+      name,
+      new Constructor(
         token,
-        clientOptions,
-        options.fileOptions
+        name === 'node-telegram-bot-api'
+          ? { maxRetries: 0, ...clientOptions }
+          : clientOptions
       ),
-    });
+      {
+        maxUploadBytes: options.maxUploadBytes,
+        timeout: options.timeout,
+        fetch: options.fetch,
+        fileOptions: botFileOptions(
+          name,
+          token,
+          clientOptions,
+          options.fileOptions
+        ),
+      }
+    );
   }
   throw new UnsupportedError(
     `Automatic construction for ${name}; pass an initialized adapter`
@@ -116,6 +127,7 @@ export async function createClient(options = {}) {
       }
     }
   }
+  let pacing;
   if (native) {
     if (token) {
       available.push(
@@ -134,11 +146,17 @@ export async function createClient(options = {}) {
         )
       );
     }
+    pacing = available.at(-1).client.pacing;
   }
   if (!available.length) {
     throw new UnsupportedError('No enabled Telegram backends');
   }
   return new Anygram({
+    pacing,
+    token,
+    durability: options.durability,
+    session: savedSession,
+    authKey: options.authKey,
     adapters: available,
     backend,
     debug,

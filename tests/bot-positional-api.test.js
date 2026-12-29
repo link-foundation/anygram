@@ -40,6 +40,7 @@ function clients() {
     Promise.resolve({ ok: true, result: { method, params, signal } })
   );
   const actual = new Bot('positional:fixture', {
+    durability: false,
     api: {
       callApi: (method, params, options) =>
         Promise.resolve({ method, params, signal: options?.signal }),
@@ -144,6 +145,7 @@ it('retains SDK option overrides and explicit control precedence without mutatio
 it('retains separate request options on formerly raw option-only helpers', async () => {
   const calls = [];
   const api = new Bot('controls:fixture', {
+    durability: false,
     api: {
       callApi: (...args) => {
         calls.push(args);

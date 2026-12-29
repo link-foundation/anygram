@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import * as anygram from '../src/index.js';
@@ -30,7 +31,7 @@ it('matches actual Telegraf wizard entry, steps, state, leave and reconstructed 
     const store = new Map();
     const trace = [];
     const makeBot = () => {
-      const bot = new Bot('123:offline');
+      const bot = new Bot('123:offline', { durability: false });
       bot.botInfo = info;
       const wizard = new Scenes.WizardScene(
         'greeting',
@@ -88,7 +89,7 @@ it('expires persisted scenes and lets unhandled updates continue like actual Tel
     ]);
     const scene = new Scenes.BaseScene('old');
     scene.use(() => assert.fail('Expired scene executed'));
-    const bot = new Bot('123:offline');
+    const bot = new Bot('123:offline', { durability: false });
     bot.botInfo = info;
     bot.use(session({ store, defaultSession: () => ({}) }));
     bot.use(new Scenes.Stage([scene]).middleware());
@@ -110,7 +111,10 @@ it('rejects unknown scenes and bounds repeated scene transitions within one upda
     assert(++transitions <= 9, 'Test exceeded its finite transition bound');
     return ctx.scene.enter('loop');
   });
-  const bot = new anygram.Telegraf('123:offline', { botInfo: info });
+  const bot = new anygram.Telegraf('123:offline', {
+    durability: isolatedJournal(),
+    botInfo: info,
+  });
   bot.use(anygram.telegrafSession({ defaultSession: () => ({}) }));
   bot.use(
     new anygram.Scenes.Stage([looping], { maxTransitions: 8 }).middleware()
@@ -120,7 +124,10 @@ it('rejects unknown scenes and bounds repeated scene transitions within one upda
     bot.handleUpdate(update(1, '/start')),
     /transition limit/i
   );
-  const other = new anygram.Telegraf('123:offline', { botInfo: info });
+  const other = new anygram.Telegraf('123:offline', {
+    durability: isolatedJournal(),
+    botInfo: info,
+  });
   other.use(anygram.telegrafSession({ defaultSession: () => ({}) }));
   other.use(new anygram.Scenes.Stage([]).middleware());
   other.start((ctx) => ctx.scene.enter('unknown'));
@@ -154,7 +161,7 @@ it('matches silent entry and reentry while accepting middleware objects for scen
       }
       return next();
     });
-    const bot = new Bot('123:offline');
+    const bot = new Bot('123:offline', { durability: false });
     bot.botInfo = info;
     bot.use(session({ defaultSession: () => ({}) }));
     bot.use(new Scenes.Stage([scene]).middleware());
