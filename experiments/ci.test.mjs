@@ -360,3 +360,42 @@ test('analysis needs matching interpreter evidence and cannot pass with a findin
   save();
   assert.throws(check);
 });
+
+test('only one reviewed CodeQL result with an unchanged source file can pass', async (t) => {
+  const { checkCodeqlResults } =
+    await import('../scripts/check-codeql-results.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'anygram-reviewed-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'interpreter'));
+  writeFileSync(join(dir, 'interpreter', 'analysis.log'), 'complete');
+  const acceptedFile = join(dir, 'review.json');
+  const [entry] = JSON.parse(
+    readFileSync('.github/codeql/accepted-findings.json', 'utf8')
+  );
+  const { ruleId, path: uri, primaryLocationLineHash } = entry;
+  const finding = {
+    ruleId,
+    partialFingerprints: { primaryLocationLineHash },
+    locations: [{ physicalLocation: { artifactLocation: { uri } } }],
+  };
+  const check = (results, review = entry) => {
+    writeFileSync(acceptedFile, JSON.stringify([review]));
+    const driver = { name: 'CodeQL', rules: [{ id: ruleId }] };
+    writeFileSync(
+      join(dir, 'test.sarif'),
+      JSON.stringify({
+        version: '2.1.0',
+        runs: [{ tool: { driver }, results }],
+      })
+    );
+    return checkCodeqlResults(dir, () => {}, {
+      acceptedFile,
+      notice: () => {},
+    });
+  };
+  assert.equal(check([finding]), 1);
+  assert.throws(() => check([]));
+  assert.throws(() => check([finding, finding]));
+  assert.throws(() => check([{ ...finding, partialFingerprints: {} }]));
+  assert.throws(() => check([finding], { ...entry, sha256: '0'.repeat(64) }));
+});

@@ -184,7 +184,7 @@ jobs:
       - name: Require durable intake and adapter contracts
         run: |
           node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js | tee contracts.tap
-          awk '/^# tests / {count=$3} END {exit count < 24}' contracts.tap
+          awk '/^# tests / {count=$3} END {exit count < 25}' contracts.tap
           grep -q '^ok .*all ten backend paths' contracts.tap
           grep -q '^ok .*recovers once on every transport' contracts.tap
           grep -q '^# skipped 0$' contracts.tap
@@ -194,6 +194,9 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
+    permissions:
+      contents: read
+      security-events: read # CodeQL version and feature flags
     needs: plan
     if: needs.plan.outputs.scan == 'true'
     runs-on: ubuntu-24.04
@@ -204,6 +207,7 @@ jobs:
         language: [javascript-typescript, python, actions]
     env:
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'
+      CODEQL_ACTION_FILE_COVERAGE_ON_PRS: 'true'
       LGTM_PYTHON_SETUP_VERSION: '3'
       CODEQL_EXTRACTOR_PYTHON_OPTION_PYTHON_EXECUTABLE_NAME: python3
     steps:
@@ -223,6 +227,11 @@ jobs:
       - uses: github/codeql-action/init@v4.39.3
         with:
           languages: ${{ matrix.language }}
+          # Immutable evidence from earlier investigations, never executed.
+          config: |
+            paths-ignore:
+              - docs/case-studies/issue-1/data
+              - docs/case-studies/issue-3/original-format-release-notes.mjs
           trap-caching: false
           build-mode: none
       - run: mkdir "$RUNNER_TEMP/interpreter"
@@ -279,7 +288,7 @@ jobs:
       - if: matrix.runtime == 'node'
         run: npm test
       - if: matrix.runtime == 'bun'
-        run: bun test
+        run: bun test ./tests/
       - if: matrix.runtime == 'deno'
         run: deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 
