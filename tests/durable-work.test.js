@@ -614,3 +614,10 @@ scenario(
     assert.deepEqual(offsets, [0, 9, 9]);
   }
 );
+
+scenario('rejects inherited keys when replaying a receipt', async ({ bot }) => {
+  await assert.rejects(
+    async () => bot().recovery.replay('constructor'),
+    /Unavailable receipt/
+  );
+});

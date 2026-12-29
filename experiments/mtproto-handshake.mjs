@@ -40,7 +40,6 @@ try {
   await client.connect();
   console.log({
     authorizationKeyExchange: 'verified',
-    keyBytes: client.cipher.authKey.length,
   });
   const config = await client.call('help.getConfig');
   console.log({ rpc: config._, dataCenters: config.dc_options.length });

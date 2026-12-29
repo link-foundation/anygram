@@ -5,7 +5,7 @@
  * Tests validate-changeset.mjs and merge-changesets.mjs functionality
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import {
@@ -46,10 +46,10 @@ function runTest(name, testFn) {
   }
 }
 
-function execCommand(command, options = {}) {
+function execNode(args, options = {}) {
   try {
     return {
-      output: execSync(command, {
+      output: execFileSync(process.execPath, args, {
         encoding: 'utf8',
         stdio: 'pipe',
         cwd: projectRoot,
@@ -78,16 +78,14 @@ runTest('validate-changeset.mjs exists', () => {
 
 // Test 2: Syntax check
 runTest('validate-changeset.mjs syntax check', () => {
-  const { output, exitCode } = execCommand(
-    `node --check ${validateChangesetPath}`
-  );
+  const { output, exitCode } = execNode(['--check', validateChangesetPath]);
   if (exitCode !== 0) {
     throw new Error(`Syntax error: ${output}`);
   }
 });
 
 runTest('validate-changeset.mjs rejects unavailable comparisons', () => {
-  const { exitCode } = execCommand(`node ${validateChangesetPath}`, {
+  const { exitCode } = execNode([validateChangesetPath], {
     env: { ...process.env, GITHUB_BASE_SHA: 'missing-git-object' },
   });
   if (exitCode === 0) {
@@ -108,9 +106,7 @@ runTest('merge-changesets.mjs exists', () => {
 
 // Test 5: Syntax check
 runTest('merge-changesets.mjs syntax check', () => {
-  const { output, exitCode } = execCommand(
-    `node --check ${mergeChangesetsPath}`
-  );
+  const { output, exitCode } = execNode(['--check', mergeChangesetsPath]);
   if (exitCode !== 0) {
     throw new Error(`Syntax error: ${output}`);
   }
@@ -164,13 +160,10 @@ runTest('merge-changesets.mjs combines multiple changesets', () => {
     // Create two changesets
     createChangeset('first-change.md', 'patch', 'First change description');
 
-    // Wait a bit to ensure different mtime
-    execSync('sleep 0.1');
-
     createChangeset('second-change.md', 'minor', 'Second change description');
 
     // Run merge script in test directory
-    const { output, exitCode } = execCommand(`node ${mergeChangesetsPath}`, {
+    const { output, exitCode } = execNode([mergeChangesetsPath], {
       cwd: testDir,
     });
 
@@ -215,7 +208,7 @@ runTest('merge-changesets.mjs uses highest bump type (major)', () => {
     createChangeset('major-change.md', 'major', 'Major change');
     createChangeset('minor-change.md', 'minor', 'Minor change');
 
-    const { output, exitCode } = execCommand(`node ${mergeChangesetsPath}`, {
+    const { output, exitCode } = execNode([mergeChangesetsPath], {
       cwd: testDir,
     });
 
@@ -237,7 +230,7 @@ runTest('merge-changesets.mjs skips with single changeset', () => {
   try {
     createChangeset('only-change.md', 'patch', 'Only change');
 
-    const { output, exitCode } = execCommand(`node ${mergeChangesetsPath}`, {
+    const { output, exitCode } = execNode([mergeChangesetsPath], {
       cwd: testDir,
     });
 
@@ -265,7 +258,7 @@ runTest('merge-changesets.mjs skips with single changeset', () => {
 runTest('merge-changesets.mjs skips with no changesets', () => {
   setupTestEnvironment();
   try {
-    const { output, exitCode } = execCommand(`node ${mergeChangesetsPath}`, {
+    const { output, exitCode } = execNode([mergeChangesetsPath], {
       cwd: testDir,
     });
 
@@ -285,7 +278,7 @@ runTest('merge-changesets.mjs skips with no changesets', () => {
 runTest('validate-changeset.mjs format validation', () => {
   // This test verifies the script can be imported and has expected functions
   // Actual validation is tested through integration
-  const { exitCode } = execCommand(`node --check ${validateChangesetPath}`);
+  const { exitCode } = execNode(['--check', validateChangesetPath]);
   if (exitCode !== 0) {
     throw new Error('Script has syntax errors');
   }

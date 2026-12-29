@@ -41,7 +41,7 @@ export class UpdateScheduler {
   }
 }
 
-function channelKey(id) {
+export function channelKey(id) {
   try {
     if (typeof id === 'number' && !Number.isSafeInteger(id)) {
       throw new RangeError();

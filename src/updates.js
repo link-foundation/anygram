@@ -1,6 +1,6 @@
 import { TelegramError } from './errors.js';
 import { normalize } from './operations.js';
-import { UpdateScheduler } from './update-scheduler.js';
+import { channelKey, UpdateScheduler } from './update-scheduler.js';
 
 function initialState(value = {}) {
   const { pts = 0, qts = 0, seq = 0, date = 0, channels = {} } = value;
@@ -110,10 +110,9 @@ export class UpdateManager {
       if (chat._ !== 'channel' || chat.access_hash === undefined) {
         continue;
       }
-      const previous = this.state.channels[String(chat.id)] ?? {};
-      this.state.channels[String(chat.id)] = Object.assign(previous, {
-        access_hash: chat.access_hash,
-      });
+      const key = channelKey(chat.id);
+      const channel = (this.state.channels[key] ??= {});
+      channel.access_hash = chat.access_hash;
     }
   }
   async handle(value) {
@@ -165,7 +164,7 @@ export class UpdateManager {
     await this.save();
   }
   async channel(id) {
-    const key = String(id);
+    const key = channelKey(id);
     let state = this.state.channels[key];
     if (state?.pts !== undefined && state.access_hash !== undefined) {
       return state;
@@ -352,7 +351,7 @@ export class UpdateManager {
     throw new TelegramError('Updates difference page limit exceeded');
   }
   async recoverChannel(id, update) {
-    const key = String(id);
+    const key = channelKey(id);
     if (
       this.recoveringChannels.has(key) ||
       this.recoveringChannels.size >= 32
