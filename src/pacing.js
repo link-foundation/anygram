@@ -6,6 +6,7 @@ import { taskContext } from './task-context.js';
 
 const active = taskContext();
 export const delivery = taskContext();
+export const beforeSend = taskContext();
 export const outgoing = (method) =>
   /^(?:messages\.)?(?:send(?!ChatAction|MessageDraft|Typing)|editMessage|copyMessage|forwardMessage)/i.test(
     method
@@ -276,15 +277,20 @@ export class Pacing {
       return send();
     }
     const [peer, media] = args;
-    return this.run(method, { peer, media }, args.at(-1), send);
+    return this.run(
+      method,
+      { peer, media, operationArgs: args },
+      args.at(-1),
+      send
+    );
   }
   run(method, params, options, send) {
     if (!this.journal || active.current()?.value === method) {
       return send();
     }
     const frame = delivery.current()?.value;
-    if (frame && outgoing(method)) {
-      return frame(method, params, options, send, this);
+    if (frame?.runtime.pacing === this && outgoing(method)) {
+      return frame.immediate(method, params, options, send, this);
     }
     return this.perform(method, params, options, send);
   }
@@ -293,6 +299,7 @@ export class Pacing {
     await this.acquire(request, options?.signal);
     options?.signal?.throwIfAborted();
     try {
+      await beforeSend.current()?.value();
       const result = await active.run(method, send);
       await this.observe(request);
       return result;

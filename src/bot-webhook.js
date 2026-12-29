@@ -97,6 +97,7 @@ export function frameworkWebhook(bot, adapter, options = {}) {
       throw new Error('Bot already uses webhooks; long polling is unavailable');
     };
   }
+  bot.recovery?.start();
   let initialization;
   const initialize = () =>
     (initialization ??= Promise.resolve()
@@ -150,7 +151,6 @@ export function frameworkWebhook(bot, adapter, options = {}) {
               boundedWebhookUpdate(update, maxBytes),
               envelope
             );
-            bot.recovery?.start();
           }
         }
       });

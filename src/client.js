@@ -29,7 +29,11 @@ export class Anygram {
       this,
       this.pacing,
       () =>
-        this.selected ?? this.adapters.find((a) => a.supports('invoke'))?.name
+        this.selected ??
+        this.adapters.find(
+          (a) =>
+            a.supports('invoke') || a.protocol === 'tdlib' || a.kind === 'tdl'
+        )?.name
     );
     if (options.durability?.onUpdate) {
       this.recovery.start();

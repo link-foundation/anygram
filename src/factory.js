@@ -65,17 +65,26 @@ async function optionalLibrary(name, options) {
   if (['grammy', 'telegraf', 'node-telegram-bot-api'].includes(name)) {
     const module = await import(name);
     const Constructor = module.Bot ?? module.Telegraf;
-    return createAdapter(name, new Constructor(token, clientOptions), {
-      maxUploadBytes: options.maxUploadBytes,
-      timeout: options.timeout,
-      fetch: options.fetch,
-      fileOptions: botFileOptions(
-        name,
+    return createAdapter(
+      name,
+      new Constructor(
         token,
-        clientOptions,
-        options.fileOptions
+        name === 'node-telegram-bot-api'
+          ? { maxRetries: 0, ...clientOptions }
+          : clientOptions
       ),
-    });
+      {
+        maxUploadBytes: options.maxUploadBytes,
+        timeout: options.timeout,
+        fetch: options.fetch,
+        fileOptions: botFileOptions(
+          name,
+          token,
+          clientOptions,
+          options.fileOptions
+        ),
+      }
+    );
   }
   throw new UnsupportedError(
     `Automatic construction for ${name}; pass an initialized adapter`

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { TelegramError } from './errors.js';
 import { pack, unpack } from './journal.js';
 import { delivery } from './pacing.js';
-import { eventInfo, Work, failure } from './receipts.js';
+import { eventInfo, Work, failure, evidence, answers } from './receipts.js';
 import { deliver, remind, confirmCallback, settled } from './outbox.js';
 import { backfill, coverage, markGap } from './coverage.js';
 
@@ -81,23 +81,26 @@ export class Recovery {
     Object.assign(this, { backend, handle, send, protocol });
   }
   tx(change) {
-    return this.journal.transaction('work', (s, t) => {
-      s.rows ??= {};
-      s.chats ??= {};
-      s.identities ??= {};
-      s.retired ??= {};
-      s.counts ??= {
-        transport: 0,
-        server: 0,
-        flood: 0,
-        deferred: 0,
-        verified: 0,
-        webhookFailures: 0,
-        stalls: 0,
-      };
-      s.gaps ??= [];
-      return change(s, t);
-    });
+    return this.journal.transaction(
+      this.protocol === 'bot' ? 'work' : 'account-work',
+      (s, t) => {
+        s.rows ??= {};
+        s.chats ??= {};
+        s.identities ??= {};
+        s.retired ??= {};
+        s.counts ??= {
+          transport: 0,
+          server: 0,
+          flood: 0,
+          deferred: 0,
+          verified: 0,
+          webhookFailures: 0,
+          stalls: 0,
+        };
+        s.gaps ??= [];
+        return change(s, t);
+      }
+    );
   }
   async capture(batch, { poll = false, history = false } = {}) {
     if (!Array.isArray(batch)) {
@@ -171,6 +174,48 @@ export class Recovery {
     await this.capture([update]);
     return this.run(eventInfo(update).key);
   }
+  async importReceipt(update, { result, replies = [], required = true }) {
+    if (this.protocol !== 'bot' || !Number.isSafeInteger(update?.update_id)) {
+      throw new Error('Expected original Bot API update');
+    }
+    const info = eventInfo(update);
+    const intents = replies.map(({ method, params, value }, index) => {
+      const receipt = evidence(method, value, params);
+      if (!receipt) {
+        throw new Error('Invalid imported reply evidence');
+      }
+      return {
+        id: `import-${index}`,
+        method,
+        payload: pack(params),
+        response: pack(value),
+        receipt,
+        status: 'accepted',
+        attempts: 0,
+        backend: this.backend(),
+      };
+    });
+    return this.tx((state, now) => {
+      if (state.rows[info.key] || state.retired[info.key]) {
+        return false;
+      }
+      capture(state, info, update, now, false);
+      const row = state.rows[info.key];
+      Object.assign(row, {
+        status: 'done',
+        finished: now,
+        required,
+        result: pack(result),
+        intents,
+        disposition:
+          required && !intents.some((i) => answers(row, i))
+            ? 'missing-reply'
+            : 'imported',
+      });
+      advance(state.chats[row.stream], 'processed', row.id);
+      return true;
+    });
+  }
   async markRead(key) {
     const row = await this.tx((s) => s.rows[key]);
     if (
@@ -215,7 +260,13 @@ export class Recovery {
       if (row.status !== 'done') {
         row.status = 'running';
         row.attempts++;
-        row.route = this.backend();
+        row.route ??= this.backend();
+        if (row.route !== this.backend()) {
+          row.status = 'backend-changed';
+          delete row.lease;
+          delete row.until;
+          return;
+        }
       }
       return row;
     });
@@ -289,11 +340,10 @@ export class Recovery {
         work.disposition(policy);
       }
       if (!work.outcome) {
-        work.returned = await delivery.run(work.immediate.bind(work), () =>
+        work.returned = await delivery.run(work, () =>
           this.handle(update, work, context)
         );
       }
-      await work.commit();
     } catch (error) {
       await this.owned(work, (r, t, s) => {
         failure(r, error, t, this.config);
@@ -312,7 +362,9 @@ export class Recovery {
       if (!work.caught) {
         throw error;
       }
+      return;
     }
+    await work.commit();
   }
   deliver(work, item, send) {
     return deliver(this, work, item, send);
@@ -360,7 +412,7 @@ export class Recovery {
     }
   }
   start() {
-    if (this.timer) {
+    if (this.timer || this.config.captureOnly) {
       return;
     }
     this.timer = globalThis.setInterval(
@@ -392,6 +444,9 @@ export class Recovery {
     this.config.alert?.(reason);
     return this.tx((s, t) => {
       s.connectionFailure = t;
+      if (reason === 'stalls') {
+        s.counts.transport++;
+      }
       if (Object.hasOwn(s.counts, reason)) {
         s.counts[reason]++;
       }
@@ -493,10 +548,23 @@ export function accountRecovery(client, pacing, backend, handler) {
       ((update, work) => {
         const run = pacing.journal.config.onUpdate;
         if (!run) {
-          throw new Error('Register a durable update handler');
+          return work.disposition('unsupported');
         }
         return run(update, work);
       }),
-    send: (method, params, options) => client.invoke(method, params, options),
+    send: async (method, params, options) => {
+      if (params.operationArgs) {
+        return client.execute(method, ...params.operationArgs);
+      }
+      if (!client.callWithReceipt) {
+        return client.call(method, params, options);
+      }
+      const { value, ...receipt } = await client.callWithReceipt(
+        method,
+        params,
+        options
+      );
+      return { ...value, receipt };
+    },
   });
 }

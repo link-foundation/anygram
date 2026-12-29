@@ -35,7 +35,7 @@ export function eventInfo(update) {
   const command = /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
     message?.text ?? message?.message ?? message?.caption
   );
-  const mid = kind === 'callback_query' ? undefined : id;
+  const mid = /message|channel_post/i.test(kind) ? id : undefined;
   const logical =
     mid !== undefined &&
     chat !== undefined &&
@@ -60,10 +60,10 @@ export function eventInfo(update) {
     stream,
     chat: chat?.toString(),
     id: mid?.toString(),
-    topic,
+    topic: typeof topic === 'bigint' ? String(topic) : topic,
     business,
     sender: sender?.toString(),
-    command,
+    command: mid !== undefined && command,
   };
 }
 
@@ -119,7 +119,7 @@ export function failure(item, error, now, config, writing = false) {
     );
 }
 
-export function evidence(method, value, params) {
+export function evidence(method, value, params, protocol = 'bot') {
   if (value === true && method.startsWith('edit') && params.inline_message_id) {
     return { accepted: true, ids: [] };
   }
@@ -129,7 +129,11 @@ export function evidence(method, value, params) {
         ?.map((u) => u.message ?? u)
         .filter((m) => m?.id !== undefined) ?? [value]);
   const ids = parts
-    .map((m) => m?.message_id ?? m?.id)
+    .map(
+      (m) =>
+        m?.message_id ??
+        (protocol !== 'bot' && !m?.sending_state ? m?.id : undefined)
+    )
     .filter((id) => /^[1-9]\d*$/.test(String(id)))
     .map(String);
   const expected =
@@ -190,6 +194,26 @@ async function snapshot(params, config) {
   return pack(visit(fields));
 }
 
+export function answers(row, item) {
+  if (item.optional) {
+    return false;
+  }
+  const params = unpack(item.payload);
+  if (params.chat_id === undefined) {
+    return true;
+  }
+  const topic = params.message_thread_id ?? params.direct_messages_topic_id;
+  const reply =
+    params.reply_parameters?.message_id ?? params.reply_to_message_id;
+  return (
+    String(params.chat_id) === row.chat &&
+    (topic === undefined || String(topic) === String(row.topic)) &&
+    (!reply || !row.id || String(reply) === row.id) &&
+    (!params.business_connection_id ||
+      params.business_connection_id === row.business)
+  );
+}
+
 export class Work {
   constructor(runtime, row, lease) {
     this.runtime = runtime;
@@ -201,6 +225,7 @@ export class Work {
     this.index = 0;
   }
   requireReply(required = true) {
+    this.explicit = true;
     this.required = required;
   }
   disposition(status) {
@@ -228,6 +253,11 @@ export class Work {
     this.staged.push({ method, params, deadline, optional });
   }
   reply(text, options = {}) {
+    if (this.runtime.protocol !== 'bot') {
+      throw new Error(
+        'Use intent with an authorized account peer and native random_id'
+      );
+    }
     const { chat, id, business, topic } = this.row;
     if (!chat) {
       throw new TypeError('Reply requires a chat');
@@ -252,6 +282,7 @@ export class Work {
   acknowledge({ interval = 3600000, reminders = 2 } = {}) {
     const item = this.staged.at(-1);
     if (
+      this.runtime.protocol !== 'bot' ||
       !item ||
       item.optional ||
       !this.row.sender ||
@@ -313,7 +344,7 @@ export class Work {
       deadline,
       attempts: 0,
       status: 'pending',
-      backend: this.runtime.backend(),
+      backend: this.row.route,
     };
   }
   async commit() {
@@ -331,7 +362,7 @@ export class Work {
       if (this.ack) {
         row.ack = { ...this.ack, id: intents[this.ack.part].id };
       }
-      if (row.required && !row.intents.some((i) => !i.optional)) {
+      if (row.required && !row.intents.some((i) => answers(row, i))) {
         row.disposition = 'missing-reply';
       }
       if (!row.required && !row.intents.length && !this.outcome) {

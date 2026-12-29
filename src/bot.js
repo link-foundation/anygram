@@ -45,7 +45,11 @@ export class Bot extends Composer {
     this.recovery = recovery(this.pacing, {
       backend: () =>
         options.durability?.backend ??
-        transport.selected ??
+        (Array.isArray(transport.adapters)
+          ? (transport.selected ??
+            transport.adapters.find((a) => a.supports('bot'))?.name)
+          : undefined) ??
+        (transport instanceof BotApi ? 'native' : undefined) ??
         this.constructor.name,
       handle: (update, work, response) =>
         this.dispatchContext.current()
@@ -141,7 +145,11 @@ export class Bot extends Composer {
     return new this.Context(update, scope.api, this.botInfo, scope.telegram);
   }
   runMiddleware(ctx) {
-    return this.middleware()(ctx, () => Promise.resolve());
+    return this.middleware()(ctx, async () => {
+      if (ctx.delivery) {
+        ctx.delivery.unmatched = true;
+      }
+    });
   }
   async #dispatchUpdate(update, scope, work) {
     const ctx = this.createContext(update, scope);
@@ -152,6 +160,16 @@ export class Bot extends Composer {
     try {
       await this.emitUpdate?.(update);
       await this.runMiddleware(ctx);
+      if (
+        work?.unmatched &&
+        !work.outcome &&
+        !work.staged.length &&
+        !work.index &&
+        !work.explicit &&
+        !this.emitUpdate
+      ) {
+        work.disposition('filtered');
+      }
     } catch (error) {
       if (!this.errorHandler) {
         throw error;
@@ -219,7 +237,11 @@ export class Bot extends Composer {
       await this.init();
       await onStart?.(this.botInfo);
       if (this.recovery) {
-        await this.recovery.start();
+        if (maxPolls === Infinity) {
+          this.recovery.start();
+        } else {
+          await this.recovery.start();
+        }
         return await this.durablePoll(maxPolls, timeout, allowed_updates);
       }
       for (let count = 0; this.running && count < maxPolls; count++) {
@@ -280,7 +302,9 @@ export class Bot extends Composer {
       }
       this.offset =
         (await runtime.capture(batch, { poll: true })) ?? this.offset;
-      if (!runtime.config.captureOnly) {
+      if (maxPolls === Infinity && !runtime.config.captureOnly) {
+        runtime.wake();
+      } else if (!runtime.config.captureOnly) {
         try {
           await runtime.reconcile({ signal: this.controller.signal });
         } catch (error) {
@@ -492,6 +516,9 @@ export function webhookCallback(
     return frameworkWebhook(bot, adapter, configuration);
   }
   const { secretToken, maxBytes = 1024 * 1024 } = adapter;
+  if (secretToken) {
+    bot.recovery?.start();
+  }
   return async (request) => {
     if (bot.recovery && !secretToken) {
       throw new Error('Durable webhook requires secretToken');
@@ -529,13 +556,11 @@ export function webhookCallback(
     }
     try {
       let payload;
-      await bot.recovery?.capture([update]);
       await bot.handleUpdate(update, {
         send: (body) => {
           payload = body;
         },
       });
-      bot.recovery?.start();
       return payload === undefined
         ? new Response('OK')
         : new Response(payload, {

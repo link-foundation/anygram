@@ -1,3 +1,4 @@
+import { beforeSend } from './pacing.js';
 import { pack, unpack } from './journal.js';
 import { evidence, failure } from './receipts.js';
 
@@ -10,7 +11,9 @@ export function settled(row) {
       (item) =>
         item.status === 'accepted' ||
         (item.optional &&
-          ['revoked', 'expired', 'rejected', 'exhausted'].includes(item.status))
+          ['revoked', 'expired', 'rejected', 'exhausted', 'cancelled'].includes(
+            item.status
+          ))
     )
   );
 }
@@ -100,7 +103,12 @@ function save(runtime, work, item, change) {
   );
 }
 async function accept(runtime, work, item, value) {
-  const receipt = evidence(item.method, value, unpack(item.payload));
+  const receipt = evidence(
+    item.method,
+    value,
+    unpack(item.payload),
+    runtime.protocol
+  );
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';
     i.receipt = receipt;
@@ -172,15 +180,29 @@ export async function deliver(runtime, work, item, send) {
   }
   let value;
   try {
-    value = await (send
-      ? send(params)
-      : runtime.send(item.method, params, {
-          signal: work.signal,
-          priority: 'reply',
-        }));
+    const guard = () =>
+      save(runtime, work, item, (i, t) => {
+        if (i.deadline <= t) {
+          throw Object.assign(new Error('Delivery deadline expired'), {
+            expired: true,
+          });
+        }
+      });
+    value = await beforeSend.run(guard, () =>
+      send
+        ? send(params)
+        : runtime.send(item.method, params, {
+            signal: work.signal,
+            priority: 'reply',
+          })
+    );
   } catch (error) {
     await save(runtime, work, item, (i, t, r, counts) => {
-      failure(i, error, t, config, true);
+      if (error.expired || error.cause?.expired) {
+        i.status = 'expired';
+      } else {
+        failure(i, error, t, config, true);
+      }
       counts.deferred++;
       if (Object.hasOwn(counts, i.reason)) {
         counts[i.reason]++;

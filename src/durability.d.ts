@@ -193,6 +193,14 @@ export interface Recovery {
     options?: { chat?: number | string; irrecoverable?: boolean }
   ): MaybePromise<string>;
   backfill(options: HistoryOptions): Promise<Coverage>;
+  importReceipt(
+    update: BotUpdate,
+    receipt: {
+      result?: unknown;
+      required?: boolean;
+      replies?: { method: string; params: Parameters; value: unknown }[];
+    }
+  ): Promise<boolean>;
   markRead(key: string): Promise<unknown>;
   replay(
     key: string,

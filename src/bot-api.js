@@ -92,7 +92,12 @@ export class BotApi extends BotOperations {
             : controller.signal.aborted
               ? 'Bot API request timed out'
               : 'Bot API network request failed',
-          { type: 'NETWORK_ERROR' }
+          {
+            type: 'NETWORK_ERROR',
+            code: ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].find(
+              (code) => code === (error?.cause?.code ?? error?.code)
+            ),
+          }
         );
       }
     } finally {

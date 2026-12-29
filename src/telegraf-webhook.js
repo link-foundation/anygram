@@ -61,6 +61,7 @@ export function telegrafWebhook(bot, path = '/', options = {}) {
     throw new Error('Bot is already running via long polling');
   }
   bot[webhookMode] = true;
+  bot.recovery?.start();
   const filter = bot.webhookFilter.bind({ hookPath: path, path, secretToken });
   return async (
     request,
@@ -96,7 +97,6 @@ export function telegrafWebhook(bot, path = '/', options = {}) {
       await bot.init();
       if (active) {
         await bot.handleUpdate(update, response);
-        bot.recovery?.start();
       }
     });
     try {
