@@ -310,6 +310,8 @@ jobs:
           set -eo pipefail
           node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js | tee contracts.tap
           grep -Eq '^# tests [1-9][0-9]+' contracts.tap
+          grep -q 'ok .*all ten backend paths' contracts.tap
+          grep -q 'ok .*recovers once on every transport' contracts.tap
           grep -q '^# skipped 0$' contracts.tap
           grep -q '^# todo 0$' contracts.tap
           node experiments/durable-crash.mjs

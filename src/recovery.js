@@ -178,11 +178,29 @@ export class Recovery {
       return change(row, now, state);
     });
   }
-  async receive(update) {
+  async receive(update, options = {}) {
     await this.capture([update]);
-    return this.run(eventInfo(update).key);
+    const { key, stream } = eventInfo(update);
+    if (options.nested || this.config.captureOnly) {
+      return this.run(key, options);
+    }
+    this.streams ??= new Map();
+    const pending = this.streams.get(stream) ?? Promise.resolve();
+    const task = pending.then(() => this.run(key, options));
+    const tail = task.catch(() => {});
+    this.streams.set(stream, tail);
+    try {
+      return await task;
+    } finally {
+      if (this.streams.get(stream) === tail) {
+        this.streams.delete(stream);
+      }
+    }
   }
-  async importReceipt(update, { result, replies = [], required = true }) {
+  async importReceipt(
+    update,
+    { result, replies = [], required = true, history = false }
+  ) {
     if (this.protocol !== 'bot' || !Number.isSafeInteger(update?.update_id)) {
       throw new Error('Expected original Bot API update');
     }
@@ -207,7 +225,10 @@ export class Recovery {
       if (state.rows[info.key] || state.retired[info.key]) {
         return false;
       }
-      capture(state, info, update, now, false);
+      capture(state, info, update, now, history);
+      if (state.rows[info.key].disposition === 'duplicate') {
+        return false;
+      }
       const row = state.rows[info.key];
       Object.assign(row, {
         status: 'done',
@@ -440,22 +461,31 @@ export class Recovery {
     return this.wake();
   }
   wake() {
-    if (!this.running) {
-      this.running = this.reconcile()
-        .catch((error) => {
-          this.config.alert?.('reconciliation-failed');
-          throw error;
-        })
-        .finally(() => {
-          this.running = undefined;
-        });
+    if (this.running) {
+      this.again = true;
+      return this.running;
     }
+    const scan = async () => {
+      do {
+        this.again = false;
+        await this.reconcile();
+      } while (this.again);
+    };
+    this.running = scan()
+      .catch((error) => {
+        this.config.alert?.('reconciliation-failed');
+        throw error;
+      })
+      .finally(() => {
+        this.running = undefined;
+      });
     this.running.catch(() => {});
     return this.running;
   }
   stop() {
     globalThis.clearInterval(this.timer);
     this.timer = undefined;
+    this.again = false;
   }
   failure(reason) {
     this.config.alert?.(reason);

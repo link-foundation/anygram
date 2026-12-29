@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { TelegramError } from './errors.js';
 import { digest, pack, unpack } from './journal.js';
 import { collectUploads, readUploads } from './bot-api-upload.js';
+import { botTextParams } from './formatting.js';
+import { createRequestScope } from './http.js';
 import { InputFile } from './input-file.js';
 import { outgoing } from './pacing.js';
 
@@ -82,7 +84,7 @@ export function classify(error, writing) {
     return 'flood';
   }
   if (
-    e.type === 'QUEUE_FULL' ||
+    ['QUEUE_FULL', 'NOT_SENT', 'QUEUE_TIMEOUT'].includes(e.type) ||
     error?.notSent === true ||
     /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN)$/.test(e.cause?.code ?? e.code)
   ) {
@@ -174,7 +176,8 @@ export function evidence(method, value, params, protocol = 'bot') {
   };
 }
 
-async function snapshot(params, config) {
+async function snapshot(params, config, options) {
+  params = botTextParams(params);
   const { fields, files } = collectUploads(params, {
     reference: ({ name }) => Symbol(name),
   });
@@ -182,13 +185,22 @@ async function snapshot(params, config) {
     return pack(params);
   }
   const saved = new Map();
-  for await (const f of readUploads(files, {
-    maxBytes: config.maxUploadBytes ?? 64 * 1024 * 1024,
-    fetch: config.fetch ?? globalThis.fetch,
-  })) {
-    const file = new InputFile(f.bytes, f.input.filename);
-    file.mimeType = f.mimeType;
-    saved.set(f.reference, file);
+  const scope = createRequestScope(
+    { signal: options.signal, timeout: options.timeout ?? 30000 },
+    new TelegramError('Upload snapshot timed out', { type: 'NOT_SENT' })
+  );
+  try {
+    for await (const f of readUploads(files, {
+      signal: scope.signal,
+      maxBytes: config.maxUploadBytes ?? 64 * 1024 * 1024,
+      fetch: config.fetch ?? globalThis.fetch,
+    })) {
+      const file = new InputFile(f.bytes, f.input.filename);
+      file.mimeType = f.mimeType;
+      saved.set(f.reference, file);
+    }
+  } finally {
+    scope.dispose();
   }
   const visit = (v) =>
     saved.get(v) ??
@@ -253,6 +265,9 @@ export class Work {
     this.value = pack(value);
   }
   intent(method, params, { deadline, optional = false } = {}) {
+    if (deadline !== undefined && !Number.isSafeInteger(deadline)) {
+      throw new RangeError('Invalid delivery deadline');
+    }
     if (!outgoing(method)) {
       throw new TypeError('Expected a Telegram message operation');
     }
@@ -337,10 +352,13 @@ export class Work {
     });
     return value;
   }
-  async prepare({ method, params, optional, deadline }, id) {
+  async prepare({ method, params, optional, deadline }, id, options = {}) {
     const payload =
       this.runtime.protocol === 'bot'
-        ? await snapshot(params, this.runtime.config)
+        ? await snapshot(params, this.runtime.config, {
+            signal: this.signal,
+            ...options,
+          })
         : pack(params);
     return {
       id,
@@ -390,7 +408,11 @@ export class Work {
       this.auxiliary
     );
     const id = `${this.catching ? 'error' : 'live'}-${this.index++}`;
-    const intent = await this.prepare({ method, params, optional }, id);
+    const intent = await this.prepare(
+      { method, params, optional },
+      id,
+      options
+    );
     const item = await this.runtime.owned(this, (row) => {
       const existing = row.intents.find((i) => i.id === id);
       if (existing) {

@@ -95,11 +95,16 @@ it('enforces the same persistent wait and peer isolation contract on all ten bac
     for (const name of paths) {
       let time = 0;
       const times = [];
+      const controller = new globalThis.AbortController();
       const config = {
         directory,
         account: name,
         now: () => time,
-        sleep: (ms) => {
+        sleep: (ms, signal) => {
+          if (signal && !controller.signal.aborted) {
+            controller.abort();
+            return;
+          }
           time += ms;
         },
       };
@@ -116,6 +121,7 @@ it('enforces the same persistent wait and peer isolation contract on all ten bac
       };
       const first = route(name, remote, config);
       await assert.rejects(first.send(10), (e) => e.retryAfter === 8, name);
+      await assert.rejects(first.send(10, controller.signal));
       const second = route(name, remote, config);
       await second.send(11);
       await assert.rejects(second.send(10), (e) => e.retryAfter === 8, name);
@@ -271,7 +277,13 @@ it('holds lost confirmations across workers and recovers once on every transport
         throw new Error('lost response');
       };
       const setup = (settings) => {
-        const { client, send } = route(name, remote, settings);
+        const { client, send } = route(name, remote, {
+          ...settings,
+          onUpdate: () => {
+            handlers++;
+            return send(10);
+          },
+        });
         if (bot) {
           const app = new Bot('1:contract', {
             durability: settings,
@@ -283,10 +295,7 @@ it('holds lost confirmations across workers and recovers once on every transport
           });
           return app.recovery;
         }
-        client.recovery.handle = () => {
-          handlers++;
-          return send(10);
-        };
+
         return client.recovery;
       };
       const update = bot

@@ -191,6 +191,7 @@ export async function deliver(runtime, work, item, send) {
           });
         }
       });
+    guard.deadline = item.deadline;
     value = await beforeSend.run(guard, () =>
       send
         ? send(params)

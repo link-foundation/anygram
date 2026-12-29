@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { TelegramError, waitSeconds } from './errors.js';
+import { createRequestScope } from './http.js';
 import { digest } from './journal.js';
 import { taskContext } from './task-context.js';
 
@@ -224,6 +225,14 @@ export class Pacing {
         if (!wait) {
           return;
         }
+        const deadline = beforeSend.current()?.value.deadline;
+        const remaining =
+          deadline === undefined ? Infinity : deadline - this.journal.now();
+        if (remaining <= wait) {
+          throw Object.assign(new Error('Admission exceeds deadline'), {
+            expired: true,
+          });
+        }
         await sleep(Math.min(wait, 2147483647), signal);
       }
     } catch (error) {
@@ -286,7 +295,14 @@ export class Pacing {
     );
   }
   async run(method, params, options, send) {
-    if (!this.journal || active.current()?.value === method) {
+    const parent = active.current()?.value;
+    if (
+      !this.journal ||
+      (parent?.method === method &&
+        (!parent.stable ||
+          !this.journal.stable ||
+          parent.key === this.journal.key))
+    ) {
       return send();
     }
     const frame = delivery.current()?.value;
@@ -297,11 +313,35 @@ export class Pacing {
   }
   async perform(method, params = {}, options, send) {
     const request = describe(method, params, options);
-    await this.acquire(request, options?.signal);
-    options?.signal?.throwIfAborted();
+    const timeout = options?.timeout;
+    const scope =
+      timeout === undefined
+        ? undefined
+        : createRequestScope(
+            options,
+            new TelegramError('Admission timed out', { type: 'QUEUE_TIMEOUT' })
+          );
+    const signal = scope?.signal ?? options?.signal;
+    try {
+      await this.acquire(request, signal);
+      signal?.throwIfAborted();
+    } catch (error) {
+      if (beforeSend.current() && signal?.aborted) {
+        throw new TelegramError('Delivery cancelled before admission', {
+          type: 'NOT_SENT',
+          cause: error,
+        });
+      }
+      throw error;
+    } finally {
+      scope?.dispose();
+    }
     try {
       await beforeSend.current()?.value();
-      const result = await active.run(method, send);
+      const result = await active.run(
+        { method, key: this.journal.key, stable: this.journal.stable },
+        send
+      );
       await this.observe(request);
       return result;
     } catch (error) {

@@ -11,7 +11,11 @@ export function markGap(state, from, to, { chat, irrecoverable = false } = {}) {
     throw new RangeError('Invalid coverage interval');
   }
   const key = digest([from, to, chat].join('/'));
-  if (!state.gaps.some((g) => g.key === key)) {
+  const previous = state.gaps.find((g) => g.key === key);
+  if (previous && irrecoverable) {
+    previous.status = 'irrecoverable';
+  }
+  if (!previous) {
     state.gaps.push({
       key,
       from,
@@ -80,9 +84,13 @@ async function verified(record, options, range, now) {
   const { source, chat, credential } = options;
   const update = record.update;
   const body = update?.message ?? update?.edited_message;
+  const fields = Object.keys(update ?? {}).filter((k) => k !== 'update_id');
   const date = 1000 * (body?.edit_date ?? body?.date);
   if (
     !body ||
+    fields.length !== 1 ||
+    (update.edited_message &&
+      (!Number.isSafeInteger(body.edit_date) || body.edit_date < body.date)) ||
     String(body.chat?.id) !== String(chat) ||
     !Number.isSafeInteger(body.message_id) ||
     !Number.isSafeInteger(update.update_id) ||
@@ -103,7 +111,7 @@ async function verified(record, options, range, now) {
   if (typeof prior !== 'boolean') {
     throw new Error('Unknown prior effects');
   }
-  return prior ? undefined : update;
+  return { prior, update };
 }
 export async function backfill(runtime, options) {
   const { limit, maxPages, overlap } = validate(options);
@@ -118,6 +126,9 @@ export async function backfill(runtime, options) {
       g.from < s.created
     ) {
       throw new Error('No matching blind interval');
+    }
+    if (g.sources[scope]?.status === 'unknown') {
+      delete g.sources[scope];
     }
     g.sources[scope] ??= { status: 'pending' };
     return g;
@@ -142,19 +153,27 @@ export async function backfill(runtime, options) {
     if (
       !Array.isArray(result.records) ||
       result.records.length > limit ||
-      (result.next !== undefined && result.next === cursor)
+      (result.next !== undefined &&
+        (typeof result.next !== 'string' ||
+          result.next === cursor ||
+          result.next.length > 4096))
     ) {
       throw new Error('Invalid archive page');
     }
     const updates = [];
     for (const record of result.records) {
-      const update = await verified(
+      const { prior, update } = await verified(
         record,
         options,
         range,
         runtime.journal.now()
       );
-      if (update) {
+      if (prior) {
+        await runtime.importReceipt(update, {
+          required: eventInfo(update).command,
+          history: true,
+        });
+      } else {
         updates.push(update);
       }
     }
@@ -169,7 +188,7 @@ export async function backfill(runtime, options) {
             : 'unknown';
     await runtime.tx((s) => {
       const saved = s.gaps.find((g) => g.key === key).sources[scope];
-      if (saved.cursor !== cursor) {
+      if (saved.cursor !== cursor || saved.status !== 'pending') {
         throw new Error('Concurrent backfill');
       }
       Object.assign(saved, { cursor: result.next, status });

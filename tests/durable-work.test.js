@@ -283,9 +283,13 @@ scenario(
       source: {
         authorize: () => true,
         verify: () => true,
-        priorEffect: () => false,
+        priorEffect: (_, event) => event.update_id === 3,
         page: ({ cursor }) => ({
-          records: [{ update: update(1) }, { update: update(2) }],
+          records: [
+            { update: update(1) },
+            { update: update(2) },
+            { update: update(3) },
+          ],
           next: cursor ? undefined : 'second',
           complete: !!cursor,
         }),
@@ -294,6 +298,8 @@ scenario(
     await assert.rejects(app.recovery.backfill({ ...archive, consent: false }));
     assert.equal(await app.recovery.backfill(archive), 'pending');
     assert.equal(await app.recovery.backfill(archive), 'complete');
+    await app.handleUpdate(update(3));
+    await app.handleUpdate({ ...update(3), update_id: 4 });
     await app.recovery.reconcile();
     assert.equal(calls.length, 2);
     assert.equal((await app.recovery.health()).chats[0].status, 'complete');
@@ -502,5 +508,109 @@ scenario(
       (await next.recovery.health()).receipts[0].acknowledgement,
       'escalated'
     );
+  }
+);
+
+scenario(
+  'serializes concurrent manual handlers per chat and expires queued sends before admission',
+  async ({ bot, calls }) => {
+    const steps = [];
+    const app = bot(async (ctx) => {
+      const id = ctx.update.update_id;
+      steps.push(id);
+      await Promise.resolve();
+      ctx.delivery.intent(
+        'sendMessage',
+        { chat_id: 7, text: 'result' },
+        id === 2 ? { deadline: 500 } : {}
+      );
+      steps.push(-id);
+    });
+    await Promise.all([
+      app.handleUpdate(update(1)),
+      app.handleUpdate(update(2)),
+      app.handleUpdate(update(2)),
+    ]);
+    assert.deepEqual(steps, [1, -1, 2, -2]);
+    const state = await app.recovery.health();
+    assert.equal(state.receipts[1].intents[0].status, 'expired');
+    assert.equal(state.limits.queued, 0);
+    assert.equal(calls.length, 1);
+  }
+);
+
+scenario('cancels upload snapshots before dispatch', async ({ bot, calls }) => {
+  const controller = new globalThis.AbortController();
+  const app = bot((ctx) =>
+    ctx.api.sendDocument(
+      7,
+      new InputFile(() => {
+        controller.abort(new Error('cancel snapshot'));
+        return new Promise(() => {});
+      }, 'file.txt'),
+      {},
+      controller.signal
+    )
+  );
+  await assert.rejects(app.handleUpdate(update(1)), /cancel/);
+  assert.equal(calls.length, 0);
+});
+
+scenario(
+  'migrates existing offsets, rejects unknown schemas and retains unresolved work',
+  async ({ bot, advance }) => {
+    const state = { version: 1, offset: 7 };
+    const store = {
+      transaction(key, change) {
+        return change(key.endsWith('/work') ? state : {});
+      },
+    };
+    let runs = 0;
+    const app = bot(
+      (ctx) => {
+        if (++runs === 1) {
+          ctx.delivery.reply('ok');
+        }
+      },
+      undefined,
+      { store, retentionMs: 1000 }
+    );
+    assert.equal((await app.recovery.health()).offset, 7);
+    assert.equal(state.version, 2);
+    await app.handleUpdate(update(1));
+    await app.handleUpdate(update(2));
+    advance(2000);
+    await app.recovery.reconcile();
+    await app.handleUpdate(update(1));
+    assert.equal(runs, 2);
+    assert.deepEqual(
+      (await app.recovery.health()).receipts.map((r) => r.key),
+      ['2']
+    );
+    state.version = 99;
+    await assert.rejects(app.recovery.health(), /schema/);
+  }
+);
+
+scenario(
+  'polling resumes from the committed batch even after an intake-only restart',
+  async ({ bot }) => {
+    const offsets = [];
+    const poll = async (method, { offset }) => {
+      assert.equal(method, 'getUpdates');
+      offsets.push(offset);
+      if (offset === 0) {
+        return [update(8), update(6)];
+      }
+      assert.equal((await receiver.recovery.health()).pending, 2);
+      return [];
+    };
+    const receiver = bot(undefined, poll, { captureOnly: true });
+    await receiver.start({ maxPolls: 2, timeout: 1 });
+    await bot(undefined, poll, { captureOnly: true }).start({
+      maxPolls: 1,
+      timeout: 1,
+    });
+    assert.deepEqual(offsets, [0, 9, 9]);
   }
 );

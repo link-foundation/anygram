@@ -96,13 +96,12 @@ export class Bot extends Composer {
       );
     }
     if (this.recovery) {
-      return this.dispatchContext.run(depth, async () => {
-        await this.recovery.capture([update]);
-        return this.recovery.run(update.update_id, {
+      return this.dispatchContext.run(depth, async () =>
+        this.recovery.receive(update, {
           nested: !!context,
           context: response,
-        });
-      });
+        })
+      );
     }
     const run = () =>
       this.dispatchContext.run(depth, () => this.dispatch(update, response));
@@ -305,14 +304,7 @@ export class Bot extends Composer {
       if (maxPolls === Infinity && !runtime.config.captureOnly) {
         runtime.wake();
       } else if (!runtime.config.captureOnly) {
-        try {
-          await runtime.reconcile({ signal: this.controller.signal });
-        } catch (error) {
-          if (!this.running || maxPolls !== Infinity) {
-            throw error;
-          }
-          runtime.config.alert?.('handler-failed');
-        }
+        await runtime.reconcile({ signal: this.controller.signal });
       }
     }
   }
