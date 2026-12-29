@@ -775,7 +775,10 @@ export interface MtprotoOptions extends TcpTransportOptions {
   salt?: bigint;
   timeOffset?: number;
   codec?: TlCodec;
-  onUpdate?: (update: TlRequest) => void | Promise<void>;
+  onUpdate?: (
+    update: TlRequest,
+    work?: import('./durability.js').Delivery
+  ) => void | Promise<void>;
   onSession?: (session: string) => void | Promise<void>;
   timeout?: number;
   url?: string;

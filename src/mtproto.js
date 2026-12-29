@@ -281,7 +281,8 @@ export class Mtproto {
       ...options,
       afterMessageIds: rpcDependencies(options?.afterMessageIds),
     };
-    return this.pacing.run(method, params, options, () =>
+    const { _: operation, ...payload } = request;
+    return this.pacing.run(operation, payload, options, () =>
       this.enqueueCall(request, options)
     );
   }

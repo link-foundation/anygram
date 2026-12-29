@@ -229,8 +229,8 @@ export function createAdapter(
       const view = bot
         ? new BotOperations(
             (method, params, options) =>
-              pacing.run(method, params, options, () =>
-                adapter.bot(method, params, options)
+              pacing.run(method, params, options, (body = params) =>
+                adapter.bot(method, body, options)
               ),
             botOptions.fileOptions
           )

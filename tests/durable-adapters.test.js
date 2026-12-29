@@ -47,10 +47,12 @@ function route(name, invoke, durability) {
                 )
             ),
       }),
-    grammy: () => ({ api: { raw: { sendMessage: invoke } } }),
+    grammy: () => ({
+      api: { raw: { sendMessage: invoke, sendMediaGroup: invoke } },
+    }),
     telegraf: () => ({ telegram: { callApi: invoke } }),
     'node-telegram-bot-api': () => ({ request: invoke }),
-    tdl: () => ({ sendMessage: invoke }),
+    tdl: () => ({ sendMessage: invoke, sendAlbum: invoke }),
     mtproto: () => ({ call: invoke }),
     gramjs: () => ({ invoke }),
     teleproto: () => ({ invoke }),
@@ -65,7 +67,7 @@ function route(name, invoke, durability) {
   }
   const adapter = createAdapter(name, sdk, {
     kind,
-    Api: { messages: { SendMessage: class {} } },
+    Api: { messages: { SendMessage: class {}, SendMultiMedia: class {} } },
   });
   const client = new Anygram({ adapters: [adapter], durability });
   const send = (peer, signal) => {
@@ -85,7 +87,23 @@ function route(name, invoke, durability) {
       { signal }
     );
   };
-  return { client, send };
+  const album = (peer) => {
+    const media = [
+      { type: 'photo', media: 'a' },
+      { type: 'photo', media: 'b' },
+    ];
+    if (adapter.protocol === 'bot') {
+      return client.callBotApi('sendMediaGroup', { chat_id: peer, media });
+    }
+    if (kind === 'tdl') {
+      return client.sendAlbum(peer, media);
+    }
+    return client.invoke('messages.sendMultiMedia', {
+      peer,
+      multi_media: media,
+    });
+  };
+  return { client, send, album };
 }
 
 it('enforces the same persistent wait and peer isolation contract on all ten backend paths', async () => {
@@ -345,38 +363,99 @@ it('holds lost confirmations across workers and recovers once on every transport
 it('splits long timers, keeps the full deadline after restart and admits concurrent calls in order', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'wait-contract-'));
   try {
-    let time = 0;
-    const times = [],
-      sleeps = [];
-    const config = {
+    for (const name of paths) {
+      let time = 0;
+      const times = [],
+        sleeps = [];
+      const config = {
+        directory,
+        account: name,
+        now: () => time,
+        sleep: (ms) => {
+          sleeps.push(ms);
+          const target = time + ms;
+          return new Promise((resolve) =>
+            globalThis.setTimeout(() => {
+              time = Math.max(time, target);
+              resolve();
+            }, 0)
+          );
+        },
+      };
+      const send = () => {
+        times.push(time);
+        if (times.length === 1) {
+          throw { code: 420, message: 'FLOOD_PREMIUM_WAIT_3000000' };
+        }
+        return { message_id: times.length };
+      };
+      const a = route(name, send, config);
+      await assert.rejects(a.send(10));
+      const b = route(name, send, config);
+      await b.send(10);
+      assert.deepEqual(sleeps, [2147483647, 852516353]);
+      await Promise.all([a.send(10), b.send(10)]);
+      assert.deepEqual(times, [0, 3000000000, 3000001000, 3000002000]);
+      await a.album(10);
+      await b.send(10);
+      assert.deepEqual(times.slice(-2), [3000003000, 3000005000], name);
+      assert.equal((await a.client.pacing.health()).messages, 7, name);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('shares native object and string admission and rejects unrelated MTProto evidence', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'raw-'));
+  try {
+    let now = 0;
+    const times = [];
+    const durability = {
       directory,
-      account: 'shared',
-      now: () => time,
-      sleep: (ms) => {
-        sleeps.push(ms);
-        const target = time + ms;
-        return new Promise((resolve) =>
-          globalThis.setTimeout(() => {
-            time = Math.max(time, target);
-            resolve();
-          }, 0)
-        );
+      account: 'raw',
+      now: () => now,
+      sleep(ms) {
+        now += ms;
       },
     };
-    const send = () => {
-      times.push(time);
-      if (times.length === 1) {
-        throw { code: 420, error_message: 'FLOOD_PREMIUM_WAIT_3000000' };
-      }
-      return { message_id: times.length };
+    const client = new Mtproto({ durability });
+    client.enqueueCall = () => {
+      times.push(now);
+      return {
+        updates: [
+          {
+            _: 'updateNewMessage',
+            message: {
+              id: 3,
+              peer_id: { user_id: 99n },
+              out: true,
+              message: 'hi',
+            },
+          },
+        ],
+      };
     };
-    const a = route('grammy', send, config);
-    await assert.rejects(a.send(10));
-    const b = route('grammy', send, config);
-    await b.send(10);
-    assert.deepEqual(sleeps, [2147483647, 852516353]);
-    await Promise.all([a.send(10), b.send(10)]);
-    assert.deepEqual(times, [0, 3000000000, 3000001000, 3000002000]);
+    const params = {
+      peer: { _: 'inputPeerUser', user_id: 10n, access_hash: 17n },
+      message: 'hi',
+      random_id: 7n,
+    };
+    await client.call({ _: 'messages.sendMessage', ...params });
+    await client.call('messages.sendMessage', params);
+    assert.deepEqual(times, [0, 1000]);
+    const app = route('mtproto', client.enqueueCall, {
+      ...durability,
+      onUpdate: (_, work) => work.intent('messages.sendMessage', params),
+    }).client;
+    await app.recovery.receive({
+      _: 'updateNewMessage',
+      message: { id: 1, peer_id: { user_id: 10n }, message: '/run' },
+    });
+    const state = await app.recovery.health();
+    assert.equal(state.pending, 1);
+    assert.equal(state.receipts[0].intents[0].status, 'uncertain');
+    app.recovery.stop();
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

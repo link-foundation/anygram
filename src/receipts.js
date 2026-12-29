@@ -121,21 +121,63 @@ export function failure(item, error, now, config, writing = false) {
     );
 }
 
+function peerId(peer) {
+  return (
+    peer?.user_id ??
+    peer?.userId ??
+    peer?.chat_id ??
+    peer?.chatId ??
+    peer?.channel_id ??
+    peer?.channelId ??
+    peer?.id ??
+    peer
+  );
+}
+function matchingUpdates(value, params) {
+  const tokens = [
+    params.random_id ?? params.randomId,
+    ...(params.multi_media ?? params.multiMedia ?? []).map(
+      (m) => m.random_id ?? m.randomId
+    ),
+  ]
+    .flat()
+    .filter((id) => id !== undefined)
+    .map(String);
+  const matches = value.updates.filter(
+    (u) =>
+      /^(?:updateMessageID|UpdateMessageID)$/.test(u._ ?? u.className) &&
+      tokens.includes(String(u.random_id ?? u.randomId))
+  );
+  if (matches.length) {
+    return matches;
+  }
+  const peer = peerId(params.to_peer ?? params.peer);
+  return value.updates
+    .map((u) => u.message)
+    .filter((m) => {
+      const destination = peerId(m?.peer_id ?? m?.peerId);
+      return (
+        m?.id !== undefined &&
+        m.out !== false &&
+        destination !== undefined &&
+        String(destination) === String(peer) &&
+        (params.message === undefined || params.message === m.message)
+      );
+    });
+}
+
 export function evidence(method, value, params, protocol = 'bot') {
+  if (!outgoing(method)) {
+    return;
+  }
   if (value === true && method.startsWith('edit') && params.inline_message_id) {
     return { accepted: true, ids: [] };
   }
   const parts = Array.isArray(value)
     ? value
-    : (value?.updates
-        ?.filter(
-          (u) =>
-            u.message ||
-            (u._ === 'updateMessageID' &&
-              String(u.random_id) === String(params.random_id))
-        )
-        .map((u) => u.message ?? u)
-        .filter((m) => m?.id !== undefined) ?? [value]);
+    : Array.isArray(value?.updates) && protocol !== 'bot'
+      ? matchingUpdates(value, params)
+      : [value];
   const ids = parts
     .map((m) =>
       m?.sending_state
@@ -147,7 +189,10 @@ export function evidence(method, value, params, protocol = 'bot') {
   const expected =
     method === 'sendMediaGroup'
       ? params.media?.length
-      : (params.multi_media?.length ?? params.message_ids?.length ?? 1);
+      : (params.multi_media?.length ??
+        params.multiMedia?.length ??
+        params.message_ids?.length ??
+        (Array.isArray(params.id) ? params.id.length : 1));
   if (
     !ids.length ||
     new Set(ids).size < expected ||
@@ -161,9 +206,9 @@ export function evidence(method, value, params, protocol = 'bot') {
     return;
   }
   if (
-    method.startsWith('edit') &&
-    params.message_id &&
-    !ids.includes(String(params.message_id))
+    /^(messages\.)?edit/i.test(method) &&
+    (params.message_id ?? params.id) &&
+    !ids.includes(String(params.message_id ?? params.id))
   ) {
     return;
   }
@@ -218,7 +263,8 @@ export function answers(row, item) {
   }
   const params = unpack(item.payload);
   if (params.chat_id === undefined) {
-    return true;
+    const peer = peerId(params.to_peer ?? params.peer);
+    return peer === undefined ? !row.chat : String(peer) === row.chat;
   }
   const topic = params.message_thread_id ?? params.direct_messages_topic_id;
   const reply =

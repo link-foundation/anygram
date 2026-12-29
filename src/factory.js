@@ -127,6 +127,7 @@ export async function createClient(options = {}) {
       }
     }
   }
+  let pacing;
   if (native) {
     if (token) {
       available.push(
@@ -145,11 +146,13 @@ export async function createClient(options = {}) {
         )
       );
     }
+    pacing = available.at(-1).client.pacing;
   }
   if (!available.length) {
     throw new UnsupportedError('No enabled Telegram backends');
   }
   return new Anygram({
+    pacing,
     token,
     durability: options.durability,
     session: savedSession,

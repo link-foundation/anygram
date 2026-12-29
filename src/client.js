@@ -146,8 +146,8 @@ export class Anygram {
 
   callBotApi(method, params = {}, options) {
     return this.route('bot', (adapter) =>
-      this.pacing.run(method, params, options, () =>
-        adapter.bot(method, botTextParams(params), options)
+      this.pacing.run(method, params, options, (body = params) =>
+        adapter.bot(method, botTextParams(body), options)
       )
     );
   }
