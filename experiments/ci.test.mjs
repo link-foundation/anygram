@@ -30,17 +30,12 @@ import { createRelease } from '../scripts/create-github-release.mjs';
 const evidence = (file) =>
   JSON.parse(readFileSync(`dev/log/issues/5/pulls/6/${file}.json`, 'utf8'));
 const jobs = evidence('jobs');
-const run = {
-  id: 52572277130,
-  workflow_id: 1,
-  event: 'push',
-  head_branch: 'main',
-  run_attempt: 1,
-  conclusion: 'failure',
-};
+const run = evidence('original-run');
 async function replay({
   batch = jobs,
   latest = run,
+  candidates = latest ? [latest] : [],
+  runCount = candidates.length,
   total = batch.length,
   event = run,
   annotations = true,
@@ -52,7 +47,7 @@ async function replay({
       return {};
     }
     if (path.includes('/workflows/')) {
-      return { workflow_runs: latest ? [latest] : [] };
+      return { workflow_runs: candidates, total_count: runCount };
     }
     if (path.includes('/jobs?')) {
       return { jobs: batch, total_count: total };
@@ -60,7 +55,7 @@ async function replay({
     if (path.includes('/annotations?')) {
       return annotations ? evidence(path.split('/').at(-2)) : [];
     }
-    return { ...run, status: 'completed' };
+    return { ...event, status: 'completed' };
   };
   const result = await rerunUnacquired({
     request,
@@ -72,7 +67,7 @@ async function replay({
     writes,
     result.action === 'rerun'
       ? [
-          '/repos/link-foundation/anygram/actions/runs/52572277130/rerun-failed-jobs',
+          `/repos/link-foundation/anygram/actions/runs/${event.id}/rerun-failed-jobs`,
         ]
       : []
   );
@@ -85,6 +80,31 @@ test('replays only failed jobs for the two confirmed acquisition failures on mai
     'Test (deno on macos-15-intel)',
     'Test (node on macos-15-intel)',
   ]);
+});
+test('uses workflow run numbers for simultaneous runs in either API order', async () => {
+  const candidates = evidence('simultaneous-runs');
+  const [fast, event] = candidates;
+  const batch = evidence('52610073079-jobs');
+  assert.equal(fast.created_at, event.created_at);
+  for (const order of [candidates, candidates.toReversed()]) {
+    const result = await replay({ batch, event, candidates: order });
+    assert.equal(result.action, 'rerun');
+    assert.deepEqual(result.unacquired, ['Test (macos-15-intel)']);
+    assert.equal(
+      (
+        await replay({
+          batch,
+          event: { ...fast, conclusion: 'failure' },
+          candidates: order,
+        })
+      ).action,
+      'skip'
+    );
+  }
+  assert.equal(
+    (await replay({ batch, event, candidates, runCount: 3 })).action,
+    'skip'
+  );
 });
 test('no replay on cancellation, mixed failure, incomplete evidence, supersession or attempt three', async () => {
   for (const options of [

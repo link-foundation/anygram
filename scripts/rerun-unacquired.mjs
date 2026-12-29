@@ -163,6 +163,23 @@ export async function listJobs(request, { repository, runId, attempt }) {
   }
 }
 
+// GitHub can list the older check first when synchronize and ready_for_review
+// happen in the same second. Require the complete set of contemporaries.
+function newestRun(run, { workflow_runs: runs, total_count: count }) {
+  return (
+    Array.isArray(runs) &&
+    runs.length === count &&
+    runs.some(
+      (item) => item.id === run.id && item.run_number === run.run_number
+    ) &&
+    runs.every(
+      (item) =>
+        Number.isSafeInteger(item.run_number) &&
+        (item.id === run.id || item.run_number < run.run_number)
+    )
+  );
+}
+
 /** Why the run must be left alone, or '' when it can be rerun. */
 async function reasonToSkip(request, repository, run, maxAttempts) {
   if (run.conclusion !== 'failure') {
@@ -181,19 +198,20 @@ async function reasonToSkip(request, repository, run, maxAttempts) {
   ) {
     return `the run was already rerun (attempt ${current.run_attempt}, ${current.status})`;
   }
-  if (!run.head_branch || !run.workflow_id) {
+  if (!run.head_branch || !run.workflow_id || !run.created_at) {
     return 'missing run identity';
   }
   const query = new URLSearchParams({
     branch: run.head_branch,
     event: run.event,
-    per_page: '1',
+    created: `>=${run.created_at}`,
+    per_page: '100',
   });
-  const { workflow_runs: latest = [] } = await request(
+  const recent = await request(
     'GET',
     `/repos/${repository}/actions/workflows/${run.workflow_id}/runs?${query}`
   );
-  if (latest[0]?.id !== run.id) {
+  if (!newestRun(run, recent)) {
     return `cannot confirm run ${run.id} as latest on ${run.head_branch}`;
   }
   return '';
