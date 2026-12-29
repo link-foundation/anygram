@@ -350,7 +350,7 @@ export class Recovery {
         if (error?.type === 'UNSAFE_EFFECT') {
           r.status = 'uncertain';
         }
-        if (error?.deliveryFailure) {
+        if (error?.deliveryFailure || error?.cause?.deliveryFailure) {
           r.status = 'done';
           r.finished = t;
           r.disposition = 'delivery-failed';

@@ -362,3 +362,145 @@ scenario(
     );
   }
 );
+
+scenario(
+  'imports trusted receipts idempotently and holds incomplete imports without launching work',
+  async ({ bot, calls }) => {
+    const app = bot(() => assert.fail('duplicate launch'));
+    const receipt = {
+      result: { task: 71 },
+      replies: [
+        {
+          method: 'sendMessage',
+          params: { chat_id: 7 },
+          value: { message_id: 11 },
+        },
+      ],
+    };
+    assert.equal(await app.recovery.importReceipt(update(1), receipt), true);
+    assert.equal(await app.recovery.importReceipt(update(1), receipt), false);
+    await app.recovery.importReceipt(update(2), { result: { task: 72 } });
+    await assert.rejects(
+      app.recovery.importReceipt(update(3), {
+        replies: [
+          { method: 'sendMessage', params: { chat_id: 7 }, value: { id: 2 } },
+        ],
+      })
+    );
+    await app.handleUpdate(update(1));
+    await app.handleUpdate(update(2));
+    const report = await app.recovery.health();
+    assert.equal(report.pending, 1);
+    assert.deepEqual(
+      report.receipts.map((r) => r.disposition),
+      ['imported', 'missing-reply']
+    );
+    assert.deepEqual(report.receipts[0].intents[0].receipt.ids, ['11']);
+    assert.equal(calls.length, 0);
+  }
+);
+
+scenario(
+  'records filtering and overrides separately from blocked, expired and unrelated results',
+  async ({ bot, calls, advance }) => {
+    const policy = [
+      'filtered',
+      'unsupported',
+      'unauthorized',
+      'cancelled',
+      'no-reply',
+    ];
+    const app = bot(
+      (ctx) => {
+        const id = ctx.update.update_id;
+        ctx.delivery.intent(
+          'sendMessage',
+          { chat_id: id === 8 ? 9 : 7, text: 'ok' },
+          id === 7 ? { deadline: 500 } : {}
+        );
+      },
+      (method, params) => {
+        if (params.chat_id === 7) {
+          throw { code: 403, message: 'blocked' };
+        }
+        return { message_id: 42 };
+      },
+      { replyPolicy: (event) => policy[event.update_id - 1] }
+    );
+    for (let id = 1; id <= 8; id++) {
+      await app.handleUpdate(update(id));
+    }
+    advance(48 * hour);
+    await app.recovery.reconcile();
+    const { receipts, pending } = await app.recovery.health();
+    assert.deepEqual(
+      receipts.slice(0, 5).map((r) => r.disposition),
+      policy
+    );
+    assert.equal(receipts[5].intents[0].status, 'revoked');
+    assert.equal(receipts[6].intents[0].status, 'expired');
+    assert.equal(receipts[7].disposition, 'missing-reply');
+    assert.equal(pending, 3);
+    assert.equal(calls.length, 2);
+  }
+);
+
+scenario(
+  'counts edits, callbacks and non-message events independently and authorizes business reads',
+  async ({ bot, calls }) => {
+    const received = [];
+    const app = bot(
+      (ctx) => {
+        received.push(ctx.update.update_id);
+      },
+      () => true,
+      { authorizeRead: () => true }
+    );
+    const first = update(1);
+    first.message.business_connection_id = 'b';
+    const edit = {
+      update_id: 4,
+      edited_message: { ...first.message, text: 'edited', edit_date: 4 },
+    };
+    await app.recovery.capture([
+      edit,
+      first,
+      edit,
+      { update_id: 2, poll: { id: 'x' } },
+      { update_id: 3, callback_query: { id: 'y', message: first.message } },
+    ]);
+    await app.recovery.reconcile();
+    assert.deepEqual(received.sort(), [1, 2, 3, 4]);
+    await assert.rejects(bot().recovery.markRead('1'));
+    assert.equal(await app.recovery.markRead('1'), true);
+    const state = await app.recovery.health();
+    assert.equal(state.pending, 1);
+    assert.equal(state.receipts[0].markedRead, true);
+    assert.equal(calls[0].method, 'readBusinessMessage');
+  }
+);
+
+scenario(
+  'reminder escalation survives restart and never runs a command twice',
+  async ({ bot, calls, advance }) => {
+    const alerts = [];
+    const app = bot((ctx) => {
+      ctx.delivery.reply('answer');
+      ctx.delivery.acknowledge({ interval: 1000, reminders: 1 });
+    });
+    await app.handleUpdate(update(1));
+    const next = bot(() => assert.fail('rerun'), undefined, {
+      alert: (reason) => alerts.push(reason),
+    });
+    for (let step = 0; step < 3; step++) {
+      advance(1000);
+      await next.recovery.reconcile();
+    }
+    assert.equal(calls.length, 2);
+    assert.deepEqual(alerts, ['acknowledgement-missing']);
+    assert.equal(
+      (await next.recovery.health()).receipts[0].acknowledgement,
+      'escalated'
+    );
+  }
+);

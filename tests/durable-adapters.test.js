@@ -248,3 +248,127 @@ it('verifies required Bot API writes on each selected adapter without inline sho
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it('holds lost confirmations across workers and recovers once on every transport', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'lost-receipt-'));
+  try {
+    const covered = new Set();
+    for (const name of paths) {
+      let time = 0,
+        handlers = 0;
+      const times = [];
+      const bot = paths.indexOf(name) < 4;
+      const config = {
+        directory,
+        account: name,
+        now: () => time,
+        sleep: (ms) => {
+          time += ms;
+        },
+      };
+      const remote = () => {
+        times.push(time);
+        throw new Error('lost response');
+      };
+      const setup = (settings) => {
+        const { client, send } = route(name, remote, settings);
+        if (bot) {
+          const app = new Bot('1:contract', {
+            durability: settings,
+            api: client,
+          });
+          app.use((ctx) => {
+            handlers++;
+            ctx.delivery.reply('result');
+          });
+          return app.recovery;
+        }
+        client.recovery.handle = () => {
+          handlers++;
+          return send(10);
+        };
+        return client.recovery;
+      };
+      const update = bot
+        ? {
+            update_id: 1,
+            message: { chat: { id: 10 }, text: '/go', message_id: 7 },
+          }
+        : {
+            _: 'updateNewMessage',
+            message: {
+              id: 7,
+              peer_id: { _: 'peerUser', user_id: 10n },
+              message: '/go',
+            },
+          };
+      const initial = setup(config);
+      await initial.capture([update, update]);
+      await initial.reconcile().catch(() => {});
+      const state = await initial.health();
+      assert.equal(state.pending, 1, name);
+      assert.equal(state.receipts[0].intents[0].status, 'uncertain', name);
+      time = 100000;
+      const next = setup({
+        ...config,
+        reconcileWrite: ({ params }) => {
+          if (!bot && name !== 'tdl') {
+            assert.equal(params.random_id, 7n);
+          }
+          return {
+            accepted: true,
+            value: bot ? { message_id: 19 } : { id: 19 },
+          };
+        },
+      });
+      await Promise.all([next.reconcile(), next.reconcile()]);
+      assert.equal((await next.health()).pending, 0, name);
+      assert.deepEqual(times, [0], name);
+      assert.equal(handlers, 1, name);
+      covered.add(name);
+    }
+    assert.equal(covered.size, 10);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('splits long timers, keeps the full deadline after restart and admits concurrent calls in order', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'wait-contract-'));
+  try {
+    let time = 0;
+    const times = [],
+      sleeps = [];
+    const config = {
+      directory,
+      account: 'shared',
+      now: () => time,
+      sleep: (ms) => {
+        sleeps.push(ms);
+        const target = time + ms;
+        return new Promise((resolve) =>
+          globalThis.setTimeout(() => {
+            time = Math.max(time, target);
+            resolve();
+          }, 0)
+        );
+      },
+    };
+    const send = () => {
+      times.push(time);
+      if (times.length === 1) {
+        throw { code: 420, error_message: 'FLOOD_PREMIUM_WAIT_3000000' };
+      }
+      return { message_id: times.length };
+    };
+    const a = route('grammy', send, config);
+    await assert.rejects(a.send(10));
+    const b = route('grammy', send, config);
+    await b.send(10);
+    assert.deepEqual(sleeps, [2147483647, 852516353]);
+    await Promise.all([a.send(10), b.send(10)]);
+    assert.deepEqual(times, [0, 3000000000, 3000001000, 3000002000]);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
