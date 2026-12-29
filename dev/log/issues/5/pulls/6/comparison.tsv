@@ -13,7 +13,7 @@ file	JavaScript SHA256	Python SHA256	Anygram SHA256	CI treatment
 .changeset/quiet-safe-release-gates.md	94cb85376bff722296c7946232f2c70e92ba811a7100012b900b2ebffcd9b2d6	-	-	compared by path and digest
 .changeset/release-and-ci-integrity.md	9ebc2b2207313de0fe8b4eaa98c2d05e872d39007985d43f71a8a1547e116b1b	-	-	compared by path and digest
 .changeset/release-formatter-exact-moves.md	61ba670f9608b0e768d01f68bdcc90beb1201443cff7ba74db8bd204b1398c70	-	-	compared by path and digest
-.changeset/reliable-ci.md	-	-	0a363bb788421506fcecf75c4be300218eff0a2225b13eca47c6d661daf7f140	compared by path and digest
+.changeset/reliable-ci.md	-	-	e1f5ead1a4d3e2683fb54893fe64856b7dccac39384465d83a1932ad1118cd40	compared by path and digest
 .changeset/reliable-pipeline.md	25e458790cb6bfb738900cf27e4286431cb4269d511040f766438bf3eb7fad35	-	-	compared by path and digest
 .changeset/reliable-template-ci-helpers.md	ebc294cad3f78868ea1d0aa50fac5da7419d4d6999261005662f8bf80bcf9323	-	-	compared by path and digest
 .changeset/reliable-template-pipelines.md	1a853466452d642fb8a06bdbc8c9b3622ed451ee4f66d63443f52b44e9ba694f	-	-	compared by path and digest
@@ -52,7 +52,7 @@ file	JavaScript SHA256	Python SHA256	Anygram SHA256	CI treatment
 .github/actions/root-cache/action.yml	1b4fe2544d54ba34b871c817b643e4784fe6d52a5a3d357404a93317b74a1e6d	-	-	ci-install.mjs, locked tools, Node builtins and js-paths.mjs
 .github/actions/setup-buildx-resilient/action.yml	80f52dfc74c387180aa65694cf9c2f5329862daedfdf28bb499be770345209e1	-	-	No artifact transfer, app build, website, container or Python distribution
 .github/actions/setup-bun/action.yml	b3030e3ac069c392c22f81635960eaacbaf0cbde9e00ecc8624a8191ebca9824	-	-	ci-install.mjs, locked tools, Node builtins and js-paths.mjs
-.github/codeql/accepted-findings.json	37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570	-	-	quality lock audits and codeql jobs
+.github/codeql/accepted-findings.json	37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570	-	aa8964058224b5b3aa1c868e54b87ab61764010ddf4928d03cee73b11c01cb24	Anygram implementation
 .github/codeql/codeql-config.yml	287db0205e5969004ebb69e48716fa0cce1b5623955671ff73a64a6751745e3b	fe47e90d27b74328306bd63d754e53b4ea703455a86bde74ec61fd29878639f5	-	quality lock audits and codeql jobs
 .github/dependabot.yml	fb8bc45f95822cdb5d5a0c6ad74f3bcd9bcecdf0af1143f72cbd7cb90c9d4ee6	b4756a4aa3d0d62d1b0ea2ba8191efce905cabebbc573fcbdd9e8023d705dd4e	-	quality lock audits and codeql jobs
 .github/workflows/dependabot-health.yml	-	06a70fd615343527bf11fb28cf250ca4c7cef1d667d3f9535281130962b4d245	-	quality lock audits and codeql jobs
@@ -63,7 +63,7 @@ file	JavaScript SHA256	Python SHA256	Anygram SHA256	CI treatment
 .github/workflows/javascript-first-gate.yml	f2340333f325d703f876b36df7b1c298379f8358383cb80e124fee43afe42d2d	-	-	No artifact transfer, app build, website, container or Python distribution
 .github/workflows/links.yml	024b194da7d16785ce16ce8537e8a7b74404371dc7f5f2cf80dac2182ae390a5	26165e9cf335d6ea2960bb8a94fbbcaa37a5d2ea815c40190feb1b739b720400	-	check-files.mjs, local links and bounded source and docs
 .github/workflows/npm-lock-audit.yml	6c25b0b7227c7fceaeccb2b65d97d56cb7f4ece81c55dc03f4d11f87aca1e255	-	-	quality lock audits and codeql jobs
-.github/workflows/release.yml	709ec2eb22d3314ef3161f37470c23eb3149d35568f3384e982eede5afc56e7a	1669be8ddf5ad1d89f4ef064770046c069d110389d24163b8400b1fffab26e08	5129cb07c4e929ab2a4cea11ec0c982422999af7be52bdacebea3ee43a8c7fd9	Anygram implementation
+.github/workflows/release.yml	709ec2eb22d3314ef3161f37470c23eb3149d35568f3384e982eede5afc56e7a	1669be8ddf5ad1d89f4ef064770046c069d110389d24163b8400b1fffab26e08	1b535c051e2da773d8caa898f8ae5ab55bfc560e153ccb653c80223b73e4c35f	Anygram implementation
 .github/workflows/rerun-unacquired.yml	5d0a058cd822ad1d48060a6dd6cf684dc8172018e5bbdf3c677810f086416b48	a7023c57000271ef255c668efa3dd2efac930a1fc6511379daeee5be44dccf09	6b9e324dbf47d7238d19b03b07d1d23c9db65b4f798f6a47f359042756859db0	Anygram implementation
 .github/workflows/security.yml	75db9bbccacb08379e2ff3a93d47f7f782d5be8cb8aa392e0b697bbc2460b3c4	14f1617964f277fa64f353d709f533c07959c534722f548914c53a54508e463a	-	quality lock audits and codeql jobs
 .github/workflows/workflows.yml	ae03faf770168317ddcc952d4ab15e719e4ca4b4f7317fe39f4a1bd064f89c77	a5906a83fa7ce763d7663ab7dbf6acdc85fbb67aed80b1fac4c7fa3fbf835b44	-	actionlint, zizmor, job deadlines, pipeline-status.mjs and ci.test.mjs
@@ -84,7 +84,7 @@ AGENTS.md	febdfdb4c867c08c811f698d69c30bac055f594af75f9dd79d59627a385cb403	-	-	c
 CHANGELOG.md	299efcc51d1c7953ddd0dc2a48e0ae17b55d506e3868289c75584fc52ed33090	a3246e86a6daa76d1f29bfe97910116b0c6d9063f4b5f08b3cc70eff41e6411f	6b3bb9dd463fdd1e6642faa7232bae11c58dd42288d263981306a1e3d1875659	compared by path and digest
 CONTRIBUTING.md	-	e292e654abced24eb2d83068f6f2eabc8df8f44c63dd4e6b68fa24662c7dc83b	-	compared by path and digest
 LICENSE	6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e	6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e	6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e	compared by path and digest
-README.md	64057ec94bb19dd5b57d87c5a202e4d3aca7bfa5557c7ea3bb52e2d530081d6f	fadb2ecdef5967ff6d9907db8e3ced0c1d414f7d73a5c068983e05c5619adc5a	a6703f7e3b9cd314c1aa4558d71ed9e6019741eefed0b55acb8749c8ab301b3a	compared by path and digest
+README.md	64057ec94bb19dd5b57d87c5a202e4d3aca7bfa5557c7ea3bb52e2d530081d6f	fadb2ecdef5967ff6d9907db8e3ced0c1d414f7d73a5c068983e05c5619adc5a	41e8b7544b132722b671de1ff34ef01a7d9847bb15df539ed00269a5e9e44d2c	compared by path and digest
 bin/example-package-name.js	221790579784991ec28fc2ffda9ba002236550660f14f3ca370e681d781c067b	-	-	compared by path and digest
 bunfig.toml	99a6dd6bab603aaf6fe60faa586faa4a48388791085854f40721603407509615	-	ee8263f7534cd0aa526f0d8ba58ef76ec257efabc3bac980c5e140a1bf2cf308	compared by path and digest
 changelog.d/142-ci-reliability.md	-	a02a708aac51fecb4ebd2601b76b2852a2de24744e277492e6df365a001f361c	-	compared by path and digest
@@ -1058,7 +1058,7 @@ experiments/budget-runner-demo.sh	022b6c1f151e0f5563e74f1d85a5be4926c624a24608b0
 experiments/check-duplication-gate.mjs	-	-	bd20e6384e4086da7342a07f13df330ba9d916c082fb5635423d4ca53e2d9ae4	compared by path and digest
 experiments/check_issue_149_upstream.py	-	10576185db5137c941aef009b2dfb60b9ae1e73b588a8339f37bd371e2826c9a	-	compared by path and digest
 experiments/ci-lockfile-probe.mjs	764e065e4d5b720387bcef84065e1a47265d1b13868cbaf979cdd00582c52c5f	-	-	compared by path and digest
-experiments/ci.test.mjs	-	-	22daebacc0508ba3b9208ee71ab51fd2c63fa872b67635b1d15422c6461094bd	compared by path and digest
+experiments/ci.test.mjs	-	-	3eae93fe5a99a9acf714252a9f34a6f294b3e4e0d31d140eb8f73ff2c35a459c	compared by path and digest
 experiments/cli-symlink-probe.mjs	971b56d93654440aa03c98913dda627ab42282d99de59b95505521a0343ccd0a	-	-	compared by path and digest
 experiments/codemod-visible-skips.mjs	a213a8c3373332e02bf9ffcc5f35d4362e8d5184acdd2679da99bfb1097ab811	-	-	compared by path and digest
 experiments/collect-community-source.mjs	-	-	b4777ca965132b6335b6d1e79553799d198d0930025350b1c24f6e30b1c61102	compared by path and digest
@@ -1164,7 +1164,7 @@ experiments/markup-allocation-probe.mjs	-	-	9425f8248604f7c8413bc1376d96b035825a
 experiments/markup-output-before-loader.mjs	-	-	30ec918e41989a1af55a3b2395d5920e7395018cbe686d6c755c6d2e65a23c92	compared by path and digest
 experiments/markup-output-bounds.mjs	-	-	32a3b556f203630ce27fe598ac596588d5093b3c8c7df810b0ffc22898b4695c	compared by path and digest
 experiments/media-casts-before-loader.mjs	-	-	35969858365ea5ce73fb4e7244c0877d3a34e910c60dba189872dbfc1e95eede	compared by path and digest
-experiments/mtproto-handshake.mjs	-	-	0e598b367179554c900affeeeb4357e70c18da4490f384f3fa403957bd307f1d	compared by path and digest
+experiments/mtproto-handshake.mjs	-	-	4f8a31d9631252eaaff47a72bf7c335dd3b703243c73af5ec79d4cc5eb1a5d20	compared by path and digest
 experiments/record-account-button-facts.mjs	-	-	d6780cdef1e7f0eecd9f5c30e9eded9e9f981c6900158149823891c864fba5fb	compared by path and digest
 experiments/record-account-default-facts.mjs	-	-	03b482fb8309d7d8648d25600029b68363ddda39e99fbe381246abe0068469bf	compared by path and digest
 experiments/record-account-html-facts.mjs	-	-	ef092e16a83da799430a1d5fe634dc25f24a5c6d6e6bd1b8d7e60f1984103d3f	compared by path and digest
@@ -1208,7 +1208,7 @@ experiments/terminal-runtime/fatal-exit-probe.mjs	-	-	4dc0285d811496257b2b6dd804
 experiments/terminal-runtime/fatal-exit.integration.js	-	-	8e04e9edd22bd86250b29779e589e7ec94e12d000eecbd59708d67dc87342b6b	compared by path and digest
 experiments/terminal-runtime/log-destination.mjs	-	-	04cbd139c64df0e54ed87167f10d3549db89f220a18a65a79d5bc81647747add	compared by path and digest
 experiments/terminal-runtime/package-lock.json	-	-	ba42a9381cf5bacf621d5a62605599a137dece74d669689b83f829f7ebe5d197	compared by path and digest
-experiments/terminal-runtime/package.json	-	-	0c345dc1753228729282672e7b73b64d9c897f4bd503b6d2c461cad6c77bbac7	compared by path and digest
+experiments/terminal-runtime/package.json	-	-	71f426f8e8c59228e2c96fa7f66dfe31319d872b8ebe1d8cb5d8735406ad0888	compared by path and digest
 experiments/terminal-runtime/render-evidence.mjs	-	-	7636efbbd7467f6f77f36dcc5ab37fa92a4676d5885a3143d330f4651face09f	compared by path and digest
 experiments/terminal-runtime/render-scenario.mjs	-	-	d32f7b7777652e3c2c2b631ea765394a9156067ad4083a418b97b353f23c68d0	compared by path and digest
 experiments/terminal-runtime/screenshot-evidence.mjs	-	-	c4b88a7a0a5daba826e71e8de3313bba898df4f3ccf62ebc79dc598f0a1c6ef8	compared by path and digest
@@ -1221,7 +1221,7 @@ experiments/terminal-runtime/upstream-suite-probe.mjs	-	-	dfd9ea3c3e41f6352259cc
 experiments/terminal-runtime/upstream-suites.integration.js	-	-	25e2e0d8b1dbba5dc1b951181857990652148f5b1573dc1efa95425e58cbc6b2	compared by path and digest
 experiments/test-bot-method-facts.py	-	-	0afad3f4ee5098772601f7608589c5584bd93bdacf5909793a0a6e6daabbeb92	compared by path and digest
 experiments/test-bot-model-facts.py	-	-	fa6639788fa6aec2bce49c390147bcdb413b315d6d930f3f0048b481bfabb639	compared by path and digest
-experiments/test-changeset-scripts.mjs	ae4b10a5eb4ad21fb18561514ca147d43197023349375c7633a5b6b8174c339b	-	25e7e2ef219502e0cc51f1bd8d56f9abda2f8cfa3ef8e1b7fcda75d9dc14d28e	compared by path and digest
+experiments/test-changeset-scripts.mjs	ae4b10a5eb4ad21fb18561514ca147d43197023349375c7633a5b6b8174c339b	-	88027260656e04eed956e6721d229b7ad2db6d7551630240a42d2245f602f45d	compared by path and digest
 experiments/test-check-release-needed.mjs	bde7c3a548ae8a7ecf3c38f69d3812b7774b70c09d7116fc4049fc413687cfb2	-	-	compared by path and digest
 experiments/test-detect-changes.mjs	9f5ba62198423d815bd760ec8a15fab897a8472f2a343d4d1850db4b1791d044	-	-	compared by path and digest
 experiments/test-failure-detection.mjs	80ce95f0981e6087e36b05349af09495ef858797ba856254c0bf22f7b9c2c0e0	-	75e3351f55d1274432bb967c18f868e167a387cfef0bc1f36056acf4c481cff6	compared by path and digest
@@ -1296,7 +1296,7 @@ scripts/changesets.mjs	-	-	8e9cdc559320185edcee6f9f3c921019b7a547efed8b79e440647
 scripts/check-artifact-archive.mjs	73c77eee765e28b20f5844cdd3e5aa33c1c2880f4d809c44c12f76700c42dd3e	-	-	No artifact transfer, app build, website, container or Python distribution
 scripts/check-changesets.mjs	a110f3cdf37150379b221a6800843bd47f9870fc3ae69b5582c8ba582a9d9632	-	7eda86c1d5cf8a11af4ab66abc09d99248d6967bef34a4bcce2fcee3e4877db5	Anygram implementation
 scripts/check-ci-workflows.mjs	69c44820a4431cf3762d84cda69fae99e4aea544ba1a3b73e3dc997c37b3d292	-	-	actionlint, zizmor, job deadlines, pipeline-status.mjs and ci.test.mjs
-scripts/check-codeql-results.mjs	adea9d3e37dd6ed973cab3daa95b3e9c5482b194e835377a7072e4678e039de3	-	4aaf9bc93f627902106363e7b0ae2a39f92523c19050ae9b52aac733b3f15fc8	Anygram implementation
+scripts/check-codeql-results.mjs	adea9d3e37dd6ed973cab3daa95b3e9c5482b194e835377a7072e4678e039de3	-	decbace55d91593992025d9cfd355eacd65238bc7e8acbc16504b0298853a995	Anygram implementation
 scripts/check-dependency-graph.sh	7f8347dce68cdfb9ee83c8f4df334bb077c6c3dac51577b64d970cbd6e85c8bc	98bbbc0cb9f3d59c735c8befbba78ce5384e57e11732e117d7b5dfb259ae6c39	-	quality lock audits and codeql jobs
 scripts/check-deprecated-packages.mjs	e8f38d8dd92627da360e330331324226e653006ce06780e94fc727627985d25e	a96d05fd3fd43afc499f3db6f6052a2312c321a6dea639b00349cb9c58336e11	-	quality lock audits and codeql jobs
 scripts/check-desktop-compat.mjs	e89f89a34061dec309f54ae52dad1f740e8ff732b09c50d0b4cd254d993f0f10	-	-	No artifact transfer, app build, website, container or Python distribution
@@ -1360,14 +1360,14 @@ scripts/markdown-lines.mjs	450a4d8a3deae4c7c4ca1a55b666169e57ce11cbba9814b345456
 scripts/merge-changesets.mjs	961deb85c0638776fcd6a9e95a5dc81fe28eb9731cd6d3da05e9d1756d658f1f	-	20c02412cee90cfbfbaf0223e8543f0173f9ed97ac630d46895b818598a4aba5	Anygram implementation
 scripts/npm-audit-report.mjs	c3d8e87835716ff3728946e0b2a155dc66ccbb1dd6c4ef4016a7ec33e7f40da9	-	-	quality lock audits and codeql jobs
 scripts/npm-identity.mjs	-	-	fd53f4bfae5e922b7894e6be30d0a9236d1bc7e1541053d67c2353bbf75711f8	Anygram implementation
-scripts/npm-registry.mjs	01dfd5d6dd18ff9305cc8022a8fcaad7bff3c9acd546101f3340244dcbe8023e	-	c9f0f9049f2c88b97f9266f309987da46ed26b9a8eccf221f45dc1a4290d6d36	Anygram implementation
+scripts/npm-registry.mjs	01dfd5d6dd18ff9305cc8022a8fcaad7bff3c9acd546101f3340244dcbe8023e	-	d02cb6e8331ee59524cb67872a51133a7625b8f39a7e16deb6528ddcf6c52244	Anygram implementation
 scripts/package-info.mjs	e9502ea60512bd1b4c68ca4b6e09d45aa46833394ea0b47431866ae5d5551cf4	-	-	ci-install.mjs, locked tools, Node builtins and js-paths.mjs
 scripts/pipeline-status.mjs	-	-	b2578c10719bd2fab67bda3f6fc051ec8a647984b6c47211c20d0dd5b13c502e	Anygram implementation
 scripts/pr-comparison.mjs	0cab8c1815ccdc2d24fe5b03f9a627e0963bd0c027ab44236df9c59b6fb6ebac	-	ea6cbcd777a1dbd22a47f56479b47849db37c5b75e4ec40c6076a1ff0fd9e0b4	Anygram implementation
 scripts/preflight-credentials.sh	0c3c098f4df50cd410d053c015cdac46f6cd6aa4fcfd86b84a3f3ee0b38596fd	3611f55501dbc946b7894aa9ff0edf6bb40d522e62b49227d04dff71739f740e	-	npm-identity.mjs, npm-registry.mjs and publish-to-npm.mjs
 scripts/publish-failure-classifier.mjs	bcf525d0657f5868a963a20c8571b97801268e825052361cf4e86e7ba6c5f53f	-	-	npm-identity.mjs, npm-registry.mjs and publish-to-npm.mjs
 scripts/publish-retry.mjs	9f53946458cd84edff01b791158531e5a207a91d4f43bbc6b74aba7f8e307d05	-	-	npm-identity.mjs, npm-registry.mjs and publish-to-npm.mjs
-scripts/publish-to-npm.mjs	7d525114fd56c79a502919c7cc7f8b98d601c8eb0708fdc6851cd70c67ec274a	-	ac936122eaea341cd1af35fdacc0ac2a3d349751fc33bb8b661a38a93e588534	Anygram implementation
+scripts/publish-to-npm.mjs	7d525114fd56c79a502919c7cc7f8b98d601c8eb0708fdc6851cd70c67ec274a	-	18c1f13a3a7af356d10565193ada438be4d25e7301ca4aad42385ca5ff6e636a	Anygram implementation
 scripts/publish_to_pypi.py	-	d8c9e8ad8cc9cd3b7b0209aed8d5a5b4e35b9e0c44dfc5b71aca45248e8df55d	-	No artifact transfer, app build, website, container or Python distribution
 scripts/push-failure-classifier.mjs	76348585e5edd74237b46b3d75c408712d1da277f5d4b0b5e57600a367fc9232	-	-	changesets.mjs, version-lock.mjs and version-and-commit.mjs
 scripts/push-main-with-rebase-retry.mjs	2e99913ca64b87468e0919304d643dcf6eeafdacaf4abc2a301154157a9e0538	-	-	changesets.mjs, version-lock.mjs and version-and-commit.mjs
@@ -1587,7 +1587,7 @@ src/peer-cache.js	-	-	665bae097bb64f3fe9e5843bd9644da886cdd4fe221425e7a759788e0e
 src/polling.js	-	-	a79f5b2e98182be72f6a346d06071228cf884c3f803001d625127a74fac00c7e	compared by path and digest
 src/random.js	-	-	52f655e103549e731273d10060eed4af2f63033c590732b266fb4f4606487609	compared by path and digest
 src/receipts.js	-	-	262514a79a112feacb341ca49e76b5d24502ec09c2a6ca8f9db5a9f4c2b1b16c	compared by path and digest
-src/recovery.js	-	-	bae5bfe1b55fff321b7361be7c62bb4f2ac14d9e651938d0e57260bcc627c468	compared by path and digest
+src/recovery.js	-	-	72812038cadb5c7f84f74e0bec10a5cedb3465639b744dfec11ab9c5755989cc	compared by path and digest
 src/requests.js	-	-	b06c9a18e804c2efcd562a880e0ae728e0a254776d5e2fef1280342df1c1ca8f	compared by path and digest
 src/rich-blocks.js	-	-	b473960cb3500b09dcd26544df44f7d4a5320fba6d5098fc087fb8ab94038103	compared by path and digest
 src/rich-messages.d.ts	-	-	0b91dfe2dcf30b9a256acf9067b01152b5ffee4e36df5949fa8c89df7c76755c	compared by path and digest
@@ -1648,8 +1648,8 @@ src/tl-resolution.js	-	-	b794555a556b1c869de346bed0dcf313801ae9469c1bad03e867ea4
 src/tl.d.ts	-	-	fbc80c8adddc729dd003fd31e0074fbbdab1c86a33a5f2251bbd6d1077008de0	compared by path and digest
 src/tl.js	-	-	e73bbb7c0c77d19840feb785dfd82d53aec344f9f4e2e8fb603e54b784453eb8	compared by path and digest
 src/transport-framing.js	-	-	936860c9e28e9c3066d078d72c683d06ffc67eaaf2056714e8337ad58c71a44d	compared by path and digest
-src/update-scheduler.js	-	-	87846a8ba366803becbc525c81f518e8ed249ad672cb86ee7de346b9137085ca	compared by path and digest
-src/updates.js	-	-	350df6afd207402c58b55f0c5a291a4d5ecbb3a7c20ba79c17e22740f5120041	compared by path and digest
+src/update-scheduler.js	-	-	7997fe696ecc5ad564859483460bf54574622ab61ac4e34271f47e0d89dc2a6c	compared by path and digest
+src/updates.js	-	-	727329ddfd8d2762cc79e9e45f6ff1862d0e97e658a6bd645e60544a48f582ba	compared by path and digest
 src/websocket-framing.js	-	-	8f0a43f0337054af2c322a9e6f93a18ff32e19d3761ee24c823e94e74a06aad7	compared by path and digest
 src/websocket-transport.js	-	-	ccc61ae10d986ec39e9e28ee6f42b7825037435d39669d838c81b5c51a43dce1	compared by path and digest
 tests/__init__.py	-	d053d872f065af8999b8601fb0e6980354074e235cac2f81364f322ee820271a	-	compared by path and digest
@@ -1767,7 +1767,7 @@ tests/dialogs.test.js	-	-	2914e417c922beab1eae705c99091a0b316dc9c7c165c0c2b7a049
 tests/docker-build.test.js	3fc42dc391badb3a2bab06616cda999a8e41a4526880949266e26a78d5557454	-	-	compared by path and digest
 tests/docker-publish.test.js	c33a16b8151cb880cd1463302b904d7ce99267d8e1fb6bd238c74d240f9112cf	-	-	compared by path and digest
 tests/durable-adapters.test.js	-	-	96887e20aa01a0f601331676c8460431b64d6837442e6a5a36e263947006a284	compared by path and digest
-tests/durable-work.test.js	-	-	41d4863cef76e0371f2f71151653b39e32f1b72bf8f174386429afd0467fe398	compared by path and digest
+tests/durable-work.test.js	-	-	ac41a09032e2614f6037cff521d74b060dc2d6ea6cb3728d9eccc5a2d855f6c3	compared by path and digest
 tests/email-authentication.test.js	-	-	48c84aa88ccddd749cef0ea6c853409fc3ddce3dec2dcb5f231ba01e339f36fd	compared by path and digest
 tests/factory.test.js	-	-	9da3bc3da5ab3deda72cff3536ccc8ee6334f996baebb115b2fe614ad3645954	compared by path and digest
 tests/filter-query-grammar.test.js	-	-	62c1233975cb368b5fbb2480eb2742fa9f0892667ff269650a88f4ec6ee2f253	compared by path and digest
@@ -1800,7 +1800,7 @@ tests/fixtures/socks5-tunnel.js	-	-	4e9d3b63b09561d23f076a53f338043ef7e2447fa558
 tests/fixtures/tcp-server.js	-	-	7da19dc577201753a9a9d8edb246f0251daef35a33aa4c6e162d02ea5a2ac155	compared by path and digest
 tests/fixtures/telegraf-agent.js	-	-	ec69df23cc249210fe29413eb3d05b1f42aa675d27237cc285f7cadf89e25de4	compared by path and digest
 tests/fixtures/telegraf-options.js	-	-	6af892227a49a6e433de759d68e28a1671e3470a1ec86cc37f744f041b332fc4	compared by path and digest
-tests/fixtures/telegraf-server.js	-	-	495aff324bc5a5258de1d7b8caa3cc31f175b8f2d890b0bebe551b429d949b9b	compared by path and digest
+tests/fixtures/telegraf-server.js	-	-	73864a52dbd875bf054a77091df676ddf9f60082cff9117711340f74a661e564	compared by path and digest
 tests/fixtures/telegraf-webhook.js	-	-	c34b04aeb43cd0d514fc60cdd62835ae3d536653758b68497db24418f006a8b7	compared by path and digest
 tests/fixtures/wayback-fetch.mjs	559f5f255066b8609497dae1a594726b38850b0d4ab548630518a54d06955165	-	-	compared by path and digest
 tests/fixtures/webhook-framework.js	-	-	e20204d27889cbfa5f1e4f694169ba119dac41412a1552cc2611c7ec2d0c1923	compared by path and digest
@@ -1993,7 +1993,7 @@ tests/transport-framing.test.js	-	-	9802319aaf2592435db71c58a5f928b0e2bc12574a7f
 tests/universal-app.test.js	d7ac5eb22ac0bf013bb8edc5aa221a731759ffb56a1a639bf1a20ded233ba998	-	-	compared by path and digest
 tests/update-lifecycle.test.js	-	-	8822e0609852e47e9c8a03f39773f34a33dd47fce0932715f30f23484124f1c6	compared by path and digest
 tests/update-scheduler.test.js	-	-	4e61f984109d3b8d9b2368ce7531c47ef0791ab3ec18f680e9384acd1362ffd5	compared by path and digest
-tests/updates.test.js	-	-	17eba2c8dc2d4122d9f2dc5af8db4bc22aca1543c99a853de03d43740ad6a042	compared by path and digest
+tests/updates.test.js	-	-	da5278b5b08041fd89a056008679b5885c1aa64620e67337a0dc03039a64181c	compared by path and digest
 tests/use-module-integration.test.js	4d110f508623e3867e2cad7fd18877f813c5fef62fae43f859c923d3aeb5c90d	-	-	compared by path and digest
 tests/use-module.test.js	7b80eb1f0809d781de7bdf08d46012f0533aaa494e1ff7772835b3b938258577	-	-	compared by path and digest
 tests/vendor-bot-upload.test.js	-	-	bd10e3bbfc7ef4de8e4f38b332d34d8076c6a1f6f0002c624bbf89ae82ba14c7	compared by path and digest

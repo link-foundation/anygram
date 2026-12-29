@@ -559,3 +559,29 @@ run	job log	line	diagnostic
 52595213047	7_quality.txt	240	found 0 vulnerabilities
 52595213047	7_quality.txt	454	"##[error]Unexpected token 'H', ""HUSKY=0 sk""... is not valid JSON"
 52595213047	7_quality.txt	455	##[error]Process completed with exit code 1.
+52596596438	7_Quality and dependency checks.txt	237	found 0 vulnerabilities
+52596596438	7_Quality and dependency checks.txt	238	found 0 vulnerabilities
+52596596438	7_Quality and dependency checks.txt	239	found 0 vulnerabilities
+52596596438	7_Quality and dependency checks.txt	240	found 0 vulnerabilities
+52596663570	0_Pipeline Status.txt	233	##[error]Failing jobs: codeql, test, web-framework-integration, terminal-integration, release, changeset-pr
+52596663570	0_Pipeline Status.txt	234	##[error]Process completed with exit code 1.
+52596663570	21_Terminal PTY and GIF integration.txt	216	npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+52596663570	21_Terminal PTY and GIF integration.txt	218	npm warn install-scripts   canvas@3.1.2 (install: prebuild-install -r napi || node-gyp rebuild)
+52596663570	21_Terminal PTY and GIF integration.txt	220	npm warn install-scripts   node-pty@1.1.0 (install: node scripts/prebuild.js || node-gyp rebuild; postinstall: node scripts/post-install.js)
+52596663570	21_Terminal PTY and GIF integration.txt	222	npm warn install-scripts
+52596663570	21_Terminal PTY and GIF integration.txt	224	npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+52596663570	21_Terminal PTY and GIF integration.txt	225	##[error]Process completed with exit code 1.
+52596663570	22_CodeQL (javascript-typescript).txt	203	##[warning]This run of the CodeQL Action does not have permission to access the CodeQL Action API endpoints. As a result, it will not be opted into any experimental features. This could be because the Action is running on a pull request from a fork. If not, please ensure the workflow has at least the 'security-events: read' permission. Details: Resource not accessible by integration - https://docs.github.com/rest
+52596663570	22_CodeQL (javascript-typescript).txt	204	##[warning]Feature flags do not specify a default CLI version. Falling back to the CLI version shipped with the Action. This is 2.27.4.
+52596663570	22_CodeQL (javascript-typescript).txt	388	##[warning]Starting April 2026, the CodeQL Action will skip computing file coverage information on pull requests to improve analysis performance. File coverage information will still be computed on non-PR analyses.
+52596663570	22_CodeQL (javascript-typescript).txt	2929	##[error]Process completed with exit code 1.
+52596663570	23_CodeQL (python).txt	231	##[warning]This run of the CodeQL Action does not have permission to access the CodeQL Action API endpoints. As a result, it will not be opted into any experimental features. This could be because the Action is running on a pull request from a fork. If not, please ensure the workflow has at least the 'security-events: read' permission. Details: Resource not accessible by integration - https://docs.github.com/rest
+52596663570	23_CodeQL (python).txt	232	##[warning]Feature flags do not specify a default CLI version. Falling back to the CLI version shipped with the Action. This is 2.27.4.
+52596663570	23_CodeQL (python).txt	372	##[warning]Starting April 2026, the CodeQL Action will skip computing file coverage information on pull requests to improve analysis performance. File coverage information will still be computed on non-PR analyses.
+52596663570	24_CodeQL (actions).txt	203	##[warning]This run of the CodeQL Action does not have permission to access the CodeQL Action API endpoints. As a result, it will not be opted into any experimental features. This could be because the Action is running on a pull request from a fork. If not, please ensure the workflow has at least the 'security-events: read' permission. Details: Resource not accessible by integration - https://docs.github.com/rest
+52596663570	24_CodeQL (actions).txt	204	##[warning]Feature flags do not specify a default CLI version. Falling back to the CLI version shipped with the Action. This is 2.27.4.
+52596663570	24_CodeQL (actions).txt	466	##[warning]Starting April 2026, the CodeQL Action will skip computing file coverage information on pull requests to improve analysis performance. File coverage information will still be computed on non-PR analyses.
+52596663570	26_Quality and dependency checks.txt	237	found 0 vulnerabilities
+52596663570	26_Quality and dependency checks.txt	238	found 0 vulnerabilities
+52596663570	26_Quality and dependency checks.txt	239	found 0 vulnerabilities
+52596663570	26_Quality and dependency checks.txt	240	found 0 vulnerabilities
