@@ -1,0 +1,561 @@
+run	job log	line	diagnostic
+52572277130	1_Web frameworks (node on windows-latest).txt	122	(node:9048) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	1_Web frameworks (node on windows-latest).txt	137	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	1_Web frameworks (node on windows-latest).txt	138	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	1_Web frameworks (node on windows-latest).txt	149	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	1_Web frameworks (node on windows-latest).txt	158	npm warn EBADENGINE Unsupported engine {
+52572277130	1_Web frameworks (node on windows-latest).txt	159	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	1_Web frameworks (node on windows-latest).txt	160	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	1_Web frameworks (node on windows-latest).txt	161	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	1_Web frameworks (node on windows-latest).txt	162	npm warn EBADENGINE }
+52572277130	1_Web frameworks (node on windows-latest).txt	169	4 vulnerabilities (1 low, 3 moderate)
+52572277130	1_Web frameworks (node on windows-latest).txt	548	(node:8652) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	1_Web frameworks (node on windows-latest).txt	565	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	3_Test (bun on windows-latest).txt	336	(node:6992) TimeoutNegativeWarning: -1798565690.579 is a negative number.
+52572277130	3_Test (bun on windows-latest).txt	5372	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	135	(node:2126) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	151	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	152	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	163	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	172	npm warn EBADENGINE Unsupported engine {
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	173	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	174	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	175	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	176	npm warn EBADENGINE }
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	183	4 vulnerabilities (1 low, 3 moderate)
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	211	(node:2255) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	243	(node:2255) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	269	(node:2255) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	299	(node:2308) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	4_Web frameworks (deno on ubuntu-latest).txt	316	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	5_Test (bun on ubuntu-latest).txt	2956	(node:2189) TimeoutNegativeWarning: -1798566149.787 is a negative number.
+52572277130	5_Test (bun on ubuntu-latest).txt	5385	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	6_Web frameworks (bun on windows-latest).txt	122	(node:2012) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	6_Web frameworks (bun on windows-latest).txt	137	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	6_Web frameworks (bun on windows-latest).txt	138	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	6_Web frameworks (bun on windows-latest).txt	149	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	6_Web frameworks (bun on windows-latest).txt	158	npm warn EBADENGINE Unsupported engine {
+52572277130	6_Web frameworks (bun on windows-latest).txt	159	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	6_Web frameworks (bun on windows-latest).txt	160	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	6_Web frameworks (bun on windows-latest).txt	161	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	6_Web frameworks (bun on windows-latest).txt	162	npm warn EBADENGINE }
+52572277130	6_Web frameworks (bun on windows-latest).txt	169	4 vulnerabilities (1 low, 3 moderate)
+52572277130	6_Web frameworks (bun on windows-latest).txt	282	(node:10164) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	6_Web frameworks (bun on windows-latest).txt	299	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	7_Test (deno on ubuntu-latest).txt	973	│  The following packages are deprecated:
+52572277130	7_Test (deno on ubuntu-latest).txt	1141	(node:2134) TimeoutNegativeWarning: -1798565609.156 is a negative number.
+52572277130	7_Test (deno on ubuntu-latest).txt	2490	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	2510	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	2721	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	2748	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	2814	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	2974	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3082	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3205	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3305	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3317	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3340	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3355	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3572	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3581	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3599	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3620	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3636	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3711	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3731	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3738	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3754	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3811	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3853	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3902	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	3971	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	4123	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5064	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5297	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5315	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5392	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5400	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5429	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5570	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5579	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5598	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5614	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5627	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5658	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5673	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5692	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5764	(node:2134) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	7_Test (deno on ubuntu-latest).txt	5813	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	136	(node:1244) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	152	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	153	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	164	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	173	npm warn EBADENGINE Unsupported engine {
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	174	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	175	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	176	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	177	npm warn EBADENGINE }
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	184	4 vulnerabilities (1 low, 3 moderate)
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	212	(node:1736) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	244	(node:1736) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	270	(node:1736) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	300	(node:1929) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	9_Web frameworks (deno on macos-15-intel).txt	318	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	10_Terminal PTY and GIF integration.txt	133	(node:2145) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	10_Terminal PTY and GIF integration.txt	148	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	10_Terminal PTY and GIF integration.txt	149	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	10_Terminal PTY and GIF integration.txt	160	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	10_Terminal PTY and GIF integration.txt	173	npm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+52572277130	10_Terminal PTY and GIF integration.txt	405	(node:2732) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	10_Terminal PTY and GIF integration.txt	422	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	11_Test (deno on windows-latest).txt	958	│  The following packages are deprecated:
+52572277130	11_Test (deno on windows-latest).txt	1126	(node:8328) TimeoutNegativeWarning: -1798565850.687 is a negative number.
+52572277130	11_Test (deno on windows-latest).txt	2475	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	2495	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	2706	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	2733	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	2799	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	2959	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3067	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3190	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3290	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3302	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3325	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3340	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3557	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3566	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3584	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3605	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3621	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3696	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3716	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3723	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3739	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3796	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3838	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3887	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	3956	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	4108	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5049	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5282	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5300	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5377	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5385	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5414	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5555	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5564	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5583	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5599	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5612	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5643	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5658	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5677	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5749	(node:8328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	11_Test (deno on windows-latest).txt	5798	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	12_Test (bun on macos-15-intel).txt	4679	(node:1295) TimeoutNegativeWarning: -1798566040.442 is a negative number.
+52572277130	12_Test (bun on macos-15-intel).txt	5387	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	135	(node:2295) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	151	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	152	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	163	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	172	npm warn EBADENGINE Unsupported engine {
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	173	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	174	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	175	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	176	npm warn EBADENGINE }
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	183	4 vulnerabilities (1 low, 3 moderate)
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	562	(node:2451) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	13_Web frameworks (node on ubuntu-latest).txt	579	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	14_Test (node on windows-latest).txt	129	(node:5184) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	14_Test (node on windows-latest).txt	143	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	14_Test (node on windows-latest).txt	144	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	14_Test (node on windows-latest).txt	155	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	14_Test (node on windows-latest).txt	22804	(node:8196) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	14_Test (node on windows-latest).txt	22821	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	135	(node:2596) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	151	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	152	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	163	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	172	npm warn EBADENGINE Unsupported engine {
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	173	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	174	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	175	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	176	npm warn EBADENGINE }
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	183	4 vulnerabilities (1 low, 3 moderate)
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	296	(node:2746) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	15_Web frameworks (bun on ubuntu-latest).txt	313	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	16_Web frameworks (node on macos-15-intel).txt	136	(node:1144) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	16_Web frameworks (node on macos-15-intel).txt	152	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	16_Web frameworks (node on macos-15-intel).txt	153	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	16_Web frameworks (node on macos-15-intel).txt	164	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	16_Web frameworks (node on macos-15-intel).txt	173	npm warn EBADENGINE Unsupported engine {
+52572277130	16_Web frameworks (node on macos-15-intel).txt	174	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	16_Web frameworks (node on macos-15-intel).txt	175	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	16_Web frameworks (node on macos-15-intel).txt	176	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	16_Web frameworks (node on macos-15-intel).txt	177	npm warn EBADENGINE }
+52572277130	16_Web frameworks (node on macos-15-intel).txt	184	4 vulnerabilities (1 low, 3 moderate)
+52572277130	16_Web frameworks (node on macos-15-intel).txt	563	(node:1525) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	16_Web frameworks (node on macos-15-intel).txt	581	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	17_Test (node on ubuntu-latest).txt	142	(node:2127) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	17_Test (node on ubuntu-latest).txt	157	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	17_Test (node on ubuntu-latest).txt	158	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	17_Test (node on ubuntu-latest).txt	169	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	17_Test (node on ubuntu-latest).txt	22962	(node:4616) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	17_Test (node on ubuntu-latest).txt	22979	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	136	(node:1236) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	152	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	153	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	164	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	173	npm warn EBADENGINE Unsupported engine {
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	174	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	175	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	176	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	177	npm warn EBADENGINE }
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	184	4 vulnerabilities (1 low, 3 moderate)
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	297	(node:1877) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	18_Web frameworks (bun on macos-15-intel).txt	315	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	19_Web frameworks (deno on windows-latest).txt	122	(node:1436) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	19_Web frameworks (deno on windows-latest).txt	137	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	19_Web frameworks (deno on windows-latest).txt	138	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	19_Web frameworks (deno on windows-latest).txt	149	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	19_Web frameworks (deno on windows-latest).txt	158	npm warn EBADENGINE Unsupported engine {
+52572277130	19_Web frameworks (deno on windows-latest).txt	159	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52572277130	19_Web frameworks (deno on windows-latest).txt	160	npm warn EBADENGINE   required: { node: '>=22' },
+52572277130	19_Web frameworks (deno on windows-latest).txt	161	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52572277130	19_Web frameworks (deno on windows-latest).txt	162	npm warn EBADENGINE }
+52572277130	19_Web frameworks (deno on windows-latest).txt	169	4 vulnerabilities (1 low, 3 moderate)
+52572277130	19_Web frameworks (deno on windows-latest).txt	197	(node:2612) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	19_Web frameworks (deno on windows-latest).txt	229	(node:2612) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	19_Web frameworks (deno on windows-latest).txt	255	(node:2612) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	19_Web frameworks (deno on windows-latest).txt	285	(node:1064) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	19_Web frameworks (deno on windows-latest).txt	302	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	20_Lint and Format Check.txt	140	(node:2299) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	20_Lint and Format Check.txt	155	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52572277130	20_Lint and Format Check.txt	156	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52572277130	20_Lint and Format Check.txt	167	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52572277130	20_Lint and Format Check.txt	186	##[warning]  9:1  warning  Async function 'main' has a complexity of 18. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	189	##[warning]  108:3  warning  Async method 'callApi' has no 'await' expression  require-await
+52572277130	20_Lint and Format Check.txt	192	##[warning]   99:55  warning  Async arrow function has no 'await' expression                            require-await
+52572277130	20_Lint and Format Check.txt	193	##[warning]  147:44  warning  Async arrow function has no 'await' expression                            require-await
+52572277130	20_Lint and Format Check.txt	194	##[warning]  215:3   warning  Async method 'start' has a complexity of 17. Maximum allowed is 15        complexity
+52572277130	20_Lint and Format Check.txt	195	##[warning]  263:3   warning  Async method 'durablePoll' has a complexity of 17. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	198	##[warning]   45:1  warning  Function 'validate' has a complexity of 21. Maximum allowed is 15        complexity
+52572277130	20_Lint and Format Check.txt	199	##[warning]   83:1  warning  Async function 'verified' has a complexity of 24. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	200	##[warning]  116:8  warning  Async function 'backfill' has a complexity of 16. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	203	##[warning]  382:3  warning  Async method 'runUpdates' has a complexity of 17. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	206	##[warning]  103:1  warning  Function 'admission' has a complexity of 25. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	207	##[warning]  297:3  warning  Async method 'run' has no 'await' expression                        require-await
+52572277130	20_Lint and Format Check.txt	210	##[warning]   10:8  warning  Function 'eventInfo' has a complexity of 57. Maximum allowed is 15  complexity
+52572277130	20_Lint and Format Check.txt	211	##[warning]   72:8  warning  Function 'classify' has a complexity of 19. Maximum allowed is 15   complexity
+52572277130	20_Lint and Format Check.txt	212	##[warning]  169:8  warning  Function 'evidence' has a complexity of 29. Maximum allowed is 15   complexity
+52572277130	20_Lint and Format Check.txt	215	##[warning]  200:3  warning  Async method 'importReceipt' has no 'await' expression  require-await
+52572277130	20_Lint and Format Check.txt	282	found 0 vulnerabilities
+52572277130	20_Lint and Format Check.txt	315	(node:2731) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52572277130	20_Lint and Format Check.txt	332	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52572277130	22_Detect Changes.txt	328	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	135	(node:1156) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	151	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	152	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	163	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	172	npm warn EBADENGINE Unsupported engine {
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	173	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	174	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	175	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	176	npm warn EBADENGINE }
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	183	4 vulnerabilities (1 low, 3 moderate)
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	296	(node:1608) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	1_Web frameworks (bun on macos-15-intel).txt	314	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	179	(node:1235) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	195	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	196	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	207	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	216	npm warn EBADENGINE Unsupported engine {
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	217	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	218	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	219	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	220	npm warn EBADENGINE }
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	227	4 vulnerabilities (1 low, 3 moderate)
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	255	(node:1720) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	287	(node:1720) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	313	(node:1720) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	343	(node:1902) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	2_Web frameworks (deno on macos-15-intel).txt	361	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	3_Web frameworks (deno on windows-latest).txt	138	(node:8576) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	3_Web frameworks (deno on windows-latest).txt	153	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	3_Web frameworks (deno on windows-latest).txt	154	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	3_Web frameworks (deno on windows-latest).txt	165	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	3_Web frameworks (deno on windows-latest).txt	174	npm warn EBADENGINE Unsupported engine {
+52591621041	3_Web frameworks (deno on windows-latest).txt	175	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	3_Web frameworks (deno on windows-latest).txt	176	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	3_Web frameworks (deno on windows-latest).txt	177	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	3_Web frameworks (deno on windows-latest).txt	178	npm warn EBADENGINE }
+52591621041	3_Web frameworks (deno on windows-latest).txt	185	4 vulnerabilities (1 low, 3 moderate)
+52591621041	3_Web frameworks (deno on windows-latest).txt	213	(node:2268) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	3_Web frameworks (deno on windows-latest).txt	245	(node:2268) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	3_Web frameworks (deno on windows-latest).txt	271	(node:2268) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	3_Web frameworks (deno on windows-latest).txt	301	(node:5272) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	3_Web frameworks (deno on windows-latest).txt	318	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	4_Web frameworks (bun on windows-latest).txt	138	(node:7720) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	4_Web frameworks (bun on windows-latest).txt	153	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	4_Web frameworks (bun on windows-latest).txt	154	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	4_Web frameworks (bun on windows-latest).txt	165	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	4_Web frameworks (bun on windows-latest).txt	174	npm warn EBADENGINE Unsupported engine {
+52591621041	4_Web frameworks (bun on windows-latest).txt	175	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	4_Web frameworks (bun on windows-latest).txt	176	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	4_Web frameworks (bun on windows-latest).txt	177	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	4_Web frameworks (bun on windows-latest).txt	178	npm warn EBADENGINE }
+52591621041	4_Web frameworks (bun on windows-latest).txt	185	4 vulnerabilities (1 low, 3 moderate)
+52591621041	4_Web frameworks (bun on windows-latest).txt	298	(node:1832) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	4_Web frameworks (bun on windows-latest).txt	315	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	5_Web frameworks (node on windows-latest).txt	138	(node:7328) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	5_Web frameworks (node on windows-latest).txt	153	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	5_Web frameworks (node on windows-latest).txt	154	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	5_Web frameworks (node on windows-latest).txt	165	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	5_Web frameworks (node on windows-latest).txt	174	npm warn EBADENGINE Unsupported engine {
+52591621041	5_Web frameworks (node on windows-latest).txt	175	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	5_Web frameworks (node on windows-latest).txt	176	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	5_Web frameworks (node on windows-latest).txt	177	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	5_Web frameworks (node on windows-latest).txt	178	npm warn EBADENGINE }
+52591621041	5_Web frameworks (node on windows-latest).txt	185	4 vulnerabilities (1 low, 3 moderate)
+52591621041	5_Web frameworks (node on windows-latest).txt	564	(node:1056) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	5_Web frameworks (node on windows-latest).txt	581	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	6_Test (node on macos-15-intel).txt	199	(node:1170) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	6_Test (node on macos-15-intel).txt	214	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	6_Test (node on macos-15-intel).txt	215	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	6_Test (node on macos-15-intel).txt	226	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	6_Test (node on macos-15-intel).txt	22875	(node:3527) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	6_Test (node on macos-15-intel).txt	22893	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	7_Web frameworks (node on macos-15-intel).txt	135	(node:1254) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	7_Web frameworks (node on macos-15-intel).txt	151	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	7_Web frameworks (node on macos-15-intel).txt	152	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	7_Web frameworks (node on macos-15-intel).txt	163	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	7_Web frameworks (node on macos-15-intel).txt	172	npm warn EBADENGINE Unsupported engine {
+52591621041	7_Web frameworks (node on macos-15-intel).txt	173	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	7_Web frameworks (node on macos-15-intel).txt	174	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	7_Web frameworks (node on macos-15-intel).txt	175	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	7_Web frameworks (node on macos-15-intel).txt	176	npm warn EBADENGINE }
+52591621041	7_Web frameworks (node on macos-15-intel).txt	183	4 vulnerabilities (1 low, 3 moderate)
+52591621041	7_Web frameworks (node on macos-15-intel).txt	562	(node:1805) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	7_Web frameworks (node on macos-15-intel).txt	580	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	8_Test (bun on ubuntu-latest).txt	2017	(node:2411) TimeoutNegativeWarning: -1798570892.281 is a negative number.
+52591621041	8_Test (bun on ubuntu-latest).txt	5458	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	151	(node:2333) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	167	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	168	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	179	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	188	npm warn EBADENGINE Unsupported engine {
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	189	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	190	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	191	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	192	npm warn EBADENGINE }
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	199	4 vulnerabilities (1 low, 3 moderate)
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	578	(node:2485) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	9_Web frameworks (node on ubuntu-latest).txt	595	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	10_Test (node on ubuntu-latest).txt	215	(node:2350) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	10_Test (node on ubuntu-latest).txt	230	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	10_Test (node on ubuntu-latest).txt	231	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	10_Test (node on ubuntu-latest).txt	242	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	10_Test (node on ubuntu-latest).txt	23035	(node:4835) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	10_Test (node on ubuntu-latest).txt	23052	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	11_Test (bun on macos-15-intel).txt	4735	(node:1360) TimeoutNegativeWarning: -1798571820.419 is a negative number.
+52591621041	11_Test (bun on macos-15-intel).txt	5443	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	12_Test (deno on macos-15-intel).txt	1028	│  The following packages are deprecated:
+52591621041	12_Test (deno on macos-15-intel).txt	1196	(node:1143) TimeoutNegativeWarning: -1798571383.916 is a negative number.
+52591621041	12_Test (deno on macos-15-intel).txt	2545	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	2565	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	2776	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	2803	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	2869	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3029	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3137	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3260	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3360	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3372	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3395	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3410	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3627	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3636	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3654	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3675	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3691	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3766	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3786	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3793	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3809	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3866	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3908	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	3957	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	4026	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	4178	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5119	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5352	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5370	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5447	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5455	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5484	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5625	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5634	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5653	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5669	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5682	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5713	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5728	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5747	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5819	(node:1143) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	12_Test (deno on macos-15-intel).txt	5869	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	13_Terminal PTY and GIF integration.txt	149	(node:2352) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	13_Terminal PTY and GIF integration.txt	164	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	13_Terminal PTY and GIF integration.txt	165	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	13_Terminal PTY and GIF integration.txt	176	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	13_Terminal PTY and GIF integration.txt	189	npm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.
+52591621041	13_Terminal PTY and GIF integration.txt	421	(node:2889) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	13_Terminal PTY and GIF integration.txt	438	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	151	(node:2136) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	167	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	168	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	179	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	186	npm warn EBADENGINE Unsupported engine {
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	189	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	190	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	191	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	192	npm warn EBADENGINE }
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	199	4 vulnerabilities (1 low, 3 moderate)
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	312	(node:2287) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	14_Web frameworks (bun on ubuntu-latest).txt	329	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	15_Test (node on windows-latest).txt	202	(node:2112) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	15_Test (node on windows-latest).txt	216	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	15_Test (node on windows-latest).txt	217	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	15_Test (node on windows-latest).txt	228	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	15_Test (node on windows-latest).txt	22877	(node:7276) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	15_Test (node on windows-latest).txt	22894	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	16_Test (deno on ubuntu-latest).txt	1046	│  The following packages are deprecated:
+52591621041	16_Test (deno on ubuntu-latest).txt	1214	(node:2161) TimeoutNegativeWarning: -1798570856.032 is a negative number.
+52591621041	16_Test (deno on ubuntu-latest).txt	2563	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	2583	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	2794	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	2821	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	2887	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3047	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3155	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3278	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3378	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3390	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3413	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3428	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3645	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3654	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3672	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3693	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3709	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3784	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3804	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3811	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3827	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3884	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3926	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	3975	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	4044	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	4196	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5137	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5370	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5388	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5465	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5473	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5502	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5643	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5652	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5671	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5687	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5700	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5731	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5746	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5765	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5837	(node:2161) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	16_Test (deno on ubuntu-latest).txt	5886	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	17_Test (bun on windows-latest).txt	409	(node:8820) TimeoutNegativeWarning: -1798570874.276 is a negative number.
+52591621041	17_Test (bun on windows-latest).txt	5445	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	151	(node:2175) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	167	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	168	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	179	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	188	npm warn EBADENGINE Unsupported engine {
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	189	npm warn EBADENGINE   package: 'cookie@2.0.1',
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	190	npm warn EBADENGINE   required: { node: '>=22' },
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	191	npm warn EBADENGINE   current: { node: 'v20.20.2', npm: '10.8.2' }
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	192	npm warn EBADENGINE }
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	199	4 vulnerabilities (1 low, 3 moderate)
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	227	(node:2301) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	259	(node:2301) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	285	(node:2301) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	315	(node:2359) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	18_Web frameworks (deno on ubuntu-latest).txt	332	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	19_Test (deno on windows-latest).txt	1031	│  The following packages are deprecated:
+52591621041	19_Test (deno on windows-latest).txt	1199	(node:8396) TimeoutNegativeWarning: -1798570871.984 is a negative number.
+52591621041	19_Test (deno on windows-latest).txt	2548	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	2568	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	2779	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	2806	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	2872	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3032	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3140	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3263	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3363	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3375	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3398	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3413	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3630	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3639	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3657	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3678	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3694	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3769	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3789	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3796	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3812	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3869	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3911	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	3960	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	4029	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	4181	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5122	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5355	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5373	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5450	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5458	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5487	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5628	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5637	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5656	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5672	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5685	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5716	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5731	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5750	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5822	(node:8396) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52591621041	19_Test (deno on windows-latest).txt	5871	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	22_Check for Manual Version Changes.txt	170	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52591621041	23_Detect Changes.txt	193	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52592777079	4_Lint and Format Check.txt	213	(node:2141) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52592777079	4_Lint and Format Check.txt	228	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52592777079	4_Lint and Format Check.txt	229	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52592777079	4_Lint and Format Check.txt	240	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52592777079	4_Lint and Format Check.txt	320	found 0 vulnerabilities
+52592777079	4_Lint and Format Check.txt	353	(node:2572) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52592777079	4_Lint and Format Check.txt	370	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52592777079	5_Check for Changesets.txt	154	(node:2580) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+52592777079	5_Check for Changesets.txt	169	npm warn deprecated yaeti@0.0.6: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+52592777079	5_Check for Changesets.txt	170	npm warn deprecated telegram@2.26.22: This package is archived and no longer maintained. Development continues in teleproto (https://npmjs.com/package/teleproto), a largely compatible, actively maintained fork. See the migration guide at https://docs.teleproto.dev/migrating-from-gramjs
+52592777079	5_Check for Changesets.txt	181	13 vulnerabilities (4 moderate, 8 high, 1 critical)
+52592777079	5_Check for Changesets.txt	210	##[error]No changeset found in this PR. Please add a changeset by running 'npm run changeset' and commit the result.
+52592777079	5_Check for Changesets.txt	211	##[error]Process completed with exit code 1.
+52592777079	5_Check for Changesets.txt	227	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52592777079	6_Detect Changes.txt	208	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52592777079	7_Check for Manual Version Changes.txt	170	##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+52595213047	0_Pipeline Status.txt	228	##[error]Failing jobs: quality
+52595213047	0_Pipeline Status.txt	229	##[error]Process completed with exit code 1.
+52595213047	7_quality.txt	237	found 0 vulnerabilities
+52595213047	7_quality.txt	238	found 0 vulnerabilities
+52595213047	7_quality.txt	239	found 0 vulnerabilities
+52595213047	7_quality.txt	240	found 0 vulnerabilities
+52595213047	7_quality.txt	454	"##[error]Unexpected token 'H', ""HUSKY=0 sk""... is not valid JSON"
+52595213047	7_quality.txt	455	##[error]Process completed with exit code 1.

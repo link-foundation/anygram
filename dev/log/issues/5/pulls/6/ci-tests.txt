@@ -1,0 +1,21 @@
+✔ replays only failed jobs for the two confirmed acquisition failures on main (1.137625ms)
+✔ no replay on cancellation, mixed failure, incomplete evidence, supersession or attempt three (0.396417ms)
+✔ an aggregate annotation cannot excuse a checkout failure (0.152083ms)
+✔ the status gate covers every job and rejects unexpectedly skipped checks (13.256917ms)
+✔ validation includes types, Python, workflows and generator data and separates manual publishing (2.247709ms)
+✔ a release needs exactly one known package and meaningful notes (0.264041ms)
+✔ PR validation reads committed content and catches edits to old fragments (110.049875ms)
+✔ a local bare remote accepts one version commit, resumes it and refuses unrelated changes (1308.143292ms)
+✔ OIDC exchange requires two valid responses and discards the result (0.515333ms)
+✔ npm errors cannot masquerade as absent or successful versions (0.288625ms)
+✔ release tags target the version commit and preserve Markdown (0.981542ms)
+✔ package evidence is JSON even when the Husky prepare hook would print a notice (313.419ms)
+✔ analysis needs matching interpreter evidence and cannot pass with a finding (1.674458ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1796.922709

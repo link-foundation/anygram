@@ -1,0 +1,81 @@
+bun test v1.5.0 (9749a871a)
+
+tests/account-collections.test.js:
+(pass) gramjs history collection total matches actual SDK collection [8.91ms]
+(pass) gramjs dialogs collection total matches actual SDK collection [4.24ms]
+(pass) gramjs ids collection total matches actual SDK collection [3.18ms]
+(pass) gramjs history zero-limit collection requests count without yielding [2.50ms]
+(pass) gramjs history complete response derives total from raw vector [2.72ms]
+(pass) gramjs history rejects malformed response counts [20.06ms]
+(pass) gramjs history total and contents have independent ownership [4.63ms]
+(pass) gramjs dialogs zero-limit collection requests count without yielding [2.50ms]
+(pass) gramjs dialogs complete response derives total from raw vector [2.89ms]
+(pass) gramjs dialogs rejects malformed response counts [20.32ms]
+(pass) gramjs dialogs total and contents have independent ownership [4.93ms]
+(pass) gramjs counts explicit IDs including missing message placeholders [2.56ms]
+(pass) teleproto history collection total matches actual SDK collection [8.43ms]
+(pass) teleproto dialogs collection total matches actual SDK collection [3.76ms]
+(pass) teleproto ids collection total matches actual SDK collection [2.97ms]
+(pass) teleproto history zero-limit collection requests count without yielding [2.74ms]
+(pass) teleproto history complete response derives total from raw vector [2.57ms]
+(pass) teleproto history rejects malformed response counts [21.65ms]
+(pass) teleproto history total and contents have independent ownership [4.18ms]
+(pass) teleproto dialogs zero-limit collection requests count without yielding [2.42ms]
+(pass) teleproto dialogs complete response derives total from raw vector [2.36ms]
+(pass) teleproto dialogs rejects malformed response counts [19.05ms]
+(pass) teleproto dialogs total and contents have independent ownership [4.28ms]
+(pass) teleproto counts explicit IDs including missing message placeholders [3.39ms]
+(pass) canonical message arrays and raw dialogs retain their existing shapes [4.65ms]
+(pass) gramjs collection counts follow selected native requests [4.72ms]
+(pass) gramjs collection counts follow selected gramjs requests [5.03ms]
+(pass) gramjs collection counts follow selected teleproto requests [4.99ms]
+(pass) gramjs collection counts follow selected mtcute requests [47.57ms]
+(pass) gramjs collection counts follow selected mtproto requests [5.53ms]
+(pass) gramjs history count requests propagate cancellation and selected errors [5.74ms]
+(pass) gramjs history concurrent collections retain their own counts [6.98ms]
+(pass) gramjs dialogs count requests propagate cancellation and selected errors [4.84ms]
+(pass) gramjs dialogs concurrent collections retain their own counts [7.91ms]
+(pass) gramjs dialog count follows latest page without deduplication changing total [6.86ms]
+(pass) teleproto collection counts follow selected native requests [5.78ms]
+(pass) teleproto collection counts follow selected gramjs requests [7.41ms]
+(pass) teleproto collection counts follow selected teleproto requests [5.78ms]
+(pass) teleproto collection counts follow selected mtcute requests [8.12ms]
+(pass) teleproto collection counts follow selected mtproto requests [5.49ms]
+(pass) teleproto history count requests propagate cancellation and selected errors [4.25ms]
+(pass) teleproto history concurrent collections retain their own counts [4.85ms]
+(pass) teleproto dialogs count requests propagate cancellation and selected errors [4.36ms]
+(pass) teleproto dialogs concurrent collections retain their own counts [4.37ms]
+(pass) teleproto dialog count follows latest page without deduplication changing total [4.89ms]
+(pass) gramjs collection counts survive independent encrypted TCP [26.73ms]
+(pass) teleproto collection counts survive independent encrypted TCP [13.38ms]
+(pass) gramjs explicit-ID counts retain the submitted request snapshot [2.61ms]
+(pass) teleproto explicit-ID counts retain the submitted request snapshot [2.74ms]
+(node:4842) TimeoutNegativeWarning: -1798571170.688 is a negative number.
+Timeout duration was set to 1.
+    at setTimeout (unknown)
+    at new Promise (native:1:11)
+    at sleep (node_modules/telegram/Helpers.js:393:44)
+    at <anonymous> (node_modules/telegram/requestIter.js:50:45)
+    at async collect (node_modules/telegram/requestIter.js:88:77)
+    at async getMessages (node_modules/telegram/client/messages.js:444:22)
+    at async <anonymous> (tests/account-collections.test.js:409:28)
+(pass) gramjs history zero-limit correction is bounded against actual SDK behavior [3.18ms]
+(pass) gramjs dialogs zero-limit correction is bounded against actual SDK behavior [2.70ms]
+(pass) gramjs empty explicit-ID collection does not issue a request [0.18ms]
+(pass) teleproto history zero-limit correction is bounded against actual SDK behavior [2.93ms]
+(pass) teleproto dialogs zero-limit correction is bounded against actual SDK behavior [2.67ms]
+(pass) teleproto empty explicit-ID collection does not issue a request [0.04ms]
+(pass) gramjs retains messages.messagesSlice count including empty and maximum integer values [5.45ms]
+(pass) gramjs retains messages.channelMessages count including empty and maximum integer values [4.65ms]
+(pass) gramjs retains messages.messagesNotModified count including empty and maximum integer values [4.58ms]
+(pass) gramjs dialog count survives a response without available dialog entities [2.65ms]
+(pass) gramjs dialog not-modified count and zero-limit iterators remain bounded [3.07ms]
+(pass) teleproto retains messages.messagesSlice count including empty and maximum integer values [5.44ms]
+(pass) teleproto retains messages.channelMessages count including empty and maximum integer values [6.56ms]
+(pass) teleproto retains messages.messagesNotModified count including empty and maximum integer values [5.36ms]
+(pass) teleproto dialog count survives a response without available dialog entities [2.56ms]
+(pass) teleproto dialog not-modified count and zero-limit iterators remain bounded [2.65ms]
+
+ 65 pass
+ 0 fail
+Ran 65 tests across 1 file. [636.00ms]

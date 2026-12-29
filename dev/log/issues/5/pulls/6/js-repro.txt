@@ -1,0 +1,12 @@
+Validating changesets added by this PR...
+Detected single-language repository (package.json in root)
+Package: @link-foundation/example-package-name
+Explicit local mode: scanning the changeset directory
+Found 1 changeset file(s) added by this PR
+Added changesets:
+  - example.md
+Validating changeset: .changeset/example.md
+Changeset validation passed
+   Type: patch
+   Description:
+<!-- empty -->

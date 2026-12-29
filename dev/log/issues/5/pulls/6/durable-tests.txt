@@ -1,0 +1,32 @@
+✔ enforces the same persistent wait and peer isolation contract on all ten backend paths (339.13725ms)
+✔ replays issue 3 without live traffic and cancels queued calls without consuming a slot (15.040875ms)
+✔ normalizes SDK and TDLib refusal envelopes in seconds (0.137583ms)
+✔ verifies required Bot API writes on each selected adapter without inline shortcuts (74.020125ms)
+✔ holds lost confirmations across workers and recovers once on every transport (317.091459ms)
+✔ splits long timers, keeps the full deadline after restart and admits concurrent calls in order (294.832958ms)
+✔ shares native object and string admission and rejects unrelated MTProto evidence (26.144ms)
+✔ recovers /codex after two membership timeouts around a successful /queue in less than 30 minutes (53.306916ms)
+✔ a disconnected /limits progress card and a successful catcher cannot substitute for results (48.808126ms)
+✔ persists a complete polling batch before shutdown and fences stale owners (8.987417ms)
+✔ webhook secret precedes persistence, storage failure prevents success, redelivery dispatches once (18.664416ms)
+✔ retries only the missing formatted attachment after a flood wait across restart (42.489292ms)
+✔ recovers after 25 hours and four days, including a dead owner and competing workers (36.028875ms)
+✔ records real blind intervals, bounds trusted archive pages and prevents re-execution (47.956375ms)
+✔ reconciles ambiguous sends without automatic replay or handler execution (31.337667ms)
+✔ validates acknowledgement sender and message and bounds reminders independently (40.380625ms)
+✔ imports trusted receipts idempotently and holds incomplete imports without launching work (10.947166ms)
+✔ records filtering and overrides separately from blocked, expired and unrelated results (69.065542ms)
+✔ counts edits, callbacks and non-message events independently and authorizes business reads (31.166125ms)
+✔ reminder escalation survives restart and never runs a command twice (33.087459ms)
+✔ serializes concurrent manual handlers per chat and expires queued sends before admission (27.795875ms)
+✔ cancels upload snapshots before dispatch (5.384834ms)
+✔ migrates existing offsets, rejects unknown schemas and retains unresolved work (0.678541ms)
+✔ polling resumes from the committed batch even after an intake-only restart (23.072541ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1793.565251
