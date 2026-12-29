@@ -39,10 +39,7 @@ for (const line of result.stderr.split(/\r?\n/).filter(Boolean)) {
   const pkg = /^npm warn deprecated ([^:]+):/i.exec(line)?.[1];
   if (reasons.has(pkg)) {
     console.log(
-      '::notice title=Compatibility dependency::' +
-        pkg +
-        ' - ' +
-        reasons.get(pkg)
+      `::notice title=Compatibility dependency::${pkg} - ${reasons.get(pkg)}`
     );
   } else {
     console.error(line);

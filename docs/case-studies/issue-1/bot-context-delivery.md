@@ -15,7 +15,7 @@ The pinned source fingerprints are:
 | Telegraf `lib/context.js` | `b70ee6035562cf100a8fd9fde38699f85af6fcc313a2db97b077d6217b62ccfb` |
 
 The exact independent argument inventory lives in
-[`tests/fixtures/context-delivery.js`](../../../../tests/fixtures/context-delivery.js).
+[`tests/fixtures/context-delivery.js`](../../../tests/fixtures/context-delivery.js).
 The tests verify every listed name against the actual SDK prototype and fix the
 inventory sizes, so a missing oracle method cannot silently skip a comparison.
 

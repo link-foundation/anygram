@@ -86,17 +86,12 @@ runTest('validate-changeset.mjs syntax check', () => {
   }
 });
 
-// Test 3: Script runs without crashing (fallback mode)
-runTest('validate-changeset.mjs runs in fallback mode', () => {
-  // Without git diff context, it falls back to checking all changesets
-  const { output } = execCommand(`node ${validateChangesetPath}`);
-  // Should either pass (if there's exactly one changeset) or fail (if not)
-  // But should not crash with an exception
-  if (
-    output.includes('Error during changeset validation') &&
-    output.includes('Cannot read')
-  ) {
-    throw new Error('Script crashed unexpectedly');
+runTest('validate-changeset.mjs rejects unavailable comparisons', () => {
+  const { exitCode } = execCommand(`node ${validateChangesetPath}`, {
+    env: { ...process.env, GITHUB_BASE_SHA: 'missing-git-object' },
+  });
+  if (exitCode === 0) {
+    throw new Error('Missing Git evidence passed validation');
   }
 });
 
@@ -135,6 +130,10 @@ function setupTestEnvironment() {
   }
   mkdirSync(testChangesetDir, { recursive: true });
 
+  writeFileSync(
+    join(testDir, 'package.json'),
+    JSON.stringify({ name: 'my-package' })
+  );
   // Create README.md (should be ignored)
   writeFileSync(join(testChangesetDir, 'README.md'), '# Changesets\n');
 

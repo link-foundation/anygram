@@ -2,583 +2,435 @@ name: Checks and release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened]
-  # Manual release support - consolidated here to work with npm trusted publishing
-  # npm only allows ONE workflow file as trusted publisher, so all publishing
-  # must go through this workflow (release.yml)
+    types: [synchronize, ready_for_review]
+  schedule:
+    - cron: '17 5 * * 1'
   workflow_dispatch:
     inputs:
       release_mode:
-        description: 'Manual release mode'
-        required: true
+        description: Manual release mode
         type: choice
-        default: 'instant'
-        options:
-          - instant
-          - changeset-pr
+        default: checks
+        required: true
+        options: [checks, instant, changeset-pr]
       bump_type:
-        description: 'Manual release type'
-        required: true
+        description: Manual release type
         type: choice
-        options:
-          - patch
-          - minor
-          - major
+        default: patch
+        required: true
+        options: [patch, minor, major]
       description:
-        description: 'Manual release description (optional)'
-        required: false
+        description: Manual release description
         type: string
 
+permissions:
+  contents: read
+env:
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+  HUSKY: '0'
+  CI_SCRIPTS_DEBUG: ${{ vars.CI_SCRIPTS_DEBUG }}
+defaults:
+  run:
+    shell: bash
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.event.action == 'synchronize' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
-  # === DETECT CHANGES - determines which jobs should run ===
-  detect-changes:
-    name: Detect Changes
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    if: github.event_name != 'workflow_dispatch'
+  plan:
+    name: Check versions and plan validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
-      mjs-changed: ${{ steps.changes.outputs.mjs-changed }}
-      js-changed: ${{ steps.changes.outputs.js-changed }}
-      package-changed: ${{ steps.changes.outputs.package-changed }}
-      docs-changed: ${{ steps.changes.outputs.docs-changed }}
-      workflow-changed: ${{ steps.changes.outputs.workflow-changed }}
-      any-code-changed: ${{ steps.changes.outputs.any-code-changed }}
+      checks: ${{ steps.changes.outputs.checks }}
+      full: ${{ steps.changes.outputs.full }}
+      publish: ${{ steps.changes.outputs.publish }}
+      manual: ${{ steps.changes.outputs.manual }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Detect changes
-        id: changes
-        env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/detect-code-changes.mjs
-
-  # === VERSION CHANGE CHECK ===
-  # Prohibit manual version changes in package.json - versions should only be changed by CI/CD
-  version-check:
-    name: Check for Manual Version Changes
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Check for version changes in package.json
-        env:
-          GITHUB_HEAD_REF: ${{ github.head_ref }}
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/check-version.mjs
-
-  # === CHANGESET CHECK - only runs on PRs with code changes ===
-  # Docs-only PRs (./docs folder, markdown files) don't require changesets
-  changeset-check:
-    name: Check for Changesets
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Check for changesets
-        env:
-          # Pass PR context to the validation script
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # Skip changeset check for automated version PRs
-          if [[ "${{ github.head_ref }}" == "changeset-release/"* ]]; then
-            echo "Skipping changeset check for automated release PR"
-            exit 0
-          fi
-
-          # Run changeset validation script
-          # This validates that exactly ONE changeset was ADDED by this PR
-          # Pre-existing changesets from other merged PRs are ignored
-          node scripts/validate-changeset.mjs
-
-  # === LINT AND FORMAT CHECK ===
-  # Lint runs independently of changeset-check - it's a fast check that should always run
-  # See: https://github.com/link-assistant/hive-mind/pull/1024 for why this dependency was removed
-  # IMPORTANT: ESLint includes max-lines rule (1500 lines) to ensure files stay maintainable
-  # See docs/case-studies/issue-23 for why fresh merge simulation is critical
-  lint:
-    name: Lint and Format Check
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    needs: [detect-changes]
-    if: |
-      github.event_name == 'push' ||
-      needs.detect-changes.outputs.mjs-changed == 'true' ||
-      needs.detect-changes.outputs.js-changed == 'true' ||
-      needs.detect-changes.outputs.docs-changed == 'true' ||
-      needs.detect-changes.outputs.package-changed == 'true' ||
-      needs.detect-changes.outputs.workflow-changed == 'true'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # For PRs, fetch enough history to merge with base branch
-          fetch-depth: 0
-
-      - name: Simulate fresh merge with base branch (PR only)
+          persist-credentials: false
+      - name: Validate the latest merge result
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          echo "=== Synchronizing PR with latest $BASE_REF ==="
-          echo "This prevents stale merge preview issues (see docs/case-studies/issue-23)"
-          echo ""
-
-          # Configure git for merge
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-
-          # Fetch the latest base branch
-          echo "Fetching latest $BASE_REF..."
-          git fetch origin "$BASE_REF"
-
-          # Get current and base branch info
-          CURRENT_SHA=$(git rev-parse HEAD)
-          BASE_SHA=$(git rev-parse "origin/$BASE_REF")
-
-          echo "Current checkout (merge preview): $CURRENT_SHA"
-          echo "Latest base branch ($BASE_REF): $BASE_SHA"
-          echo ""
-
-          # Check if base branch has new commits not in the merge preview
-          BEHIND_COUNT=$(git rev-list --count HEAD..origin/$BASE_REF)
-
-          if [ "$BEHIND_COUNT" -eq 0 ]; then
-            echo "Merge preview is up-to-date with $BASE_REF. No simulation needed."
-          else
-            echo "Base branch has $BEHIND_COUNT new commit(s) since PR was opened/synced."
-            echo "Simulating fresh merge to validate actual merge result..."
-            echo ""
-
-            # Attempt to merge the latest base branch
-            if git merge origin/$BASE_REF --no-edit; then
-              echo ""
-              echo "Fresh merge simulation successful!"
-              echo "Checks will now run against the up-to-date merged state."
-            else
-              echo ""
-              echo "::error::Merge conflict detected! PR needs to be rebased/updated before it can be merged."
-              echo "The PR branch is out of sync with $BASE_REF and cannot be automatically merged."
-              exit 1
-            fi
-          fi
-          echo ""
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '20.x'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Check formatting
-        run: npm run format:check
-
-      - name: Check code duplication
-        run: npm run check:duplication
-
-      - name: Check TypeScript declarations and examples
-        run: npm run typecheck
-
-      - name: Check actual bot SDK type compatibility
+          node-version: '24.x'
+          package-manager-cache: false
+      - id: changes
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_ACTION: ${{ github.event.action }}
+          RELEASE_MODE: ${{ inputs.release_mode }}
         run: |
-          npm ci --prefix experiments/composer-types-runtime --ignore-scripts
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            node scripts/check-version.mjs
+            node scripts/validate-changeset.mjs
+          fi
+          node scripts/detect-code-changes.mjs
+
+  preflight:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/setup-npm.mjs
+
+  quality:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the latest merge result
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - name: Check files, documentation and secrets
+        run: |
+          node scripts/check-files.mjs
+          git ls-files -z | xargs -0 node_modules/.bin/secretlint --no-glob
+          npm run format:check
+      - name: Audit every dependency lock
+        if: needs.plan.outputs.checks == 'true'
+        run: |
+          while IFS= read -r -d '' lock; do
+            npm audit --audit-level=high --prefix "$(dirname "$lock")"
+          done < <(git ls-files -z package-lock.json 'experiments/*/package-lock.json')
+      - uses: actions/setup-python@v7.1.0
+        if: needs.plan.outputs.checks == 'true'
+        with:
+          python-version: '3.14'
+      - name: Check workflows and Python fact extractors
+        if: needs.plan.outputs.checks == 'true'
+        run: |
+          python -m pip install --disable-pip-version-check ruff==0.17.8 mypy==2.5.0 zizmor==1.30.1
+          docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          zizmor --offline --min-confidence medium .github/workflows
+          ruff check experiments
+          ruff format --check experiments
+          mypy --check-untyped-defs experiments/*.py
+          python experiments/test-bot-model-facts.py
+          python experiments/test-bot-method-facts.py
+      - name: Check source, duplication, declarations and SDK types
+        if: needs.plan.outputs.checks == 'true'
+        run: |
+          npm run lint
+          npm run check:duplication
+          npm run typecheck
+          node scripts/ci-install.mjs experiments/composer-types-runtime
           node node_modules/typescript/bin/tsc --project experiments/tsconfig.bot-filters.json
-
-      - name: Check official Bot API fact extraction
+      - name: Rehearse version and package without credentials
         run: |
-          python3 experiments/test-bot-model-facts.py
-          python3 experiments/test-bot-method-facts.py
+          node scripts/merge-changesets.mjs
+          npm run changeset:version
+          node scripts/check-npm-tarball-size.mjs
 
-  # Test matrix: 3 runtimes (Node.js, Bun, Deno) x 3 OS (Ubuntu, macOS, Windows)
-  # IMPORTANT: Tests must validate the ACTUAL merge result, not a stale merge preview.
-  # See docs/case-studies/issue-23 for why this is critical.
-  test:
-    name: Test (${{ matrix.runtime }} on ${{ matrix.os }})
-    timeout-minutes: 20
-    runs-on: ${{ matrix.os }}
-    needs: [detect-changes, changeset-check]
-    # Run if: push event, OR changeset-check succeeded, OR changeset-check was skipped (docs-only PR)
-    if: always() && (github.event_name == 'push' || needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped')
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-15-intel, windows-latest]
-        runtime: [node, bun, deno]
+  fast:
+    needs: plan
+    if: needs.plan.outputs.checks == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
-          # For PRs, fetch enough history to merge with base branch
           fetch-depth: 0
-
-      - name: Simulate fresh merge with base branch (PR only)
+          persist-credentials: false
+      - name: Validate the latest merge result
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        shell: bash
-        run: |
-          echo "=== Synchronizing PR with latest $BASE_REF ==="
-          echo "This prevents stale merge preview issues (see docs/case-studies/issue-23)"
-          echo ""
-
-          # Configure git for merge
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-
-          # Fetch the latest base branch
-          echo "Fetching latest $BASE_REF..."
-          git fetch origin "$BASE_REF"
-
-          # Get current and base branch info
-          CURRENT_SHA=$(git rev-parse HEAD)
-          BASE_SHA=$(git rev-parse "origin/$BASE_REF")
-
-          echo "Current checkout (merge preview): $CURRENT_SHA"
-          echo "Latest base branch ($BASE_REF): $BASE_SHA"
-          echo ""
-
-          # Check if base branch has new commits not in the merge preview
-          BEHIND_COUNT=$(git rev-list --count HEAD..origin/$BASE_REF)
-
-          if [ "$BEHIND_COUNT" -eq 0 ]; then
-            echo "Merge preview is up-to-date with $BASE_REF. No simulation needed."
-          else
-            echo "Base branch has $BEHIND_COUNT new commit(s) since PR was opened/synced."
-            echo "Simulating fresh merge to validate actual merge result..."
-            echo ""
-
-            # Attempt to merge the latest base branch
-            if git merge origin/$BASE_REF --no-edit; then
-              echo ""
-              echo "Fresh merge simulation successful!"
-              echo "Checks will now run against the up-to-date merged state."
-            else
-              echo ""
-              echo "::error::Merge conflict detected! PR needs to be rebased/updated before it can be merged."
-              echo "The PR branch is out of sync with $BASE_REF and cannot be automatically merged."
-              exit 1
-            fi
-          fi
-          echo ""
-
-      - name: Setup Node.js
-        if: matrix.runtime == 'node'
-        uses: actions/setup-node@v4
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '20.x'
-
-      - name: Install dependencies (Node.js)
-        if: matrix.runtime == 'node'
-        run: npm install
-
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - run: node --test experiments/ci.test.mjs
+      - run: node experiments/test-changeset-scripts.mjs
       - name: Require durable intake and adapter contracts
-        if: matrix.runtime == 'node' && matrix.os == 'ubuntu-latest'
-        shell: bash
         run: |
-          set -eo pipefail
           node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js | tee contracts.tap
-          grep -Eq '^# tests [1-9][0-9]+' contracts.tap
-          grep -q 'ok .*all ten backend paths' contracts.tap
-          grep -q 'ok .*recovers once on every transport' contracts.tap
+          awk '/^# tests / {count=$3} END {exit count < 24}' contracts.tap
+          grep -q '^ok .*all ten backend paths' contracts.tap
+          grep -q '^ok .*recovers once on every transport' contracts.tap
           grep -q '^# skipped 0$' contracts.tap
           grep -q '^# todo 0$' contracts.tap
           node experiments/durable-crash.mjs
           node examples/outage-recovery.mjs
 
-      - name: Run tests (Node.js)
-        if: matrix.runtime == 'node'
-        run: npm test
-
-      - name: Setup Bun
-        if: matrix.runtime == 'bun'
-        uses: oven-sh/setup-bun@v2
+  test:
+    name: Test (${{ matrix.runtime }} on ${{ matrix.os }})
+    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    needs: [plan, preflight, quality, fast]
+    if: >-
+      !cancelled() && needs.plan.outputs.full == 'true' &&
+      needs.quality.result == 'success' && needs.fast.result == 'success' &&
+      (needs.plan.outputs.publish != 'true' || needs.preflight.result == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        runtime: [node, bun, deno]
+    steps:
+      - uses: actions/checkout@v7.0.1
         with:
-          bun-version: latest
-
-      - name: Install dependencies (Bun)
-        if: matrix.runtime == 'bun'
-        run: bun install
-
-      - name: Run tests (Bun)
-        if: matrix.runtime == 'bun'
-        run: bun test
-
-      - name: Setup Deno
-        if: matrix.runtime == 'deno'
-        uses: denoland/setup-deno@v2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the latest merge result
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - if: matrix.runtime == 'bun'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.x
+      - if: matrix.runtime == 'deno'
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-
-      - name: Run tests (Deno)
-        if: matrix.runtime == 'deno'
+      - if: matrix.runtime == 'node'
+        run: npm test
+      - if: matrix.runtime == 'bun'
+        run: bun test
+      - if: matrix.runtime == 'deno'
         run: deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 
   terminal-integration:
     name: Terminal PTY and GIF integration
-    timeout-minutes: 10
-    runs-on: ubuntu-latest
-    needs: [detect-changes, changeset-check]
-    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request') && (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped')
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    needs: [plan, preflight, quality, fast]
+    if: >-
+      !cancelled() && needs.plan.outputs.full == 'true' &&
+      needs.quality.result == 'success' && needs.fast.result == 'success' &&
+      (needs.plan.outputs.publish != 'true' || needs.preflight.result == 'success')
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the latest merge result
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - run: node scripts/ci-install.mjs experiments/terminal-runtime
+      - run: npm test --prefix experiments/terminal-runtime
+      - run: node --max-old-space-size=64 --stack-size=512 experiments/input-file-blocked-path.mjs
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version: '20.x'
-      - name: Install shared development dependencies
-        run: npm ci
-      - name: Install isolated native rendering and PTY fixtures
-        run: npm ci --prefix experiments/terminal-runtime
-      - name: Verify actual PTY, static PNG and independently decoded GIF frames
-        run: npm test --prefix experiments/terminal-runtime
-      - name: Verify blocked file-open cancellation and late descriptor cleanup
-        run: node --max-old-space-size=64 --stack-size=512 experiments/input-file-blocked-path.mjs
+          package-manager-cache: false
       - name: Verify vendor and terminal multipart requests on Node 20
         run: node --test experiments/vendor-bot-wire.integration.js experiments/terminal-runtime/terminal-wire.integration.js
 
   web-framework-integration:
     name: Web frameworks (${{ matrix.runtime }} on ${{ matrix.os }})
-    timeout-minutes: 10
+    timeout-minutes: 15
     runs-on: ${{ matrix.os }}
-    needs: [detect-changes, changeset-check]
-    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request') && (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped')
+    needs: [plan, preflight, quality, fast]
+    if: >-
+      !cancelled() && needs.plan.outputs.full == 'true' &&
+      needs.quality.result == 'success' && needs.fast.result == 'success' &&
+      (needs.plan.outputs.publish != 'true' || needs.preflight.result == 'success')
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel, windows-latest]
+        os: [ubuntu-24.04, macos-15, windows-2025]
         runtime: [node, bun, deno]
-    defaults:
-      run:
-        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
         with:
-          node-version: '20.x'
-      - name: Install shared and isolated framework dependencies
-        run: |
-          npm ci
-          npm ci --prefix experiments/bot-framework-runtime --ignore-scripts
-      - name: Set up Bun
-        if: matrix.runtime == 'bun'
-        uses: oven-sh/setup-bun@v2
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the latest merge result
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/simulate-fresh-merge.sh
+      - uses: actions/setup-node@v7.1.0
         with:
-          bun-version: latest
-      - name: Set up Deno
-        if: matrix.runtime == 'deno'
-        uses: denoland/setup-deno@v2
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - run: node scripts/ci-install.mjs experiments/bot-framework-runtime
+      - if: matrix.runtime == 'bun'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.x
+      - if: matrix.runtime == 'deno'
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Verify installed frameworks on Node
-        if: matrix.runtime == 'node'
+      - if: matrix.runtime == 'node'
         run: node --test experiments/bot-framework-runtime/*.integration.js
-      - name: Verify installed frameworks on Bun
-        if: matrix.runtime == 'bun'
+      - if: matrix.runtime == 'bun'
         run: bun test ./experiments/bot-framework-runtime/*.integration.js
-      - name: Verify installed frameworks on Deno
-        if: matrix.runtime == 'deno'
+      - if: matrix.runtime == 'deno'
         working-directory: experiments/bot-framework-runtime
-        run: deno test --no-config --node-modules-dir=manual --allow-read --allow-env --allow-net=127.0.0.1 *.integration.js
+        run: deno test --no-config --node-modules-dir=manual --allow-read --allow-env --allow-net=127.0.0.1 ./*.integration.js
 
-  # Release - only runs on main after tests pass (for push events)
   release:
-    name: Release
-    needs: [lint, test, terminal-integration, web-framework-integration]
-    # Use always() to ensure this job runs even if changeset-check was skipped
-    # This is needed because lint/test jobs have a transitive dependency on changeset-check
-    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.lint.result == 'success' && needs.test.result == 'success' && needs.terminal-integration.result == 'success' && needs.web-framework-integration.result == 'success'
+    needs:
+      [
+        plan,
+        quality,
+        fast,
+        test,
+        terminal-integration,
+        web-framework-integration,
+      ]
+    if: >-
+      github.ref == 'refs/heads/main' && needs.plan.outputs.publish == 'true' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'instant'))
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-    runs-on: ubuntu-latest
-    # Permissions required for npm OIDC trusted publishing
+    concurrency:
+      group: main-writer-${{ github.repository }}-main
+      cancel-in-progress: false
     permissions:
       contents: write
-      pull-requests: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '20.x'
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Update npm for OIDC trusted publishing
-        run: node scripts/setup-npm.mjs
-
-      - name: Check for changesets
-        id: check_changesets
-        run: node scripts/check-changesets.mjs
-
-      - name: Merge multiple changesets
-        if: steps.check_changesets.outputs.has_changesets == 'true' && steps.check_changesets.outputs.changeset_count > 1
-        run: |
-          echo "Multiple changesets detected, merging..."
-          node scripts/merge-changesets.mjs
-
-      - name: Version packages and commit to main
-        if: steps.check_changesets.outputs.has_changesets == 'true'
-        id: version
-        run: node scripts/version-and-commit.mjs --mode changeset
-
-      - name: Publish to npm
-        # Run if version was committed OR if a previous attempt already committed (for re-runs)
-        if: steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true'
-        id: publish
-        run: node scripts/publish-to-npm.mjs --should-pull
-
-      - name: Create GitHub Release
-        if: steps.publish.outputs.published == 'true'
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - run: node scripts/setup-npm.mjs
+      - name: Version the tested commit
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/create-github-release.mjs --release-version "${{ steps.publish.outputs.published_version }}" --repository "${{ github.repository }}"
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.release_mode || 'changeset' }}
+          BUMP_TYPE: ${{ inputs.bump_type }}
+          RELEASE_DESCRIPTION: ${{ inputs.description }}
+        run: node scripts/version-and-commit.mjs --mode "$RELEASE_MODE"
+      - run: node scripts/check-npm-tarball-size.mjs
+      - run: node scripts/publish-to-npm.mjs
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/create-github-release.mjs
 
-      - name: Format GitHub release notes
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/format-github-release.mjs --release-version "${{ steps.publish.outputs.published_version }}" --repository "${{ github.repository }}" --commit-sha "${{ github.sha }}"
-
-  # Manual Instant Release - triggered via workflow_dispatch with instant mode
-  # This job is in release.yml because npm trusted publishing
-  # only allows one workflow file to be registered as a trusted publisher
-  instant-release:
-    name: Instant Release
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant'
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    # Permissions required for npm OIDC trusted publishing
-    permissions:
-      contents: write
-      pull-requests: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Update npm for OIDC trusted publishing
-        run: node scripts/setup-npm.mjs
-
-      - name: Version packages and commit to main
-        id: version
-        run: node scripts/version-and-commit.mjs --mode instant --bump-type "${{ github.event.inputs.bump_type }}" --description "${{ github.event.inputs.description }}"
-
-      - name: Publish to npm
-        # Run if version was committed OR if a previous attempt already committed (for re-runs)
-        if: steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true'
-        id: publish
-        run: node scripts/publish-to-npm.mjs
-
-      - name: Create GitHub Release
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/create-github-release.mjs --release-version "${{ steps.publish.outputs.published_version }}" --repository "${{ github.repository }}"
-
-      - name: Format GitHub release notes
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/format-github-release.mjs --release-version "${{ steps.publish.outputs.published_version }}" --repository "${{ github.repository }}" --commit-sha "${{ github.sha }}"
-
-  # Manual Changeset PR - creates a pull request with the changeset for review
   changeset-pr:
-    name: Create Changeset PR
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'changeset-pr'
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
+    needs:
+      [
+        plan,
+        quality,
+        fast,
+        test,
+        terminal-integration,
+        web-framework-integration,
+      ]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'changeset-pr'
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: main-writer-${{ github.repository }}-main
+      cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '20.x'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Create changeset file
-        run: node scripts/create-manual-changeset.mjs --bump-type "${{ github.event.inputs.bump_type }}" --description "${{ github.event.inputs.description }}"
-
-      - name: Format changeset with Prettier
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: node scripts/ci-install.mjs
+      - env:
+          BUMP_TYPE: ${{ inputs.bump_type }}
+          RELEASE_DESCRIPTION: ${{ inputs.description }}
         run: |
-          # Run Prettier on the changeset file to ensure it matches project style
-          npx prettier --write ".changeset/*.md" || true
-
-          echo "Formatted changeset files"
-
-      - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v7
+          node scripts/create-manual-changeset.mjs
+          node_modules/.bin/prettier --write ".changeset/manual-*.md"
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'chore: add changeset for manual ${{ github.event.inputs.bump_type }} release'
+          commit-message: 'chore: add changeset for manual ${{ inputs.bump_type }} release'
           branch: changeset-manual-release-${{ github.run_id }}
           delete-branch: true
-          title: 'chore: manual ${{ github.event.inputs.bump_type }} release'
+          title: 'chore: manual ${{ inputs.bump_type }} release'
           body: |
-            ## Manual Release Request
+            @${{ github.actor }} requested a **${{ inputs.bump_type }}** release.
+            ${{ inputs.description || 'Manual release' }}
 
-            This PR was created by a manual workflow trigger to prepare a **${{ github.event.inputs.bump_type }}** release.
+            Review the changeset. Merging to main runs validation and publishing.
 
-            ### Release Details
-            - **Type:** ${{ github.event.inputs.bump_type }}
-            - **Description:** ${{ github.event.inputs.description || 'Manual release' }}
-            - **Triggered by:** @${{ github.actor }}
-
-            ### Next Steps
-            1. Review the changeset in this PR
-            2. Merge this PR to main
-            3. The automated release workflow will create a version PR
-            4. Merge the version PR to publish to npm and create a GitHub release
+  status:
+    name: Pipeline Status
+    if: always()
+    needs:
+      [
+        plan,
+        quality,
+        fast,
+        preflight,
+        test,
+        terminal-integration,
+        web-framework-integration,
+        release,
+        changeset-pr,
+      ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - name: Fail the run when a required job was cancelled or failed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/pipeline-status.mjs

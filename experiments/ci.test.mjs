@@ -1,0 +1,330 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+  copyFileSync,
+  mkdirSync,
+  symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { parse } from 'yaml';
+import { rerunUnacquired, classifyJobs } from '../scripts/rerun-unacquired.mjs';
+import { failures } from '../scripts/pipeline-status.mjs';
+import { classify, plan } from '../scripts/detect-code-changes.mjs';
+import {
+  parseFragment,
+  formatFragment,
+  manifest,
+} from '../scripts/changesets.mjs';
+import { verifyIdentity } from '../scripts/npm-identity.mjs';
+import { isPackageVersionPublished } from '../scripts/npm-registry.mjs';
+import { publish } from '../scripts/publish-to-npm.mjs';
+import { HttpError } from '../scripts/github-api.mjs';
+import { createRelease } from '../scripts/create-github-release.mjs';
+
+const evidence = (file) =>
+  JSON.parse(readFileSync(`dev/log/issues/5/pulls/6/${file}.json`, 'utf8'));
+const jobs = evidence('jobs');
+const run = {
+  id: 52572277130,
+  workflow_id: 1,
+  event: 'push',
+  head_branch: 'main',
+  run_attempt: 1,
+  conclusion: 'failure',
+};
+async function replay({
+  batch = jobs,
+  latest = run,
+  total = batch.length,
+  event = run,
+  annotations = true,
+} = {}) {
+  const writes = [];
+  const request = (method, path) => {
+    if (method === 'POST') {
+      writes.push(path);
+      return {};
+    }
+    if (path.includes('/workflows/')) {
+      return { workflow_runs: latest ? [latest] : [] };
+    }
+    if (path.includes('/jobs?')) {
+      return { jobs: batch, total_count: total };
+    }
+    if (path.includes('/annotations?')) {
+      return annotations ? evidence(path.split('/').at(-2)) : [];
+    }
+    return { ...run, status: 'completed' };
+  };
+  const result = await rerunUnacquired({
+    request,
+    repository: 'link-foundation/anygram',
+    run: event,
+    log: () => {},
+  });
+  assert.deepEqual(
+    writes,
+    result.action === 'rerun'
+      ? [
+          '/repos/link-foundation/anygram/actions/runs/52572277130/rerun-failed-jobs',
+        ]
+      : []
+  );
+  return result;
+}
+test('replays only failed jobs for the two confirmed acquisition failures on main', async () => {
+  const result = await replay();
+  assert.equal(result.action, 'rerun');
+  assert.deepEqual(result.unacquired.sort(), [
+    'Test (deno on macos-15-intel)',
+    'Test (node on macos-15-intel)',
+  ]);
+});
+test('no replay on cancellation, mixed failure, incomplete evidence, supersession or attempt three', async () => {
+  for (const options of [
+    { annotations: false },
+    { latest: null },
+    { latest: { id: run.id + 1 } },
+    { event: { ...run, run_attempt: 3 } },
+    { event: { ...run, conclusion: 'cancelled' } },
+    {
+      batch: [
+        ...jobs,
+        { name: 'lint', conclusion: 'failure', runner_name: 'assigned' },
+      ],
+    },
+  ]) {
+    assert.equal((await replay(options)).action, 'skip');
+  }
+  await assert.rejects(replay({ total: jobs.length + 1 }), /Incomplete jobs/);
+});
+test('an aggregate annotation cannot excuse a checkout failure', () => {
+  const gate = {
+    name: 'Pipeline Status',
+    conclusion: 'failure',
+    annotations: [{ message: 'Failing jobs: test' }],
+    steps: [
+      {
+        name: 'Fail the run when a required job was cancelled or failed',
+        conclusion: 'failure',
+      },
+    ],
+  };
+  assert.deepEqual(classifyJobs([gate]).failed, []);
+  gate.steps.push({ name: 'checkout', conclusion: 'failure' });
+  assert.deepEqual(classifyJobs([gate]).failed, ['Pipeline Status']);
+});
+test('the status gate covers every job and rejects unexpectedly skipped checks', () => {
+  const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'));
+  const names = Object.keys(workflow.jobs).filter((name) => name !== 'status');
+  assert.deepEqual(workflow.jobs.status.needs.toSorted(), names.toSorted());
+  for (const job of Object.values(workflow.jobs)) {
+    assert.ok(job['timeout-minutes'] > 0);
+  }
+  const needs = Object.fromEntries(
+    names.map((name) => [name, { result: 'success' }])
+  );
+  needs.plan.outputs = {
+    checks: 'true',
+    full: 'true',
+    publish: 'true',
+    manual: 'false',
+  };
+  needs['changeset-pr'].result = 'skipped';
+  assert.deepEqual(failures(needs), []);
+  for (const name of names.filter((key) => key !== 'changeset-pr')) {
+    needs[name].result = 'skipped';
+    assert.deepEqual(failures(needs), [name]);
+    needs[name].result = 'success';
+  }
+  needs.plan.outputs.full = 'false';
+  needs.test.result = 'skipped';
+  assert.deepEqual(failures(needs), []);
+  needs.test.result = 'cancelled';
+  assert.deepEqual(failures(needs), ['test']);
+});
+test('validation includes types, Python, workflows and generator data and separates manual publishing', () => {
+  for (const file of [
+    'src/a.d.ts',
+    'experiments/a.py',
+    '.github/workflows/ci.yml',
+    'docs/case-studies/issue-1/data/example.json',
+  ]) {
+    assert.ok(classify([file]).checks);
+  }
+  assert.equal(classify(['README.md', '.gitkeep']).checks, false);
+  const env = {
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_REF: 'refs/heads/topic',
+  };
+  assert.equal(plan(env).publish, false);
+  assert.throws(() => plan({ ...env, RELEASE_MODE: 'instant' }), /main/);
+  assert.throws(() =>
+    plan({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_SHA: 'missing-ref' })
+  );
+});
+test('a release needs exactly one known package and meaningful notes', () => {
+  for (const fragment of [
+    "---\n'anygram': patch\n'other': minor\n---\nnotes",
+    "---\n'anygram': patch\n---\n<!-- hidden -->",
+    "---\n'other': major\n---\nnotes",
+    'plain text',
+  ]) {
+    assert.throws(() => parseFragment(fragment));
+  }
+  assert.equal(
+    parseFragment(formatFragment('major', 'one\n\n---\n\ntwo')).description,
+    'one\n\n---\n\ntwo'
+  );
+});
+function checkout(t) {
+  const base = mkdtempSync(join(tmpdir(), 'anygram-ci-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const cwd = join(base, 'work');
+  mkdirSync(cwd);
+  const env = { ...process.env, HUSKY: '0' };
+  const command = (file, ...args) =>
+    execFileSync(file, args, {
+      cwd,
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  const git = (...args) => command('git', ...args);
+  const script = (file, ...args) =>
+    command(process.execPath, resolve(`scripts/${file}.mjs`), ...args);
+  git('init', '-b', 'main');
+  git('config', 'user.name', 'Local fixture');
+  git('config', 'user.email', 'test@example.invalid');
+  mkdirSync(join(cwd, '.changeset'));
+  symlinkSync(resolve('node_modules'), join(cwd, 'node_modules'), 'dir');
+  writeFileSync(join(cwd, '.gitignore'), 'node_modules\n');
+  for (const file of [
+    'package.json',
+    'package-lock.json',
+    'CHANGELOG.md',
+    '.changeset/config.json',
+  ]) {
+    copyFileSync(file, join(cwd, file));
+  }
+  writeFileSync(
+    join(cwd, '.changeset/old.md'),
+    formatFragment('minor', 'Previous notes')
+  );
+  git('add', '.');
+  git('commit', '-m', 'base');
+  env.GITHUB_BASE_SHA = git('rev-parse', 'HEAD');
+  env.GITHUB_HEAD_SHA = 'HEAD';
+  return { env, git, script, cwd, base };
+}
+test('PR validation reads committed content and catches edits to old fragments', (t) => {
+  const { git, script, cwd } = checkout(t);
+  const path = join(cwd, '.changeset/new.md');
+  writeFileSync(path, 'invalid');
+  git('add', '.');
+  git('commit', '-m', 'new');
+  writeFileSync(path, formatFragment('patch', 'only in worktree'));
+  assert.throws(() => script('validate-changeset'), /Expected a single/);
+  git('commit', '-am', 'valid');
+  script('validate-changeset');
+  git('rm', '.changeset/old.md');
+  git('commit', '-m', 'delete');
+  assert.throws(() => script('validate-changeset'), /Keep existing/);
+});
+test(
+  'a local bare remote accepts one version commit, resumes it and refuses unrelated changes',
+  { timeout: 30000 },
+  (t) => {
+    const { git, script, cwd, base, env } = checkout(t);
+    git('init', '--bare', '-b', 'main', join(base, 'remote'));
+    git('remote', 'add', 'origin', join(base, 'remote'));
+    git('push', 'origin', 'HEAD');
+    env.GITHUB_SHA = env.GITHUB_BASE_SHA;
+    const bump = () => script('version-and-commit', '--mode', 'changeset');
+    bump();
+    const sha = git('rev-parse', 'HEAD');
+    assert.notEqual(sha, env.GITHUB_SHA);
+    const json = (file) => JSON.parse(readFileSync(join(cwd, file), 'utf8'));
+    assert.equal(
+      json('package.json').version,
+      json('package-lock.json').packages[''].version
+    );
+    git('checkout', '--detach', env.GITHUB_SHA);
+    bump();
+    assert.equal(git('rev-parse', 'HEAD'), sha);
+    git('commit', '--allow-empty', '-m', 'other');
+    git('push', 'origin', 'HEAD:main');
+    git('checkout', '--detach', env.GITHUB_SHA);
+    assert.throws(bump, /main moved/);
+  }
+);
+test('OIDC exchange requires two valid responses and discards the result', async () => {
+  const env = {
+    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://example.invalid/token',
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture',
+  };
+  const request = (url, options) => ({
+    ok: true,
+    json: () =>
+      options.method === 'GET' ? { value: 'fixture' } : { token: 'fixture' },
+  });
+  assert.equal(await verifyIdentity('anygram', env, request), undefined);
+  await assert.rejects(
+    verifyIdentity('anygram', env, () => ({
+      ok: true,
+      json: () => ({}),
+    })),
+    /Invalid credential/
+  );
+});
+test('npm errors cannot masquerade as absent or successful versions', async () => {
+  const lookup = (response) =>
+    isPackageVersionPublished('anygram', '1.2.3', {
+      fetchFn: () => response,
+    });
+  assert.equal(await lookup({ status: 404 }), false);
+  await assert.rejects(lookup({ status: 403 }));
+  await assert.rejects(
+    lookup({ ok: true, json: () => ({ name: 'other', version: '1.2.3' }) })
+  );
+  let writes = 0;
+  const options = {
+    exists: () => writes === 1,
+    upload: () => {
+      writes++;
+      throw new Error('lost response');
+    },
+  };
+  assert.equal(await publish(options), 'published');
+  assert.equal(await publish(options), 'already published');
+  assert.equal(writes, 1);
+});
+test('release tags target the version commit and preserve Markdown', async () => {
+  const api = (method, path, body) => {
+    if (method === 'POST') {
+      return body;
+    }
+    if (path.endsWith('/pulls')) {
+      return [{ title: 'change', number: 6 }];
+    }
+    throw new HttpError(404, 'missing');
+  };
+  const log = `## ${
+    manifest.version
+  }\n\n### Patch Changes\n\n- abcdef1: keep this\n\n---\n\nand this\n\n## 0.0.1\n\nolder`;
+  const release = await createRelease(api, 'tested', log);
+  assert.equal(release.target_commitish, 'tested');
+  assert.match(release.body, /and this/);
+  assert.match(release.body, /#6/);
+  assert.doesNotMatch(release.body, /older/);
+  await assert.rejects(
+    createRelease(() => ({ object: { sha: 'wrong' } }), 'tested', log),
+    /another commit/
+  );
+});

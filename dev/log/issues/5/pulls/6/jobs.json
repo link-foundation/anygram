@@ -1,0 +1,1199 @@
+[
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667210134",
+    "conclusion": "success",
+    "name": "Detect Changes",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Detect changes"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667212992",
+    "conclusion": "skipped",
+    "name": "Check for Manual Version Changes",
+    "runner_name": "assigned",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667213020",
+    "conclusion": "skipped",
+    "name": "Instant Release",
+    "runner_name": "assigned",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667213615",
+    "conclusion": "skipped",
+    "name": "Create Changeset PR",
+    "runner_name": "assigned",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667466162",
+    "conclusion": "success",
+    "name": "Lint and Format Check",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run ESLint"
+      },
+      {
+        "conclusion": "success",
+        "name": "Check formatting"
+      },
+      {
+        "conclusion": "success",
+        "name": "Check code duplication"
+      },
+      {
+        "conclusion": "success",
+        "name": "Check TypeScript declarations and examples"
+      },
+      {
+        "conclusion": "success",
+        "name": "Check actual bot SDK type compatibility"
+      },
+      {
+        "conclusion": "success",
+        "name": "Check official Bot API fact extraction"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667467890",
+    "conclusion": "success",
+    "name": "Terminal PTY and GIF integration",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared development dependencies"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install isolated native rendering and PTY fixtures"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify actual PTY, static PNG and independently decoded GIF frames"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify blocked file-open cancellation and late descriptor cleanup"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify vendor and terminal multipart requests on Node 20"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468077",
+    "conclusion": "success",
+    "name": "Test (node on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468079",
+    "conclusion": "success",
+    "name": "Web frameworks (node on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468103",
+    "conclusion": "success",
+    "name": "Web frameworks (node on macos-15-intel)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468117",
+    "conclusion": "success",
+    "name": "Web frameworks (bun on macos-15-intel)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468169",
+    "conclusion": "success",
+    "name": "Web frameworks (deno on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468233",
+    "conclusion": "success",
+    "name": "Web frameworks (bun on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468286",
+    "conclusion": "success",
+    "name": "Test (node on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Node.js"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468302",
+    "conclusion": "success",
+    "name": "Web frameworks (deno on macos-15-intel)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468335",
+    "conclusion": "success",
+    "name": "Test (bun on macos-15-intel)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468336",
+    "conclusion": "cancelled",
+    "name": "Test (node on macos-15-intel)",
+    "runner_name": "",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468348",
+    "conclusion": "success",
+    "name": "Test (bun on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468405",
+    "conclusion": "success",
+    "name": "Test (deno on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468422",
+    "conclusion": "success",
+    "name": "Test (deno on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468440",
+    "conclusion": "success",
+    "name": "Web frameworks (bun on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468465",
+    "conclusion": "success",
+    "name": "Web frameworks (deno on ubuntu-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468499",
+    "conclusion": "success",
+    "name": "Web frameworks (node on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install shared and isolated framework dependencies"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Set up Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Verify installed frameworks on Node"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Bun"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Verify installed frameworks on Deno"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/setup-node@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468520",
+    "conclusion": "cancelled",
+    "name": "Test (deno on macos-15-intel)",
+    "runner_name": "",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667468762",
+    "conclusion": "success",
+    "name": "Test (bun on windows-latest)",
+    "runner_name": "assigned",
+    "steps": [
+      {
+        "conclusion": "success",
+        "name": "Set up job"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Simulate fresh merge with base branch (PR only)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Node.js"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Install dependencies (Node.js)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Require durable intake and adapter contracts"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Node.js)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Install dependencies (Bun)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Run tests (Bun)"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Setup Deno"
+      },
+      {
+        "conclusion": "skipped",
+        "name": "Run tests (Deno)"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Setup Bun"
+      },
+      {
+        "conclusion": "success",
+        "name": "Post Run actions/checkout@v4"
+      },
+      {
+        "conclusion": "success",
+        "name": "Complete job"
+      }
+    ]
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162667469826",
+    "conclusion": "skipped",
+    "name": "Check for Changesets",
+    "runner_name": "assigned",
+    "steps": []
+  },
+  {
+    "check_run_url": "https://api.github.com/repos/link-foundation/anygram/check-runs/162693086767",
+    "conclusion": "skipped",
+    "name": "Release",
+    "runner_name": "assigned",
+    "steps": []
+  }
+]

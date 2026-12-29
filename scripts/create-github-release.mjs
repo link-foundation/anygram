@@ -1,93 +1,66 @@
-#!/usr/bin/env bun
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { git } from './pr-comparison.mjs';
+import { root } from './changesets.mjs';
+import { HttpError } from './github-api.mjs';
+import { format, repo, request, version } from './format-release-notes.mjs';
+import { buildReleaseTag, normalizeReleaseVersion } from './release-naming.mjs';
+import { markdownLines } from './markdown-lines.mjs';
 
-/**
- * Create GitHub Release from CHANGELOG.md
- * Usage: node scripts/create-github-release.mjs --release-version <version> --repository <repository>
- *   release-version: Version number (e.g., 1.0.0)
- *   repository: GitHub repository (e.g., owner/repo)
- *
- * Uses link-foundation libraries:
- * - use-m: Dynamic package loading without package.json dependencies
- * - command-stream: Modern shell command execution with streaming support
- * - lino-arguments: Unified configuration from CLI args, env vars, and .lenv files
- */
-
-import { readFileSync } from 'fs';
-
-// Load use-m dynamically
-const { use } = eval(
-  await (await fetch('https://unpkg.com/use-m/use.js')).text()
-);
-
-// Import link-foundation libraries
-const { $ } = await use('command-stream');
-const { makeConfig } = await use('lino-arguments');
-
-// Parse CLI arguments using lino-arguments
-// Note: Using --release-version instead of --version to avoid conflict with yargs' built-in --version flag
-const config = makeConfig({
-  yargs: ({ yargs, getenv }) =>
-    yargs
-      .option('release-version', {
-        type: 'string',
-        default: getenv('VERSION', ''),
-        describe: 'Version number (e.g., 1.0.0)',
-      })
-      .option('repository', {
-        type: 'string',
-        default: getenv('REPOSITORY', ''),
-        describe: 'GitHub repository (e.g., owner/repo)',
-      }),
-});
-
-const { releaseVersion: version, repository } = config;
-
-if (!version || !repository) {
-  console.error('Error: Missing required arguments');
-  console.error(
-    'Usage: node scripts/create-github-release.mjs --release-version <version> --repository <repository>'
+export function entry(log, name) {
+  const headings = markdownLines(log).filter(
+    (line) => !line.code && /^## \d+\.\d+\.\d+/.test(line.text)
   );
-  process.exit(1);
+  const index = headings.findIndex((line) => line.text.trim() === `## ${name}`);
+  if (index < 0) {
+    throw new Error(`Missing changelog entry for ${name}`);
+  }
+  return log.slice(headings[index].end, headings[index + 1]?.start).trim();
 }
 
-const tag = `v${version}`;
-
-console.log(`Creating GitHub release for ${tag}...`);
-
-try {
-  // Read CHANGELOG.md
-  const changelog = readFileSync('./CHANGELOG.md', 'utf8');
-
-  // Extract changelog entry for this version
-  // Read from CHANGELOG.md between this version header and the next version header
-  const versionHeaderRegex = new RegExp(`## ${version}[\\s\\S]*?(?=## \\d|$)`);
-  const match = changelog.match(versionHeaderRegex);
-
-  let releaseNotes = '';
-  if (match) {
-    // Remove the version header itself and trim
-    releaseNotes = match[0].replace(`## ${version}`, '').trim();
+async function lookup(api, path) {
+  try {
+    return await api('GET', repo + path);
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) {
+      return null;
+    }
+    throw error;
   }
+}
 
-  if (!releaseNotes) {
-    releaseNotes = `Release ${version}`;
+export async function createRelease(api, sha, log) {
+  const name = normalizeReleaseVersion(version);
+  const tag = buildReleaseTag(name);
+  const ref = await lookup(api, `/git/ref/tags/${tag}`);
+  if (ref && ref.object.sha !== sha) {
+    throw new Error('Tag already points at another commit');
   }
-
-  // Create release using GitHub API with JSON input
-  // This avoids shell escaping issues that occur when passing text via command-line arguments
-  // (Previously caused apostrophes like "didn't" to appear as "didn'''" in releases)
-  const payload = JSON.stringify({
+  const release = await lookup(api, `/releases/tags/${tag}`);
+  if (release) {
+    if (!ref || release.tag_name !== tag) {
+      throw new Error('Inconsistent release metadata');
+    }
+    return release;
+  }
+  const body = await format(entry(log, name), api);
+  return api('POST', `${repo}/releases`, {
     tag_name: tag,
-    name: version,
-    body: releaseNotes,
+    name,
+    target_commitish: sha,
+    body,
   });
-
-  await $`gh api repos/${repository}/releases -X POST --input -`.run({
-    stdin: payload,
-  });
-
-  console.log(`\u2705 Created GitHub release: ${tag}`);
-} catch (error) {
-  console.error('Error creating release:', error.message);
-  process.exit(1);
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const release = await createRelease(
+    request,
+    git(['rev-parse', 'HEAD']).trim(),
+    readFileSync(join(root, 'CHANGELOG.md'), 'utf8')
+  );
+  console.log(`GitHub release ${release.html_url}`);
 }
