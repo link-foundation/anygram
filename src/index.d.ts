@@ -1271,9 +1271,8 @@ export declare const Telegraf: Omit<
     options?: TelegrafOptions<C>
   ): Telegraf<C>;
 };
+export interface TelegramBot extends Pick<Bot, 'recovery' | 'pacing'> {}
 export declare class TelegramBot {
-  readonly recovery?: Recovery;
-  readonly pacing: Admission;
   constructor(token: string, options?: BotOptions);
   api: ContextApi;
   telegram: TelegrafApi;
