@@ -1,3 +1,5 @@
+import { journal } from './journal.js';
+import { Pacing } from './pacing.js';
 import { BotApi } from './bot-api.js';
 import {
   telegrafApi,
@@ -33,8 +35,10 @@ export class Bot extends Composer {
   constructor(token, options = {}) {
     super();
     const transport = options.api ?? new BotApi({ ...options, token });
-    this.api = botApi(transport);
-    this.telegram = botApi(transport, 'telegraf');
+    this.pacing = new Pacing(journal({ ...options, token }, transport));
+    const managed = managedTransport(transport, this.pacing);
+    this.api = botApi(managed);
+    this.telegram = botApi(managed, 'telegraf');
     this.canUseWebhookReply = options.client?.canUseWebhookReply;
     this.botInfo = options.botInfo;
     this.offset = options.offset ?? 0;
@@ -435,5 +439,14 @@ export function webhookCallback(
     } catch {
       return new Response('Update processing failed', { status: 500 });
     }
+  };
+}
+
+function managedTransport(api, pacing) {
+  const call = (api.callApi ?? api.callBotApi).bind(api);
+  return {
+    getFileLink: (...args) => api.getFileLink(...args),
+    callApi: (method, params, options) =>
+      pacing.run(method, params, options, () => call(method, params, options)),
   };
 }

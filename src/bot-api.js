@@ -1,3 +1,5 @@
+import { journal } from './journal.js';
+import { Pacing } from './pacing.js';
 import { TelegramError, botApiError } from './errors.js';
 import { methodProxy } from './requests.js';
 import { botTextParams } from './formatting.js';
@@ -17,6 +19,7 @@ export class BotApi extends BotOperations {
   #token;
   constructor({
     token,
+    durability,
     baseUrl = 'https://api.telegram.org',
     apiMode = 'bot',
     testEnv = false,
@@ -43,6 +46,7 @@ export class BotApi extends BotOperations {
     validateTimeout(timeout);
     validateByteLimit(maxResponseBytes);
     validateByteLimit(maxUploadBytes);
+    this.pacing = new Pacing(journal({ token, durability }, this));
     this.#token = token;
     this.apiMode = apiMode;
     this.testEnv = testEnv;
@@ -101,6 +105,11 @@ export class BotApi extends BotOperations {
       throw new TypeError('Invalid Bot API method');
     }
     options?.signal?.throwIfAborted();
+    return this.pacing.run(method, params, options, () =>
+      this.perform(method, params, options)
+    );
+  }
+  async perform(method, params, options) {
     const { response, envelope } = await this.request(
       `${this.apiMode}${this.#token}${this.testEnv ? '/test' : ''}/${method}`,
       async (signal) => ({

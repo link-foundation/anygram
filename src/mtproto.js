@@ -1,3 +1,5 @@
+import { journal } from './journal.js';
+import { Pacing } from './pacing.js';
 import { gunzipSync } from 'node:zlib';
 import { TlCodec, TlReader } from './tl.js';
 import { createAuthKey } from './auth-key.js';
@@ -146,6 +148,7 @@ export class Mtproto {
       timeout,
       ...transportOptions,
     });
+    this.pacing = new Pacing(journal({ ...transportOptions, authKey }, this));
     this.cipher = authKey ? new MtprotoCipher(authKey) : null;
     this.salt = salt;
     this.sequence = 0;
@@ -270,6 +273,11 @@ export class Mtproto {
       ...options,
       afterMessageIds: rpcDependencies(options?.afterMessageIds),
     };
+    return this.pacing.run(method, params, options, () =>
+      this.enqueueCall(request, options)
+    );
+  }
+  enqueueCall(request, options) {
     const run = () => this.datacenters.call(request, options);
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => {});

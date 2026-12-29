@@ -40,6 +40,8 @@ async function optionalLibrary(name, options) {
       name,
       new module.TelegramClient(backendSession, apiId, apiHash, {
         deviceModel: 'Anygram',
+        requestRetries: 1,
+        floodSleepThreshold: 0,
         systemVersion: 'JavaScript',
         ...clientOptions,
       }),
@@ -139,6 +141,10 @@ export async function createClient(options = {}) {
     throw new UnsupportedError('No enabled Telegram backends');
   }
   return new Anygram({
+    token,
+    durability: options.durability,
+    session: savedSession,
+    authKey: options.authKey,
     adapters: available,
     backend,
     debug,
