@@ -626,3 +626,13 @@ run	job log	line	diagnostic
 52606414278	8_Quality and dependency checks.txt	238	found 0 vulnerabilities
 52606414278	8_Quality and dependency checks.txt	239	found 0 vulnerabilities
 52606414278	8_Quality and dependency checks.txt	240	found 0 vulnerabilities
+52610072787	7_Quality and dependency checks.txt	237	found 0 vulnerabilities
+52610072787	7_Quality and dependency checks.txt	238	found 0 vulnerabilities
+52610072787	7_Quality and dependency checks.txt	239	found 0 vulnerabilities
+52610072787	7_Quality and dependency checks.txt	240	found 0 vulnerabilities
+52610073079	0_Pipeline Status.txt	233	##[error]Failing jobs: test
+52610073079	0_Pipeline Status.txt	234	##[error]Process completed with exit code 1.
+52610073079	13_Quality and dependency checks.txt	237	found 0 vulnerabilities
+52610073079	13_Quality and dependency checks.txt	238	found 0 vulnerabilities
+52610073079	13_Quality and dependency checks.txt	239	found 0 vulnerabilities
+52610073079	13_Quality and dependency checks.txt	240	found 0 vulnerabilities

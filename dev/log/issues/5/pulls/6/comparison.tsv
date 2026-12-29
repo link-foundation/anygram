@@ -1058,7 +1058,7 @@ experiments/budget-runner-demo.sh	022b6c1f151e0f5563e74f1d85a5be4926c624a24608b0
 experiments/check-duplication-gate.mjs	-	-	bd20e6384e4086da7342a07f13df330ba9d916c082fb5635423d4ca53e2d9ae4	compared by path and digest
 experiments/check_issue_149_upstream.py	-	10576185db5137c941aef009b2dfb60b9ae1e73b588a8339f37bd371e2826c9a	-	compared by path and digest
 experiments/ci-lockfile-probe.mjs	764e065e4d5b720387bcef84065e1a47265d1b13868cbaf979cdd00582c52c5f	-	-	compared by path and digest
-experiments/ci.test.mjs	-	-	90fc2b4dfb0811bca5dfaac1104517e1d31aecdd8edfdb0200cc26b36c5db7ee	compared by path and digest
+experiments/ci.test.mjs	-	-	e0778989e86d2570a389fb4421c9991cb6e5e70c72debc38550e73d23cd61904	compared by path and digest
 experiments/cli-symlink-probe.mjs	971b56d93654440aa03c98913dda627ab42282d99de59b95505521a0343ccd0a	-	-	compared by path and digest
 experiments/codemod-visible-skips.mjs	a213a8c3373332e02bf9ffcc5f35d4362e8d5184acdd2679da99bfb1097ab811	-	-	compared by path and digest
 experiments/collect-community-source.mjs	-	-	b4777ca965132b6335b6d1e79553799d198d0930025350b1c24f6e30b1c61102	compared by path and digest
@@ -1380,7 +1380,7 @@ scripts/release-naming.mjs	5a320be7308dfa44da8465d7c7506d6c0914e1f4e7ed060eb8af4
 scripts/release-options.mjs	-	-	52499ca258a29eedf33ac6496a7daaa7e39d4193cb892952c07d461b4973a198	Anygram implementation
 scripts/release-publication.mjs	63094cc02164874980a12fec2a7f120dd26fad7bf5fd8327f0c49f8bf006e8ef	-	-	release.yml and release note helpers
 scripts/release_naming.py	-	108bc0396fbe767e97000b0005da91e0a60200790051bc599a12ae89724cff55	-	release.yml and release note helpers
-scripts/rerun-unacquired.mjs	ef407f92e2c6e44a577f726654fc9d39260be1f19765838b2abed77067a7b16c	-	178b4ecac177c8a974b88945c114c02d4b1adfa8db3bafef92552d803b6cd11a	Anygram implementation
+scripts/rerun-unacquired.mjs	ef407f92e2c6e44a577f726654fc9d39260be1f19765838b2abed77067a7b16c	-	524fa63d5e0f5204ce71db3ba7d34e14e437f112fb9736ffd7643bb4e05cb83c	Anygram implementation
 scripts/rerun_unacquired.py	-	71136568cc329bbfada81ed122be73c00ed10771343f0066787801bb73b3b752	-	rerun-unacquired.yml and pipeline-status.mjs
 scripts/retry-install.sh	a1a2bb1d6719761453043f292aecfd83d902098c6ed7a6b9170999cc0d0efbda	-	-	ci-install.mjs, locked tools, Node builtins and js-paths.mjs
 scripts/retry-npm.sh	-	078cedf95ec17636c47c36c53a4f1a119874efdc6c633986aee7997afa564d1f	-	ci-install.mjs, locked tools, Node builtins and js-paths.mjs
