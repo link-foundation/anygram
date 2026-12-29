@@ -406,18 +406,22 @@ test('only one reviewed CodeQL result with an unchanged source file can pass', a
   mkdirSync(join(dir, 'interpreter'));
   writeFileSync(join(dir, 'interpreter', 'analysis.log'), 'complete');
   const acceptedFile = join(dir, 'review.json');
-  const [entry] = JSON.parse(
+  const entries = JSON.parse(
     readFileSync('.github/codeql/accepted-findings.json', 'utf8')
   );
-  const { ruleId, path: uri, primaryLocationLineHash } = entry;
-  const finding = {
-    ruleId,
-    partialFingerprints: { primaryLocationLineHash },
-    locations: [{ physicalLocation: { artifactLocation: { uri } } }],
-  };
-  const check = (results, review = entry) => {
-    writeFileSync(acceptedFile, JSON.stringify([review]));
-    const driver = { name: 'CodeQL', rules: [{ id: ruleId }] };
+  const findings = entries.map(
+    ({ ruleId, path: uri, primaryLocationLineHash }) => ({
+      ruleId,
+      partialFingerprints: { primaryLocationLineHash },
+      locations: [{ physicalLocation: { artifactLocation: { uri } } }],
+    })
+  );
+  const check = (results, review = entries) => {
+    writeFileSync(acceptedFile, JSON.stringify(review));
+    const driver = {
+      name: 'CodeQL',
+      rules: entries.map(({ ruleId: id }) => ({ id })),
+    };
     writeFileSync(
       join(dir, 'test.sarif'),
       JSON.stringify({
@@ -430,9 +434,17 @@ test('only one reviewed CodeQL result with an unchanged source file can pass', a
       notice: () => {},
     });
   };
-  assert.equal(check([finding]), 1);
-  assert.throws(() => check([]));
-  assert.throws(() => check([finding, finding]));
-  assert.throws(() => check([{ ...finding, partialFingerprints: {} }]));
-  assert.throws(() => check([finding], { ...entry, sha256: '0'.repeat(64) }));
+  assert.equal(check(findings), 1);
+  const [first, ...rest] = findings;
+  const [entry, ...others] = entries;
+  assert.throws(() => check(rest));
+  assert.throws(() => check([...findings, first]));
+  assert.throws(() => check([{ ...first, partialFingerprints: {} }, ...rest]));
+  assert.throws(() =>
+    check(findings, [{ ...entry, sha256: '0'.repeat(64) }, ...others])
+  );
+  assert.throws(
+    () => check(findings, [{ ...entry, path: 'src/../other.js' }, ...others]),
+    /Malformed/
+  );
 });

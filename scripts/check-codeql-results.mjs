@@ -87,7 +87,7 @@ function loadAcceptedFindings(file) {
     throw new Error('Accepted CodeQL findings must be an array');
   }
   const accepted = new Map();
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
     const fields = [
       'ruleId',
       'path',
@@ -100,9 +100,9 @@ function loadAcceptedFindings(file) {
         (field) => typeof entry?.[field] === 'string' && entry[field].trim()
       ) ||
       !/^[0-9a-f]{64}$/.test(entry.sha256) ||
-      !/^(?:tests|src|experiments)\/[\w-]+\.m?js$/.test(entry.path)
+      !/^(?:tests|src|experiments)\/[\w-]+(?:\.test)?\.m?js$/.test(entry.path)
     ) {
-      throw new Error('Malformed accepted CodeQL finding');
+      throw new Error(`Malformed accepted CodeQL finding at index ${index}`);
     }
     const key = findingKey(
       entry.ruleId,
