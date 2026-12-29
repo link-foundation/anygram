@@ -1,3 +1,4 @@
+import { accountRecovery } from './recovery.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { gunzipSync } from 'node:zlib';
@@ -393,6 +394,26 @@ export class Mtproto {
     let manager;
     try {
       signal.throwIfAborted();
+      this.recovery = accountRecovery(
+        this,
+        this.pacing,
+        () => 'native',
+        onUpdate
+      );
+      if (this.recovery) {
+        const runtime = this.recovery;
+        if (!stateStore) {
+          stateStore = {
+            load: () => runtime.tx((s) => s.cursor),
+            save: (value) =>
+              runtime.tx((s) => {
+                s.cursor = value;
+              }),
+          };
+        }
+        onUpdate = (update) => runtime.receive(update);
+        await runtime.start();
+      }
       const stored = await readUpdateState(state, stateStore);
       signal.throwIfAborted();
       manager = new UpdateManager({
@@ -429,6 +450,7 @@ export class Mtproto {
       } catch (error) {
         recordUpdateFailure(failures, error, signal);
       }
+      this.recovery?.stop();
       this.onUpdate = previous;
       this.updatesController = undefined;
       this.updateManager = undefined;

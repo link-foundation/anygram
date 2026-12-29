@@ -1,3 +1,4 @@
+import { accountRecovery } from './recovery.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { TelegramError, UnsupportedError } from './errors.js';
@@ -24,6 +25,15 @@ export class Anygram {
     }
     this.adapters = [...adapters];
     this.debug = debug;
+    this.recovery = accountRecovery(
+      this,
+      this.pacing,
+      () =>
+        this.selected ?? this.adapters.find((a) => a.supports('invoke'))?.name
+    );
+    if (options.durability?.onUpdate) {
+      this.recovery.start();
+    }
     const names = this.adapters.map((adapter) => adapter.name);
     if (names.length !== new Set(names).size) {
       throw new TypeError('Adapter names must be unique');

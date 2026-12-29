@@ -301,7 +301,10 @@ export class Work {
     return value;
   }
   async prepare({ method, params, optional, deadline }, id) {
-    const payload = await snapshot(params, this.runtime.config);
+    const payload =
+      this.runtime.protocol === 'bot'
+        ? await snapshot(params, this.runtime.config)
+        : pack(params);
     return {
       id,
       method,
@@ -337,10 +340,18 @@ export class Work {
     });
   }
   async immediate(method, params, options, send, pacing) {
-    const optional =
+    const peer = params.peer;
+    const target =
+      params.chat_id ??
+      peer?.user_id ??
+      peer?.chat_id ??
+      peer?.channel_id ??
+      peer;
+    const optional = !!(
       this.catching ||
-      String(params.chat_id) !== this.row.chat ||
-      this.auxiliary;
+      String(target) !== this.row.chat ||
+      this.auxiliary
+    );
     const id = `${this.catching ? 'error' : 'live'}-${this.index++}`;
     const intent = await this.prepare({ method, params, optional }, id);
     const item = await this.runtime.owned(this, (row) => {

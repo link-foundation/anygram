@@ -30,7 +30,7 @@ export function pack(value) {
     if (!(value.fileData instanceof Uint8Array)) {
       throw new TypeError('Snapshot upload bytes before scheduling');
     }
-    return ['file', pack(value.fileData), value.filename];
+    return ['file', pack(value.fileData), value.filename, value.mimeType];
   }
   if (Array.isArray(value)) {
     return ['list', value.map(pack)];
@@ -54,7 +54,9 @@ export function unpack(value) {
       case 'bytes':
         return Buffer.from(v, 'base64');
       case 'file':
-        return new InputFile(unpack(v), name);
+        return Object.assign(new InputFile(unpack(v), name), {
+          mimeType: value[3],
+        });
       case 'list':
         return v.map(unpack);
       default:

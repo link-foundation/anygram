@@ -167,7 +167,35 @@ export class Recovery {
       return change(row, now, state);
     });
   }
-  async claim(key, nested) {
+  async receive(update) {
+    await this.capture([update]);
+    return this.run(eventInfo(update).key);
+  }
+  async markRead(key) {
+    const row = await this.tx((s) => s.rows[key]);
+    if (
+      !row?.id ||
+      row.status !== 'done' ||
+      (await this.config.authorizeRead?.(unpack(row.update))) !== true
+    ) {
+      throw new Error('Read marking not authorized');
+    }
+    if (!row.business) {
+      throw new Error('Business connection required for Bot API read marking');
+    }
+    const result = await this.send('readBusinessMessage', {
+      business_connection_id: row.business,
+      chat_id: row.chat,
+      message_id: Number(row.id),
+    });
+    if (result === true) {
+      await this.tx((s) => {
+        s.rows[key].markedRead = true;
+      });
+    }
+    return result;
+  }
+  claim(key, nested) {
     const lease = randomUUID();
     return this.tx((s, t) => {
       const row = s.rows[key];
@@ -364,7 +392,9 @@ export class Recovery {
     this.config.alert?.(reason);
     return this.tx((s, t) => {
       s.connectionFailure = t;
-      s.counts[reason]++;
+      if (Object.hasOwn(s.counts, reason)) {
+        s.counts[reason]++;
+      }
     });
   }
   gap(from, to, options = {}) {
@@ -405,7 +435,13 @@ export class Recovery {
         connectionFailure: s.connectionFailure,
         retentionAlert: age >= 20 * 3600000,
         counts: s.counts,
-        gaps: s.gaps,
+        gaps: s.gaps.map(({ key, from, to, status, scope }) => ({
+          key,
+          from,
+          to,
+          status,
+          scope,
+        })),
         chats: Object.entries(s.chats).map(([key, chat]) => ({
           key,
           seen: chat.seen,
@@ -425,6 +461,7 @@ export class Recovery {
           attempts: r.attempts,
           disposition: r.disposition,
           required: r.required,
+          markedRead: r.markedRead,
           acknowledgement: r.ack?.status,
           reason: r.reason,
           intents: r.intents.map((i) => ({
@@ -445,4 +482,21 @@ export function recovery(pacing, options) {
   if (pacing.journal) {
     return new Recovery(pacing, options);
   }
+}
+
+export function accountRecovery(client, pacing, backend, handler) {
+  return recovery(pacing, {
+    protocol: 'mtproto',
+    backend,
+    handle:
+      handler ??
+      ((update, work) => {
+        const run = pacing.journal.config.onUpdate;
+        if (!run) {
+          throw new Error('Register a durable update handler');
+        }
+        return run(update, work);
+      }),
+    send: (method, params, options) => client.invoke(method, params, options),
+  });
 }
