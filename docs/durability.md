@@ -1,0 +1,76 @@
+# Durable Telegram work
+
+## Start a bot
+
+Run `node examples/durable-bot.mjs poll` with a private `BOT_TOKEN` environment variable. Send `/start` or `/receipt`. The latter adds a sender-checked acknowledgement button. Stop with SIGINT. For webhooks, set `WEBHOOK_SECRET`, run the same script with `webhook`, and forward HTTPS POST requests to the loopback listener on port 8080 at `/updates`. Register that path with Telegram using the same `secret_token`. Register middleware before constructing a webhook callback. Choose a single intake mode per bot.
+
+```js
+import { Bot } from 'anygram';
+
+const bot = new Bot(process.env.BOT_TOKEN);
+bot.command('start', (ctx) => {
+  ctx.delivery.result({ ready: true });
+  ctx.delivery.reply('Ready');
+});
+await bot.start();
+```
+
+Polling, authenticated webhooks and manual `handleUpdate` journal updates before dispatch. Polling commits a whole batch with its next offset and fences stale owners. A failed commit prevents the next offset or successful HTTP response. Polling and webhook startup scan outstanding work and schedule periodic recovery. When embedding manual dispatch in an event loop, also call `await bot.recovery.start()` after registering handlers and `bot.stop()` on shutdown. A custom receiver must authenticate before calling Anygram and await capture before confirming its own cursor. Telegram can forget even recent updates once confirmed.
+
+### Storage and identity
+
+The default is a local transactional file journal in `~/.anygram`. Each write stages a new generation, flushes it and publishes it by directory rename. Use a local filesystem with atomic rename and a private, persistent parent. POSIX requires an owner-only directory (0700). Windows requires a user-only ACL and lacks directory fsync here. Protect the host, volume, backups and replay tools as credentials. Message bodies, operation results, upload snapshots and acknowledgement secrets are stored in cleartext inside this boundary. Use encrypted storage and plan capacity. The local implementation rewrites a section per transaction and suits small deployments.
+
+Pass `durability: { directory, account, backend }` on Bot and client options to customize the path, stable account identity and route label. Normally identity comes from the token or session key. Give opaque SDKs, rotating credentials and freshly authorized accounts a stable, unique account name before intake. Check `limits.stableAccount`. Opaque client objects without a credential have separate process identities and cannot coordinate across restarts. Set distinct identities for test and production servers. Keep the same account across cooperating clients, and assign each custom transport a distinct stable backend label. Changing the label blocks outstanding sends. Avoid changing the meaning of an existing label.
+
+Replicas on separate hosts need the same `durability.store` implementing [JournalStore](../src/durability.d.ts). Serialize each key in a database transaction. Pass an isolated mutable JSON draft (initially an empty object) to the synchronous change function, commit the whole draft atomically and return its detached result after durable commit. Discard the draft on exceptions. A store may return a promise and retry optimistic conflicts. Use synchronized clocks, access controls per tenant, and durable backups. Never share mutable draft references. Directory or transaction failures propagate. Schema v1 is upgraded on write to v2 with the journal creation timestamp. Unknown versions fail closed. Test restores with workers stopped. Completed payloads are retained for 30 days by default (`retentionMs`), then compacted to deduplication keys. Open receipts, gaps and pending steps have no age limit.
+
+For intentional compatibility with process-local behavior set `durability: false` consistently on all layers. This also disables shared admission. Deno needs read/write permission to the journal and system permission for uid and homedir. Supply an explicit directory to avoid default home lookup.
+
+### Handlers and outcomes
+
+- Incoming slash commands require a result by default. Middleware can call `ctx.delivery.requireReply(boolean)` or `disposition('filtered' | 'unsupported' | 'unauthorized' | 'cancelled' | 'no-reply')`. Return immediately after a disposition. The asynchronous `durability.replyPolicy(update, work)` can return a boolean or a disposition before dispatch. Unmatched middleware falls through as filtered. An accepted command with no required response remains visible as `missing-reply`.
+- Stage the result and all replies with `result(value)`, `reply(text, options)` and `intent(method, params, { deadline, optional })`. The commit includes the handler outcome, attachment bytes and ordered intents. Deadlines are absolute Unix milliseconds. Use native Bot API parameters, including entities, for formatted intents. Reply defaults retain chat, original message, topic and business connection. Use `progress()` for optional cards. These are sent after commit, so an unavailable progress channel cannot interrupt a lookup. A generic error sent by a catcher cannot fulfill the result.
+- Existing awaited context sends are recorded before calling Telegram and verified separately. Inline webhook shortcuts are disabled for required writes. An immediate send can interrupt a handler. Stage multipart work to commit all future steps before the first send. Avoid detached tasks or changing immediate call order during recovery. A raw send cannot convey whether its text represents progress or a final result. Mark ancillary operations explicitly with optional intents.
+- A handler can restart until its outcome commits. Use `await work.effect(name, run, reconcile)` for each external effect with a stable step name. The application must enforce uniqueness of the supplied key in the external system. On recovery return `{ value }` for prior success or `{ absent: true }` for proven absence. Unknown outcomes stop the step. No local transaction can guarantee exactly-once execution by a separate service.
+- Accepted sends have backend message IDs or a successful inline edit acknowledgement. Native operation receipt fingerprints can accompany those IDs. Ambiguity after a disconnect or death during a send is held for `reconcileWrite({ key, id, method, params })`. Return `{ accepted: true, value }` with actual backend evidence or `{ absent: true }` only with proof. Bot API usually cannot verify a lost response. Hold is the default. `replay(key, { duplicateRisk: true })` explicitly risks a duplicate for one uncertain receipt. The deployment-wide `duplicateRisk: 'retry'` carries that risk for all sends. Preserve native random IDs. Definite transient failures retry with jitter and a bounded attempt count (default six). Blocked recipients and expired deadlines stay inspectable.
+- Acceptance supplies no recipient delivery or read evidence. Call `acknowledge({ interval, reminders })` after staging the required Bot API reply. A button token, original sender, chat and accepted message ID must match. Up to ten reminders are allowed. Missing acknowledgement escalates via `alert(reason, key)` and remains open. `markRead(key)` applies only to completed business messages with an explicit `authorizeRead(update)` returning true and Telegram authorization. It records the bot's action separately.
+
+## Keep intake alive
+
+Install the checkout in `/opt/anygram` with Node 20.18.3 or newer at `/usr/bin/node`, create a dedicated `anygram` service account and a root-only `/etc/anygram.env` containing `BOT_TOKEN=...`. Install [the template](../examples/anygram@.service) in `/etc/systemd/system`. Run `systemctl daemon-reload`, then `systemctl enable --now anygram@intake anygram@worker`. Both use the same private state directory. Replace the example handlers with the application's handlers before starting workers. The intake service continues polling during worker deployments. A standby poller using the same store retries after ownership conflicts and takes over after lease expiry. Use a replicated store for independent hosts. Never run multiple unrelated pollers against the same bot.
+
+The service checks journal health each minute, reports failures on stderr and warns after 20 hours without successful intake. Forward these messages to an alert service. Monitor the service externally too, since a dead host cannot send alerts. Empty polls update contact time. They prove nothing about earlier gaps. A long quiet period on webhooks can also trigger a conservative warning.
+
+### Inspect and recover
+
+Use the service identity, journal directory and credential. `node examples/durable-bot.mjs health` outputs redacted JSON. `inspect KEY` selects an update. `reconcile` runs eligible steps. `replay KEY` requeues exhausted work and reconciles. Run mutating commands only with the original registered handlers and permissions. No public replay endpoint is exposed. The same operations are available on `bot.recovery`. Use `wake()` after reconnects. Health includes intake time, offset, hashed chat/topic keys, highest seen and processed message IDs, oldest pending time, receipt status, unresolved replies and acknowledgement state. High-water marks can pass unfinished earlier work.
+
+If all receivers were offline, a gap of 24 hours or more is recorded on resumed intake. Record shorter known outages with `await recovery.gap(from, to, { chat })`. Use `irrecoverable: true` for a documented loss. Message ID jumps alone create no gaps. Coverage is per interval and chat. Unknown means no proof, pending means a source is being scanned, and complete requires that source's explicit attestation. Without retained history, report the blind interval, investigate a protected archive or ask an operator to account for lost work. No bot can reconstruct missing Telegram data from an empty poll.
+
+[The offline outage demo](../examples/outage-recovery.mjs) runs with `node examples/outage-recovery.mjs`. Its synthetic archive uses object identity for provenance. In production supply a separately authorized trusted archive through [HistoryOptions](../src/durability.d.ts). Supply explicit consent, credential, allowlist and gap key. Only request bounded pages of original structured updates within the missing interval. Use the overlap for stable page boundaries and cursor deduplication. Verify authenticity, original IDs, the latest edit and freshness, recheck current permissions, and query the prior effect ledger. The application must also enforce current authorization in middleware. Return a completeness assertion only for ranges the source actually covers. No first-install historical scan occurs. Never parse commands from logs. Telegram account history requires separately authorized user access. Bot credentials do not grant that access.
+
+## Backend coverage
+
+For Bot API transports use `new Bot(token, { api: client, durability })` with a client from `createClient({ token, backend, libraries, durability })`. Omit the api option for native. For account adapters use `createAdapter` with the initialized client and `new Anygram({ adapters, backend, durability })`. Set `durability.onUpdate(update, work)` and await `client.recovery.receive(update)` at the subscription boundary. Pass normalized TL updates with stable peer and message IDs. A subscription that acknowledges before calling Anygram cannot provide durable intake. For account replies use `work.intent('messages.sendMessage', { peer, message, random_id })` with a resolved authorized peer and persistent native random ID.
+
+| Backend               | Anygram admission and recovery boundary                    | Limit of evidence or control                               |
+| --------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Native Bot API        | Bot polling, webhook, direct BotApi calls                  | No lost-response lookup                                    |
+| grammY                | Bot with grammy adapter, raw Bot API                       | External plugins and runner outside boundary               |
+| Telegraf              | Telegraf facade or Bot with telegraf adapter               | SDK launch outside boundary                                |
+| node-telegram-bot-api | TelegramBot facade or Bot with selected adapter            | Factory disables transport retries by default              |
+| Native MTProto        | call, callWithReceipt, runUpdates and cursor               | RPC receipt alone does not prove delivery                  |
+| @mtproto/core         | mtproto adapter RPC, subscribed updates                    | SDK connection retries opaque                              |
+| GramJS                | gramjs raw and shared calls                                | Factory requests one attempt and zero flood sleep          |
+| teleproto             | teleproto raw and shared calls                             | Same factory settings as GramJS                            |
+| mtcute                | mtcute RPC and shared calls                                | SDK internals opaque                                       |
+| TDLib/tdl             | supported high-level adapter methods and normalized events | No raw TL RPC, pending send state needs later confirmation |
+
+All managed requests share asynchronous admission. Pagination charges managed page requests. Arrays of media count as several messages. The initial estimates smooth writes per peer, budget 20 group messages per minute and reserve four of 30 broadcast slots per second for replies. No paid broadcasts are enabled. Server waits are persisted in milliseconds. Slow mode applies to the peer, other waits to method and destination. Health via `await client.pacing.health()` separates estimates, learned penalties, age, peak, cooldown, local throttles, observed 429s and skipped work. Recovery counters separate transient transport, server and flood failures, deferred writes and verified receipts. These are local observations. Internal SDK attempts are unknown. Disable SDK retry plugins and hidden sleeps where possible. Direct SDK objects, extended clients, SDK-managed pagination, background traffic and direct HTTP bypass Anygram controls.
+
+## Migrating Hive Mind
+
+Stop old consumers, retain their ledger and back it up. Import trusted original Bot API updates and verified reply values through `importReceipt` before intake. Repeating an import leaves existing receipts untouched. Import a completed job without a response to keep its missing reply visible. Never fabricate evidence. Keep external job IDs and the idempotency index. Resolve uncertain prior jobs against the scheduler before enabling new work. [The integration example](../examples/hive-mind.mjs) keeps authorization, commands and scheduling in the application. Replace the application's duplicate polling, retry and flood timers only once all transports run through the selected client.
+
+Run `node --test tests/durable-adapters.test.js tests/durable-work.test.js`, `node experiments/durable-crash.mjs` and the offline demo before cutover. They exercise mocked transports, short disconnects, migration, long outages, simultaneous recovery, remote effects and process deaths without live Telegram credentials.

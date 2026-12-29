@@ -7,6 +7,11 @@ Full ecosystem compatibility, secret chats, calls, and all downstream applicatio
 requirements are **not yet implemented or verified**. See the
 [acceptance ledger](docs/case-studies/issue-1/requirements.md).
 
+Bot intake, reply recovery and shared request pacing default to a private journal in
+`~/.anygram`. See [durability and migration](docs/durability.md) for deployment,
+backend capabilities, authenticated webhooks, receipt inspection and the explicit
+`durability: false` compatibility option.
+
 ## Native Bot API
 
 ```js
@@ -35,7 +40,7 @@ Response. Configure the same secret in Telegram's `setWebhook` request.
 order. `bot.telegram.editMessageText(chat, id, inlineId, text, options)` follows
 Telegraf's. Context edits choose chat or inline fields directly. Bot API failures
 expose `error_code`, `description`, `parameters` and `response` alongside common
-`TelegramError` fields; sends are never retried automatically.
+`TelegramError` fields. Direct calls surface failures. Durable workers retry proven non-delivery.
 
 The supported positional sends, media sends, edits and context replies accept
 grammY's final `AbortSignal`. Their options also accept `{ signal, timeout }`;
@@ -890,10 +895,9 @@ entities fail locally. Bot requests use explicit entities; shared MTProto
 operations translate them to TL constructors. See
 [the runnable localized greeting example](examples/formatted-greetings.js).
 
-Bot polling permits one active instance per token/server in a process. Stop and
-await the existing poller before replacing it. HTTP 409 from another process is
-surfaced to the application; deployments need a single polling owner or a shared
-lease. For membership changes, explicitly subscribe with
+Bot polling uses a process guard and a fenced journal lease. Replicas must
+share the same store and identity. Stop and await an existing poller before
+replacing it. HTTP 409 from an unrelated poller is surfaced to the application. For membership changes, explicitly subscribe with
 `allowed_updates: ['chat_member']` and grant the bot the required administration
 rights; large groups do not reliably supply join service messages.
 
