@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 3,
+  "collectedAt": "2026-12-29T21:50:43.708Z",
+  "issueNumber": 5,
+  "prNumber": "6",
+  "branchName": "issue-5-e78799bfda08",
+  "tool": "codex",
+  "sessionId": "01a2c32d-9bdd-7772-a1dd-1e325c91c573",
+  "rawCommand": "/home/box/.nvm/versions/node/v26.15.1/bin/node /home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/cli/solve.mjs https://github.com/link-foundation/anygram/issues/5 --development-log --deep-analysis --auto-merge --think high --attach-logs --verbose --no-tool-check --disable-report-issue --language en",
+  "developmentLogDirectory": "./dev/log/issues/5/pulls/6",
+  "caseStudyDirectory": "./docs/case-studies/issue-5",
+  "artifacts": {
+    "solveLog": "./dev/log/issues/5/pulls/6/sessions/01a2c32d-9bdd-7772-a1dd-1e325c91c573/solve.log",
+    "solveLogRange": {
+      "startByte": 0,
+      "endByte": 2175285
+    },
+    "sessionFiles": [
+      "./dev/log/issues/5/pulls/6/sessions/01a2c32d-9bdd-7772-a1dd-1e325c91c573/codex-01a2c32d-9bdd-7772-a1dd-1e325c91c573.jsonl"
+    ]
+  }
+}
