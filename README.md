@@ -915,9 +915,17 @@ npm ci
 npm test
 npm run check
 npm run typecheck
-bun test
+node --test experiments/ci.test.mjs
+bun test ./tests/
 deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 ```
+
+For a code change, include a changeset and open a draft PR. Pushes to
+the PR run fast checks. Marking it ready for review runs the full matrix.
+After a follow-up push, switch back to draft and mark ready again for a
+fresh full run. Manual checks default to validation only. See the
+[CI investigation](dev/log/issues/5/pulls/6/README.md) for release checks,
+tracing and recovery.
 
 The pinned schema corpus exercises all 869 methods and 1,758 non-boolean
 constructors, comparing compatible layouts against actual GramJS and teleproto
