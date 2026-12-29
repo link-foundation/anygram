@@ -96,7 +96,7 @@ export class Bot extends Composer {
       );
     }
     if (this.recovery) {
-      return this.dispatchContext.run(depth, async () =>
+      return this.dispatchContext.run(depth, () =>
         this.recovery.receive(update, {
           nested: !!context,
           context: response,
@@ -144,10 +144,11 @@ export class Bot extends Composer {
     return new this.Context(update, scope.api, this.botInfo, scope.telegram);
   }
   runMiddleware(ctx) {
-    return this.middleware()(ctx, async () => {
+    return this.middleware()(ctx, () => {
       if (ctx.delivery) {
         ctx.delivery.unmatched = true;
       }
+      return Promise.resolve();
     });
   }
   async #dispatchUpdate(update, scope, work) {
@@ -243,21 +244,24 @@ export class Bot extends Composer {
         }
         return await this.durablePoll(maxPolls, timeout, allowed_updates);
       }
-      for (let count = 0; this.running && count < maxPolls; count++) {
-        const updates = await this.poll(timeout, allowed_updates);
-        for (const update of updates) {
-          await this.handleUpdate(update);
-          this.offset = Math.max(this.offset, update.update_id + 1);
-          if (!this.running) {
-            break;
-          }
-        }
-      }
+      await this.#pollUpdates(maxPolls, timeout, allowed_updates);
     } finally {
       this.running = false;
       release();
       this.recovery?.stop();
       await this.recovery?.release();
+    }
+  }
+  async #pollUpdates(maxPolls, timeout, allowed_updates) {
+    for (let count = 0; this.running && count < maxPolls; count++) {
+      const updates = await this.poll(timeout, allowed_updates);
+      for (const update of updates) {
+        await this.handleUpdate(update);
+        this.offset = Math.max(this.offset, update.update_id + 1);
+        if (!this.running) {
+          break;
+        }
+      }
     }
   }
   async durablePoll(maxPolls, timeout, allowed) {
@@ -286,14 +290,7 @@ export class Bot extends Composer {
         ) {
           throw error;
         }
-        if (this.controller.signal.aborted) {
-          this.controller = new globalThis.AbortController();
-        }
-        await sleep(
-          Math.min(60000, 500 * 2 ** attempts) * (1 + Math.random()),
-          undefined,
-          { signal: this.controller.signal }
-        );
+        await this.#waitForRetry(attempts);
         continue;
       }
       if (!this.running && !batch.length) {
@@ -301,12 +298,25 @@ export class Bot extends Composer {
       }
       this.offset =
         (await runtime.capture(batch, { poll: true })) ?? this.offset;
-      if (maxPolls === Infinity && !runtime.config.captureOnly) {
+      if (runtime.config.captureOnly) {
+        continue;
+      }
+      if (maxPolls === Infinity) {
         runtime.wake();
-      } else if (!runtime.config.captureOnly) {
+      } else {
         await runtime.reconcile({ signal: this.controller.signal });
       }
     }
+  }
+  async #waitForRetry(attempts) {
+    if (this.controller.signal.aborted) {
+      this.controller = new globalThis.AbortController();
+    }
+    await sleep(
+      Math.min(60000, 500 * 2 ** attempts) * (1 + Math.random()),
+      undefined,
+      { signal: this.controller.signal }
+    );
   }
   launch(options) {
     return this.start(options);

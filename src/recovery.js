@@ -221,7 +221,7 @@ export class Recovery {
         backend: this.backend(),
       };
     });
-    return this.tx((state, now) => {
+    return await this.tx((state, now) => {
       if (state.rows[info.key] || state.retired[info.key]) {
         return false;
       }

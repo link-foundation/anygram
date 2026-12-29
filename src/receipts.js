@@ -7,54 +7,64 @@ import { createRequestScope } from './http.js';
 import { InputFile } from './input-file.js';
 import { outgoing } from './pacing.js';
 
-export function eventInfo(update) {
-  const kind = update._ ?? Object.keys(update).find((k) => k !== 'update_id');
-  const body = update[kind] ?? update;
-  const message = body.message?.chat
-    ? body.message
-    : update._
-      ? update.message
-      : body;
+function eventChat(message, body) {
   const peer = message?.peer_id;
-  const chat =
+  return (
     message?.chat?.id ??
     body.chat?.id ??
     peer?.channel_id ??
     peer?.chat_id ??
-    peer?.user_id;
-  const topic =
+    peer?.user_id
+  );
+}
+function eventTopic(message) {
+  return (
     message?.message_thread_id ??
     message?.direct_messages_topic?.topic_id ??
-    message?.reply_to?.reply_to_top_id;
-  const business = message?.business_connection_id;
-  const sender =
-    body.from?.id ?? message?.from?.id ?? message?.from_id?.user_id;
-  const id = message?.message_id ?? message?.id;
-  const stream = digest(
-    [peer?._, chat ?? body.id ?? kind, topic, business].join('/')
+    message?.reply_to?.reply_to_top_id
   );
-  const edit = /edit/i.test(kind);
-  const command = /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
+}
+function eventSender(message, body) {
+  return body.from?.id ?? message?.from?.id ?? message?.from_id?.user_id;
+}
+function messageIdentity(update, kind, message, chat, stream) {
+  const mid = /message|channel_post/i.test(kind)
+    ? (message?.message_id ?? message?.id)
+    : undefined;
+  if (mid === undefined || chat === undefined) {
+    return { mid };
+  }
+  const revision = /edit/i.test(kind)
+    ? (message.edit_date ?? update.pts ?? update.update_id)
+    : 'original';
+  return { mid, logical: digest([stream, mid, revision].join('/')) };
+}
+function hasCommand(message) {
+  return /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
     message?.text ?? message?.message ?? message?.caption
   );
-  const mid = /message|channel_post/i.test(kind) ? id : undefined;
-  const logical =
-    mid !== undefined &&
-    chat !== undefined &&
-    /message|channel_post/i.test(kind)
-      ? digest(
-          [
-            stream,
-            mid,
-            edit
-              ? (message.edit_date ?? update.pts ?? update.update_id)
-              : 'original',
-          ].join('/')
-        )
-      : undefined;
-  const key = update._
+}
+function eventMessage(update, body) {
+  return body.message?.chat ? body.message : update._ ? update.message : body;
+}
+function eventKey(update, logical) {
+  return update._
     ? (logical ?? digest(JSON.stringify(pack(update))))
     : String(update.update_id);
+}
+export function eventInfo(update) {
+  const kind = update._ ?? Object.keys(update).find((k) => k !== 'update_id');
+  const body = update[kind] ?? update;
+  const message = eventMessage(update, body);
+  const chat = eventChat(message, body);
+  const topic = eventTopic(message);
+  const business = message?.business_connection_id;
+  const sender = eventSender(message, body);
+  const stream = digest(
+    [message?.peer_id?._, chat ?? body.id ?? kind, topic, business].join('/')
+  );
+  const { mid, logical } = messageIdentity(update, kind, message, chat, stream);
+  const key = eventKey(update, logical);
   return {
     kind,
     key,
@@ -65,10 +75,17 @@ export function eventInfo(update) {
     topic: typeof topic === 'bigint' ? String(topic) : topic,
     business,
     sender: sender?.toString(),
-    command: mid !== undefined && command,
+    command: mid !== undefined && hasCommand(message),
   };
 }
 
+function notSent(error, e) {
+  return (
+    ['QUEUE_FULL', 'NOT_SENT', 'QUEUE_TIMEOUT'].includes(e.type) ||
+    error?.notSent === true ||
+    /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN)$/.test(e.cause?.code ?? e.code)
+  );
+}
 export function classify(error, writing) {
   const e = TelegramError.from(error);
   const code = Number(e.code);
@@ -83,11 +100,7 @@ export function classify(error, writing) {
   if (code === 429 || code === 420 || e.retryAfter > 0) {
     return 'flood';
   }
-  if (
-    ['QUEUE_FULL', 'NOT_SENT', 'QUEUE_TIMEOUT'].includes(e.type) ||
-    error?.notSent === true ||
-    /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN)$/.test(e.cause?.code ?? e.code)
-  ) {
+  if (notSent(error, e)) {
     return 'transport';
   }
   if (code >= 400 && code < 500 && e.type !== 'INVALID_RESPONSE') {
@@ -166,13 +179,7 @@ function matchingUpdates(value, params) {
     });
 }
 
-export function evidence(method, value, params, protocol = 'bot') {
-  if (!outgoing(method)) {
-    return;
-  }
-  if (value === true && method.startsWith('edit') && params.inline_message_id) {
-    return { accepted: true, ids: [] };
-  }
+function receiptParts(value, params, protocol) {
   const parts = Array.isArray(value)
     ? value
     : Array.isArray(value?.updates) && protocol !== 'bot'
@@ -186,13 +193,25 @@ export function evidence(method, value, params, protocol = 'bot') {
     )
     .filter((id) => /^[1-9]\d*$/.test(String(id)))
     .map(String);
-  const expected =
-    method === 'sendMediaGroup'
-      ? params.media?.length
-      : (params.multi_media?.length ??
+  return { ids, parts };
+}
+function expectedReplies(method, params) {
+  return method === 'sendMediaGroup'
+    ? params.media?.length
+    : (params.multi_media?.length ??
         params.multiMedia?.length ??
         params.message_ids?.length ??
         (Array.isArray(params.id) ? params.id.length : 1));
+}
+export function evidence(method, value, params, protocol = 'bot') {
+  if (!outgoing(method)) {
+    return;
+  }
+  if (value === true && method.startsWith('edit') && params.inline_message_id) {
+    return { accepted: true, ids: [] };
+  }
+  const { ids, parts } = receiptParts(value, params, protocol);
+  const expected = expectedReplies(method, params);
   if (
     !ids.length ||
     new Set(ids).size < expected ||
@@ -205,10 +224,11 @@ export function evidence(method, value, params, protocol = 'bot') {
   ) {
     return;
   }
+  const edited = params.message_id ?? params.id;
   if (
     /^(messages\.)?edit/i.test(method) &&
-    (params.message_id ?? params.id) &&
-    !ids.includes(String(params.message_id ?? params.id))
+    edited &&
+    !ids.includes(String(edited))
   ) {
     return;
   }

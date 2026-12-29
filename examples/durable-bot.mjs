@@ -20,22 +20,7 @@ async function main() {
     ctx.delivery.reply('Please confirm you received this message.');
     ctx.delivery.acknowledge({ reminders: 2 });
   });
-  if (mode === 'health' || mode === 'inspect') {
-    const report = await runtime.health();
-    console.log(
-      JSON.stringify(
-        mode === 'inspect'
-          ? (report.receipts.find((r) => r.key === key) ?? null)
-          : report
-      )
-    );
-    return;
-  }
-  if (mode === 'replay' || mode === 'reconcile') {
-    if (mode === 'replay') {
-      await runtime.replay(key);
-    }
-    await runtime.reconcile();
+  if (await maintenance(runtime)) {
     return;
   }
   let closing = false,
@@ -133,3 +118,25 @@ main().catch(() => {
   alert('startup-or-intake-failed');
   process.exitCode = 1;
 });
+
+async function maintenance(runtime) {
+  if (mode === 'health' || mode === 'inspect') {
+    const report = await runtime.health();
+    console.log(
+      JSON.stringify(
+        mode === 'inspect'
+          ? (report.receipts.find((r) => r.key === key) ?? null)
+          : report
+      )
+    );
+    return true;
+  }
+  if (mode === 'replay' || mode === 'reconcile') {
+    if (mode === 'replay') {
+      await runtime.replay(key);
+    }
+    await runtime.reconcile();
+    return true;
+  }
+  return false;
+}

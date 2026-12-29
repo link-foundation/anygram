@@ -100,21 +100,7 @@ function record(scope, now, cost) {
   scope.last = now;
 }
 
-function admission(state, now, request, id, limit) {
-  const { write, cost, priority, group, target, key } = request;
-  state.queue = state.queue.filter((q) => q.expires > now);
-  const index = state.queue.findIndex((q) => q.id === id);
-  if (index < 0 && state.queue.length >= limit) {
-    state.counts.skipped++;
-    return -1;
-  }
-  const ahead = state.queue
-    .slice(0, index < 0 ? undefined : index)
-    .some((q) => q.key === key || (write && q.write && target === q.target));
-  const scope = model(state, key, now);
-  const chat =
-    write && target ? model(state, `peer/${target}`, now) : undefined;
-  const broadcast = write ? model(state, 'broadcast', now) : undefined;
+function admissionTime(scope, chat, broadcast, now, { group, cost, priority }) {
   const last = chat?.samples.at(-1);
   let due = Math.max(
     scope.until,
@@ -133,10 +119,25 @@ function admission(state, now, request, id, limit) {
       windowEnd(broadcast, now, 1000, priority ? 30 : 26, cost)
     );
   }
+  return due;
+}
+function admission(state, now, request, id, limit) {
+  const { write, cost, target, key } = request;
+  state.queue = state.queue.filter((q) => q.expires > now);
+  const index = state.queue.findIndex((q) => q.id === id);
+  if (index < 0 && state.queue.length >= limit) {
+    state.counts.skipped++;
+    return -1;
+  }
+  const ahead = state.queue
+    .slice(0, index < 0 ? undefined : index)
+    .some((q) => q.key === key || (write && q.write && target === q.target));
+  const scope = model(state, key, now);
+  const chat =
+    write && target ? model(state, `peer/${target}`, now) : undefined;
+  const broadcast = write ? model(state, 'broadcast', now) : undefined;
+  const due = admissionTime(scope, chat, broadcast, now, request);
   if (due > now || ahead) {
-    if (index < 0) {
-      state.counts.throttles++;
-    }
     const slot = {
       id,
       key,
@@ -145,6 +146,7 @@ function admission(state, now, request, id, limit) {
       expires: Math.max(now, due) + 30000,
     };
     if (index < 0) {
+      state.counts.throttles++;
       state.queue.push(slot);
     } else {
       state.queue[index] = slot;
@@ -303,7 +305,7 @@ export class Pacing {
           !this.journal.stable ||
           parent.key === this.journal.key))
     ) {
-      return send();
+      return await send();
     }
     const frame = delivery.current()?.value;
     if (frame?.runtime.journal.key === this.journal.key && outgoing(method)) {
