@@ -1,3 +1,4 @@
+import { outgoing } from './pacing.js';
 import { botApi } from './bot-context.js';
 import { inheritTelegramMetadata } from './telegraf-api.js';
 import { collectUploads, stringify } from './bot-api-upload.js';
@@ -15,7 +16,8 @@ export function webhookReplyScope(
   api,
   telegram,
   response,
-  canUse = () => false
+  canUse = () => false,
+  work
 ) {
   if (!response) {
     return { api, telegram, close() {} };
@@ -40,7 +42,11 @@ export function webhookReplyScope(
         !claimed &&
         !response.writableEnded &&
         !response.headersSent;
-      if (available && !collectUploads(params).files.length) {
+      if (
+        available &&
+        !(work && (work.required || outgoing(method))) &&
+        !collectUploads(params).files.length
+      ) {
         const permitted =
           style === 'grammy'
             ? canUse(method)

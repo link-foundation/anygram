@@ -1,0 +1,367 @@
+import { randomUUID } from 'node:crypto';
+import { TelegramError } from './errors.js';
+import { digest, pack, unpack } from './journal.js';
+import { collectUploads, readUploads } from './bot-api-upload.js';
+import { InputFile } from './input-file.js';
+import { outgoing } from './pacing.js';
+
+export function eventInfo(update) {
+  const kind = update._ ?? Object.keys(update).find((k) => k !== 'update_id');
+  const body = update[kind] ?? update;
+  const message = body.message?.chat
+    ? body.message
+    : update._
+      ? update.message
+      : body;
+  const peer = message?.peer_id;
+  const chat =
+    message?.chat?.id ??
+    body.chat?.id ??
+    peer?.channel_id ??
+    peer?.chat_id ??
+    peer?.user_id;
+  const topic =
+    message?.message_thread_id ??
+    message?.direct_messages_topic?.topic_id ??
+    message?.reply_to?.reply_to_top_id;
+  const business = message?.business_connection_id;
+  const sender =
+    body.from?.id ?? message?.from?.id ?? message?.from_id?.user_id;
+  const id = message?.message_id ?? message?.id;
+  const stream = digest(
+    [peer?._, chat ?? body.id ?? kind, topic, business].join('/')
+  );
+  const edit = /edit/i.test(kind);
+  const command = /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
+    message?.text ?? message?.message ?? message?.caption
+  );
+  const mid = kind === 'callback_query' ? undefined : id;
+  const logical =
+    mid !== undefined &&
+    chat !== undefined &&
+    /message|channel_post/i.test(kind)
+      ? digest(
+          [
+            stream,
+            mid,
+            edit
+              ? (message.edit_date ?? update.pts ?? update.update_id)
+              : 'original',
+          ].join('/')
+        )
+      : undefined;
+  const key = update._
+    ? (logical ?? digest(JSON.stringify(pack(update))))
+    : String(update.update_id);
+  return {
+    kind,
+    key,
+    logical,
+    stream,
+    chat: chat?.toString(),
+    id: mid?.toString(),
+    topic,
+    business,
+    sender: sender?.toString(),
+    command,
+  };
+}
+
+export function classify(error, writing) {
+  const e = TelegramError.from(error);
+  const code = Number(e.code);
+  if (
+    [401, 403].includes(code) ||
+    /CHAT_WRITE_FORBIDDEN|BOT_BLOCKED|USER_IS_BLOCKED|AUTH_KEY_UNREGISTERED/.test(
+      e.message
+    )
+  ) {
+    return 'revoked';
+  }
+  if (code === 429 || code === 420 || e.retryAfter > 0) {
+    return 'flood';
+  }
+  if (
+    e.type === 'QUEUE_FULL' ||
+    error?.notSent === true ||
+    /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN)$/.test(e.cause?.code ?? e.code)
+  ) {
+    return 'transport';
+  }
+  if (code >= 400 && code < 500 && e.type !== 'INVALID_RESPONSE') {
+    return 'rejected';
+  }
+  if (writing) {
+    return 'uncertain';
+  }
+  if (error?.name === 'AbortError') {
+    return 'cancelled';
+  }
+  return code >= 500 ? 'server' : 'transport';
+}
+export function failure(item, error, now, config, writing = false) {
+  const reason = classify(error, writing);
+  item.reason = reason;
+  const transient = ['transport', 'server', 'flood'].includes(reason);
+  item.status = transient
+    ? item.attempts >= (config.maxAttempts ?? 6)
+      ? 'exhausted'
+      : 'pending'
+    : reason;
+  const delay =
+    Math.min(60000, 500 * 2 ** Math.min(8, item.attempts)) *
+    (1 + (config.random ?? Math.random)());
+  item.due =
+    now +
+    Math.max(
+      Math.ceil(delay),
+      1000 * (TelegramError.from(error).retryAfter ?? 0)
+    );
+}
+
+export function evidence(method, value, params) {
+  if (value === true && method.startsWith('edit') && params.inline_message_id) {
+    return { accepted: true, ids: [] };
+  }
+  const parts = Array.isArray(value)
+    ? value
+    : (value?.updates
+        ?.map((u) => u.message ?? u)
+        .filter((m) => m?.id !== undefined) ?? [value]);
+  const ids = parts
+    .map((m) => m?.message_id ?? m?.id)
+    .filter((id) => /^[1-9]\d*$/.test(String(id)))
+    .map(String);
+  const expected =
+    method === 'sendMediaGroup'
+      ? params.media?.length
+      : (params.multi_media?.length ?? params.message_ids?.length ?? 1);
+  if (
+    !ids.length ||
+    new Set(ids).size < expected ||
+    parts.some(
+      (m) =>
+        m?.chat?.id !== undefined &&
+        /^-?\d+$/.test(params.chat_id) &&
+        String(m.chat.id) !== String(params.chat_id)
+    )
+  ) {
+    return;
+  }
+  if (
+    method.startsWith('edit') &&
+    params.message_id &&
+    !ids.includes(String(params.message_id))
+  ) {
+    return;
+  }
+  return {
+    accepted: true,
+    ids,
+    operation: value?.receipt
+      ? digest(JSON.stringify(pack(value.receipt)))
+      : undefined,
+  };
+}
+
+async function snapshot(params, config) {
+  const { fields, files } = collectUploads(params, {
+    reference: ({ name }) => Symbol(name),
+  });
+  if (!files.length) {
+    return pack(params);
+  }
+  const saved = new Map();
+  for await (const f of readUploads(files, {
+    maxBytes: config.maxUploadBytes ?? 64 * 1024 * 1024,
+    fetch: config.fetch ?? globalThis.fetch,
+  })) {
+    const file = new InputFile(f.bytes, f.input.filename);
+    file.mimeType = f.mimeType;
+    saved.set(f.reference, file);
+  }
+  const visit = (v) =>
+    saved.get(v) ??
+    (Array.isArray(v)
+      ? v.map(visit)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, c]) => [k, visit(c)]))
+        : v);
+  return pack(visit(fields));
+}
+
+export class Work {
+  constructor(runtime, row, lease) {
+    this.runtime = runtime;
+    this.row = row;
+    this.lease = lease;
+    this.key = digest(`${runtime.journal.key}/${row.key}`);
+    this.required = row.command;
+    this.staged = [];
+    this.index = 0;
+  }
+  requireReply(required = true) {
+    this.required = required;
+  }
+  disposition(status) {
+    if (
+      ![
+        'filtered',
+        'unsupported',
+        'unauthorized',
+        'cancelled',
+        'no-reply',
+      ].includes(status)
+    ) {
+      throw new TypeError('Invalid disposition');
+    }
+    this.outcome = status;
+    this.required = false;
+  }
+  result(value) {
+    this.value = pack(value);
+  }
+  intent(method, params, { deadline, optional = false } = {}) {
+    if (!outgoing(method)) {
+      throw new TypeError('Expected a Telegram message operation');
+    }
+    this.staged.push({ method, params, deadline, optional });
+  }
+  reply(text, options = {}) {
+    const { chat, id, business, topic } = this.row;
+    if (!chat) {
+      throw new TypeError('Reply requires a chat');
+    }
+    const source = unpack(this.row.update);
+    const message = source[this.row.kind];
+    this.intent('sendMessage', {
+      chat_id: message?.chat?.id ?? chat,
+      business_connection_id: business,
+      ...(message?.direct_messages_topic
+        ? { direct_messages_topic_id: topic }
+        : { message_thread_id: topic }),
+      ...(id && { reply_parameters: { message_id: Number(id) } }),
+      text,
+      ...options,
+    });
+  }
+  progress(text, options) {
+    this.reply(text, options);
+    this.staged.at(-1).optional = true;
+  }
+  acknowledge({ interval = 3600000, reminders = 2 } = {}) {
+    const item = this.staged.at(-1);
+    if (
+      !item ||
+      item.optional ||
+      !this.row.sender ||
+      !Number.isInteger(reminders) ||
+      reminders < 0 ||
+      reminders > 10 ||
+      !Number.isFinite(interval) ||
+      interval < 1000
+    ) {
+      throw new TypeError('Invalid acknowledgement request');
+    }
+    const token = `ack:${randomUUID()}`;
+    item.params.reply_markup = {
+      inline_keyboard: [
+        ...(item.params.reply_markup?.inline_keyboard ?? []),
+        [{ text: 'Acknowledge', callback_data: token }],
+      ],
+    };
+    this.ack = {
+      token,
+      interval,
+      reminders,
+      part: this.staged.length - 1,
+      status: 'waiting',
+    };
+  }
+  async effect(name, run, reconcile) {
+    const key = digest(`${this.key}/${name}`);
+    const previous = await this.runtime.owned(this, (row) => {
+      const saved = row.effects[key];
+      row.effects[key] ??= { status: 'started' };
+      return saved;
+    });
+    if (previous?.status === 'done') {
+      return unpack(previous.value);
+    }
+    const found = previous ? await reconcile?.(key) : { absent: true };
+    if (!found || (!found.absent && !Object.hasOwn(found, 'value'))) {
+      throw new TelegramError('External effect requires reconciliation', {
+        type: 'UNSAFE_EFFECT',
+      });
+    }
+    const value = found.absent ? await run(key) : found.value;
+    await this.runtime.owned(this, (row) => {
+      row.effects[key] = { status: 'done', value: pack(value) };
+    });
+    return value;
+  }
+  async prepare({ method, params, optional, deadline }, id) {
+    const payload = await snapshot(params, this.runtime.config);
+    return {
+      id,
+      method,
+      payload,
+      optional,
+      deadline,
+      attempts: 0,
+      status: 'pending',
+      backend: this.runtime.backend(),
+    };
+  }
+  async commit() {
+    const intents = [];
+    for (const item of this.staged) {
+      intents.push(await this.prepare(item, `part-${intents.length}`));
+    }
+    await this.runtime.owned(this, (row, now) => {
+      row.status = 'done';
+      row.finished = now;
+      row.required = this.required;
+      row.result = this.value;
+      row.disposition = this.outcome ?? 'processed';
+      row.intents.push(...intents);
+      if (this.ack) {
+        row.ack = { ...this.ack, id: intents[this.ack.part].id };
+      }
+      if (row.required && !row.intents.some((i) => !i.optional)) {
+        row.disposition = 'missing-reply';
+      }
+      if (!row.required && !row.intents.length && !this.outcome) {
+        row.disposition = 'no-reply';
+      }
+    });
+  }
+  async immediate(method, params, options, send, pacing) {
+    const optional =
+      this.catching ||
+      String(params.chat_id) !== this.row.chat ||
+      this.auxiliary;
+    const id = `${this.catching ? 'error' : 'live'}-${this.index++}`;
+    const intent = await this.prepare({ method, params, optional }, id);
+    const item = await this.runtime.owned(this, (row) => {
+      const existing = row.intents.find((i) => i.id === id);
+      if (existing) {
+        if (
+          JSON.stringify(existing.payload) !== JSON.stringify(intent.payload) ||
+          existing.method !== method
+        ) {
+          throw new Error('Reply changed during recovery');
+        }
+        return existing;
+      }
+      row.intents.push(intent);
+      return intent;
+    });
+    if (item.status === 'accepted') {
+      return unpack(item.response);
+    }
+    return this.runtime.deliver(this, item, (body) =>
+      pacing.perform(method, params, options, () => send(body))
+    );
+  }
+}

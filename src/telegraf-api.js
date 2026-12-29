@@ -1,3 +1,5 @@
+import { Pacing } from './pacing.js';
+import { journal } from './journal.js';
 import { pollingKey } from './polling.js';
 import { BotApi } from './bot-api.js';
 import { botApi } from './bot-context.js';
@@ -120,8 +122,12 @@ export function telegrafApi(token, configuration, previous) {
     native();
   }
   const selected = settings.api ? botApi(settings.api) : undefined;
+  const pacing = new Pacing(journal({ ...settings, token }, settings));
   const transport = {
-    callApi: async (...args) => await (selected ?? native()).callApi(...args),
+    callApi: (method, params, options) =>
+      pacing.run(method, params, options, (body = params) =>
+        (selected ?? native()).callApi(method, body, options)
+      ),
     getFileLink: async (...args) =>
       await (selected ?? native()).getFileLink(...args),
   };

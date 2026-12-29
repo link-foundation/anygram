@@ -1,0 +1,197 @@
+import { pack, unpack } from './journal.js';
+import { evidence, failure } from './receipts.js';
+
+export function settled(row) {
+  return (
+    row.status === 'done' &&
+    row.disposition !== 'missing-reply' &&
+    (!row.ack || row.ack.status === 'acknowledged') &&
+    row.intents.every(
+      (item) =>
+        item.status === 'accepted' ||
+        (item.optional &&
+          ['revoked', 'expired', 'rejected', 'exhausted'].includes(item.status))
+    )
+  );
+}
+
+export function confirmCallback(state, update, now) {
+  const query = update.callback_query;
+  if (!query?.data?.startsWith('ack:')) {
+    return false;
+  }
+  const row = Object.values(state.rows).find(
+    (r) => r.ack?.token === query.data
+  );
+  if (!row) {
+    return false;
+  }
+  const sent = row.intents.some(
+    (i) =>
+      (i.id === row.ack.id || i.reminder) &&
+      i.receipt?.ids.includes(String(query.message?.message_id))
+  );
+  if (
+    !sent ||
+    String(query.from?.id) !== row.sender ||
+    String(query.message?.chat?.id) !== row.chat
+  ) {
+    return false;
+  }
+  row.ack.status = 'acknowledged';
+  row.ack.at = now;
+  delete row.ack.due;
+  return true;
+}
+
+export async function remind(runtime, work) {
+  const escalated = await runtime.owned(work, (row, now) => {
+    const ack = row.ack;
+    if (!ack || ack.status !== 'waiting' || !(ack.due <= now)) {
+      return;
+    }
+    delete ack.due;
+    if (!ack.reminders) {
+      ack.status = 'escalated';
+      return true;
+    }
+    const source = row.intents.find((i) => i.id === ack.id);
+    const {
+      chat_id,
+      business_connection_id,
+      message_thread_id,
+      direct_messages_topic_id,
+    } = unpack(source.payload);
+    row.intents.push({
+      method: 'sendMessage',
+      payload: pack({
+        chat_id,
+        business_connection_id,
+        message_thread_id,
+        direct_messages_topic_id,
+        text: 'Please acknowledge receipt.',
+        reply_parameters: { message_id: Number(source.receipt.ids[0]) },
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: 'Acknowledge', callback_data: ack.token }],
+          ],
+        },
+      }),
+      id: `reminder-${ack.reminders--}`,
+      reminder: true,
+      backend: source.backend,
+      status: 'pending',
+      attempts: 0,
+    });
+  });
+  if (escalated) {
+    runtime.config.alert?.('acknowledgement-missing', work.key);
+  }
+}
+
+function save(runtime, work, item, change) {
+  return runtime.owned(work, (r, t, s) =>
+    change(
+      r.intents.find((i) => i.id === item.id),
+      t,
+      r,
+      s.counts
+    )
+  );
+}
+async function accept(runtime, work, item, value) {
+  const receipt = evidence(item.method, value, unpack(item.payload));
+  await save(runtime, work, item, (i, t, r, counts) => {
+    i.status = receipt ? 'accepted' : 'uncertain';
+    i.receipt = receipt;
+    i.response = pack(value);
+    if (receipt) {
+      counts.verified++;
+      if (r.ack?.status === 'waiting' && (i.id === r.ack.id || i.reminder)) {
+        r.ack.due = t + r.ack.interval;
+      }
+    } else {
+      counts.deferred++;
+    }
+  });
+  return value;
+}
+
+export async function deliver(runtime, work, item, send) {
+  const { config } = runtime;
+  const params = unpack(item.payload);
+  if (item.backend !== runtime.backend()) {
+    await save(runtime, work, item, (i) => {
+      i.status = 'backend-changed';
+    });
+    return;
+  }
+  if (['sending', 'uncertain'].includes(item.status)) {
+    const result = await config.reconcileWrite?.({
+      key: work.key,
+      id: item.id,
+      method: item.method,
+      params,
+    });
+    if (result?.accepted) {
+      return accept(runtime, work, item, result.value);
+    }
+    if (!result?.absent && config.duplicateRisk !== 'retry') {
+      await save(runtime, work, item, (i, t) => {
+        i.status = 'uncertain';
+        i.due = t + 60000;
+      });
+      return;
+    }
+  } else if (item.status !== 'pending') {
+    return;
+  }
+  const ready = await save(runtime, work, item, (i, t, r) => {
+    if (i.deadline !== undefined && i.deadline <= t) {
+      i.status = 'expired';
+      return false;
+    }
+    if (i.reminder && r.ack.status === 'acknowledged') {
+      i.status = 'cancelled';
+      i.optional = true;
+      return false;
+    }
+    if (i.attempts >= (config.maxAttempts ?? 6)) {
+      i.status = 'exhausted';
+      return false;
+    }
+    if (i.due > t) {
+      return false;
+    }
+    i.attempts++;
+    i.status = 'sending';
+    return true;
+  });
+  if (!ready) {
+    return;
+  }
+  let value;
+  try {
+    value = await (send
+      ? send(params)
+      : runtime.send(item.method, params, {
+          signal: work.signal,
+          priority: 'reply',
+        }));
+  } catch (error) {
+    await save(runtime, work, item, (i, t, r, counts) => {
+      failure(i, error, t, config, true);
+      counts.deferred++;
+      if (Object.hasOwn(counts, i.reason)) {
+        counts[i.reason]++;
+      }
+    });
+    throw Object.assign(
+      error instanceof Error
+        ? error
+        : new Error('Delivery failed', { cause: error }),
+      { deliveryFailure: true }
+    );
+  }
+  return accept(runtime, work, item, value);
+}

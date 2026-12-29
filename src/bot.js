@@ -1,3 +1,6 @@
+import { recovery } from './recovery.js';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { classify } from './receipts.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { BotApi } from './bot-api.js';
@@ -39,6 +42,19 @@ export class Bot extends Composer {
     const managed = managedTransport(transport, this.pacing);
     this.api = botApi(managed);
     this.telegram = botApi(managed, 'telegraf');
+    this.recovery = recovery(this.pacing, {
+      backend: () =>
+        options.durability?.backend ??
+        transport.selected ??
+        this.constructor.name,
+      handle: (update, work, response) =>
+        this.dispatchContext.current()
+          ? this.dispatch(update, response, work)
+          : this.dispatchContext.run(0, () =>
+              this.dispatch(update, response, work)
+            ),
+      send: (...args) => this.api.callApi(...args),
+    });
     this.canUseWebhookReply = options.client?.canUseWebhookReply;
     this.botInfo = options.botInfo;
     this.offset = options.offset ?? 0;
@@ -75,6 +91,15 @@ export class Bot extends Composer {
         new RangeError('Nested bot update depth limit exceeded')
       );
     }
+    if (this.recovery) {
+      return this.dispatchContext.run(depth, async () => {
+        await this.recovery.capture([update]);
+        return this.recovery.run(update.update_id, {
+          nested: !!context,
+          context: response,
+        });
+      });
+    }
     const run = () =>
       this.dispatchContext.run(depth, () => this.dispatch(update, response));
     if (context) {
@@ -84,26 +109,27 @@ export class Bot extends Composer {
     this.queue = task.catch(() => {});
     return task;
   }
-  async dispatch(update, response) {
+  async dispatch(update, response, work) {
     const scope = webhookReplyScope(
       this.api,
       cloneTelegramApi(this.telegram),
       response,
-      this.canUseWebhookReply
+      this.canUseWebhookReply,
+      work
     );
     try {
       if (!Number.isSafeInteger(update?.update_id)) {
         throw new TypeError('Invalid Telegram update_id');
       }
       if (
-        this.seen.has(update.update_id) ||
+        (!work && this.seen.has(update.update_id)) ||
         this.processing.has(update.update_id)
       ) {
         return;
       }
       this.processing.add(update.update_id);
       try {
-        return await this.#dispatchUpdate(update, scope);
+        return await this.#dispatchUpdate(update, scope, work);
       } finally {
         this.processing.delete(update.update_id);
       }
@@ -117,8 +143,11 @@ export class Bot extends Composer {
   runMiddleware(ctx) {
     return this.middleware()(ctx, () => Promise.resolve());
   }
-  async #dispatchUpdate(update, scope) {
+  async #dispatchUpdate(update, scope, work) {
     const ctx = this.createContext(update, scope);
+    if (work) {
+      ctx.delivery = work;
+    }
     let result;
     try {
       await this.emitUpdate?.(update);
@@ -127,9 +156,16 @@ export class Bot extends Composer {
       if (!this.errorHandler) {
         throw error;
       }
+      if (work) {
+        work.catching = true;
+      }
       result = await this.errorHandler(
         Object.assign(new BotError(error, ctx), { cause: error })
       );
+      if (work) {
+        work.caught = true;
+        throw error;
+      }
     }
     this.seen.add(update.update_id);
     if (this.seen.size > 10000) {
@@ -143,6 +179,7 @@ export class Bot extends Composer {
   stop() {
     this.running = false;
     this.controller?.abort();
+    this.recovery?.stop();
   }
   async poll(timeout, allowed_updates) {
     try {
@@ -175,8 +212,16 @@ export class Bot extends Composer {
     this.running = true;
     this.controller = new globalThis.AbortController();
     try {
+      if (this.recovery) {
+        this.offset =
+          (await this.recovery.lead((timeout + 30) * 1000)) ?? this.offset;
+      }
       await this.init();
       await onStart?.(this.botInfo);
+      if (this.recovery) {
+        await this.recovery.start();
+        return await this.durablePoll(maxPolls, timeout, allowed_updates);
+      }
       for (let count = 0; this.running && count < maxPolls; count++) {
         const updates = await this.poll(timeout, allowed_updates);
         for (const update of updates) {
@@ -190,6 +235,61 @@ export class Bot extends Composer {
     } finally {
       this.running = false;
       release();
+      this.recovery?.stop();
+      await this.recovery?.release();
+    }
+  }
+  async durablePoll(maxPolls, timeout, allowed) {
+    const runtime = this.recovery;
+    let attempts = 0;
+    for (let count = 0; this.running && count < maxPolls; count++) {
+      const ms = (timeout + 30) * 1000;
+      this.offset = (await runtime.lead(ms)) ?? this.offset;
+      let batch;
+      try {
+        batch = await webhookDeadline(
+          this.poll(timeout, allowed),
+          'throw',
+          ms - 5000,
+          [],
+          () => this.controller.abort()
+        );
+        attempts = 0;
+      } catch (error) {
+        const reason = classify(error);
+        await runtime.failure(reason === 'transport' ? 'stalls' : reason);
+        if (
+          !['transport', 'server', 'flood'].includes(reason) ||
+          ++attempts >= (runtime.config.maxAttempts ?? 6) ||
+          count + 1 >= maxPolls
+        ) {
+          throw error;
+        }
+        if (this.controller.signal.aborted) {
+          this.controller = new globalThis.AbortController();
+        }
+        await sleep(
+          Math.min(60000, 500 * 2 ** attempts) * (1 + Math.random()),
+          undefined,
+          { signal: this.controller.signal }
+        );
+        continue;
+      }
+      if (!this.running && !batch.length) {
+        break;
+      }
+      this.offset =
+        (await runtime.capture(batch, { poll: true })) ?? this.offset;
+      if (!runtime.config.captureOnly) {
+        try {
+          await runtime.reconcile({ signal: this.controller.signal });
+        } catch (error) {
+          if (!this.running || maxPolls !== Infinity) {
+            throw error;
+          }
+          runtime.config.alert?.('handler-failed');
+        }
+      }
     }
   }
   launch(options) {
@@ -393,6 +493,9 @@ export function webhookCallback(
   }
   const { secretToken, maxBytes = 1024 * 1024 } = adapter;
   return async (request) => {
+    if (bot.recovery && !secretToken) {
+      throw new Error('Durable webhook requires secretToken');
+    }
     if (request.method !== 'POST') {
       return new Response('POST required', { status: 405 });
     }
@@ -426,17 +529,20 @@ export function webhookCallback(
     }
     try {
       let payload;
+      await bot.recovery?.capture([update]);
       await bot.handleUpdate(update, {
         send: (body) => {
           payload = body;
         },
       });
+      bot.recovery?.start();
       return payload === undefined
         ? new Response('OK')
         : new Response(payload, {
             headers: { 'content-type': 'application/json' },
           });
     } catch {
+      await bot.recovery?.failure('webhookFailures');
       return new Response('Update processing failed', { status: 500 });
     }
   };
@@ -447,6 +553,8 @@ function managedTransport(api, pacing) {
   return {
     getFileLink: (...args) => api.getFileLink(...args),
     callApi: (method, params, options) =>
-      pacing.run(method, params, options, () => call(method, params, options)),
+      pacing.run(method, params, options, (body = params) =>
+        call(method, body, options)
+      ),
   };
 }

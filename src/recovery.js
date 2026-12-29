@@ -1,0 +1,448 @@
+import { randomUUID } from 'node:crypto';
+import { TelegramError } from './errors.js';
+import { pack, unpack } from './journal.js';
+import { delivery } from './pacing.js';
+import { eventInfo, Work, failure } from './receipts.js';
+import { deliver, remind, confirmCallback, settled } from './outbox.js';
+import { backfill, coverage, markGap } from './coverage.js';
+
+function advance(progress, key, id) {
+  if (id && /^\d+$/.test(id) && BigInt(id) > BigInt(progress[key] ?? 0)) {
+    progress[key] = id;
+  }
+}
+function due(row, now) {
+  if (row.until > now) {
+    return false;
+  }
+  if (row.status === 'running') {
+    return true;
+  }
+  if (row.status === 'pending') {
+    return !(row.due > now);
+  }
+  if (row.status !== 'done') {
+    return false;
+  }
+  return (
+    row.ack?.due <= now ||
+    row.intents.some(
+      (item) =>
+        ['pending', 'sending', 'uncertain'].includes(item.status) &&
+        !(item.due > now)
+    )
+  );
+}
+function capture(state, info, update, now, history) {
+  const { key, logical, stream, id } = info;
+  if (state.rows[key] || state.retired[key]) {
+    return;
+  }
+  const prior = logical && state.identities[logical];
+  const duplicate = prior && (history || prior.history);
+  const row = (state.rows[key] = {
+    ...info,
+    received: now,
+    update: pack(update),
+    history,
+    status: 'pending',
+    attempts: 0,
+    intents: [],
+    effects: {},
+    required: info.command,
+  });
+  if (logical && !prior) {
+    state.identities[logical] = { key, history };
+  }
+  const progress = (state.chats[stream] ??= {
+    chat: info.chat,
+    topic: info.topic,
+    gaps: [],
+  });
+  advance(progress, 'seen', id);
+  if (duplicate || confirmCallback(state, update, now)) {
+    Object.assign(row, {
+      status: 'done',
+      required: false,
+      finished: now,
+      disposition: duplicate ? 'duplicate' : 'acknowledgement',
+    });
+    advance(progress, 'processed', id);
+  }
+}
+
+export class Recovery {
+  constructor(pacing, { backend, handle, send, protocol = 'bot' }) {
+    this.pacing = pacing;
+    this.journal = pacing.journal;
+    this.config = this.journal.config;
+    this.owner = randomUUID();
+    this.lease = this.config.leaseMs ?? 60000;
+    Object.assign(this, { backend, handle, send, protocol });
+  }
+  tx(change) {
+    return this.journal.transaction('work', (s, t) => {
+      s.rows ??= {};
+      s.chats ??= {};
+      s.identities ??= {};
+      s.retired ??= {};
+      s.counts ??= {
+        transport: 0,
+        server: 0,
+        flood: 0,
+        deferred: 0,
+        verified: 0,
+        webhookFailures: 0,
+        stalls: 0,
+      };
+      s.gaps ??= [];
+      return change(s, t);
+    });
+  }
+  async capture(batch, { poll = false, history = false } = {}) {
+    if (!Array.isArray(batch)) {
+      throw new TypeError('Expected an update batch');
+    }
+    const events = batch.map((update) => {
+      if (this.protocol === 'bot' && !Number.isSafeInteger(update?.update_id)) {
+        throw new TypeError('Invalid Telegram update_id');
+      }
+      return eventInfo(update);
+    });
+    return await this.tx((state, now) => {
+      if (poll) {
+        this.fence(state, now);
+      }
+      if (!history) {
+        const last = state.intake ?? state.created;
+        if (now - last >= (this.config.gapMs ?? 86400000)) {
+          markGap(state, last, now);
+        }
+        state.intake = now;
+        delete state.connectionFailure;
+      }
+      for (const [index, info] of events.entries()) {
+        capture(state, info, batch[index], now, history);
+        if (poll) {
+          state.offset = Math.max(
+            state.offset ?? 0,
+            batch[index].update_id + 1
+          );
+        }
+      }
+      return state.offset;
+    });
+  }
+  fence(state, now) {
+    if (state.poll?.owner !== this.owner || state.poll.until <= now) {
+      throw new TelegramError('Polling ownership lost', {
+        type: 'POLLING_CONFLICT',
+      });
+    }
+  }
+  lead(ms) {
+    return this.tx((s, t) => {
+      if (s.poll?.until > t && s.poll.owner !== this.owner) {
+        throw new TelegramError('Another bot instance is polling', {
+          type: 'POLLING_CONFLICT',
+        });
+      }
+      s.poll = { owner: this.owner, until: t + ms };
+      return s.offset;
+    });
+  }
+  release() {
+    return this.tx((s) => {
+      if (s.poll?.owner === this.owner) {
+        delete s.poll;
+      }
+    });
+  }
+  owned(work, change) {
+    return this.tx((state, now) => {
+      const row = state.rows[work.row.key];
+      if (row?.lease !== work.lease || row.until <= now) {
+        throw new Error('Lost handler lease');
+      }
+      return change(row, now, state);
+    });
+  }
+  async claim(key, nested) {
+    const lease = randomUUID();
+    return this.tx((s, t) => {
+      const row = s.rows[key];
+      if (!row || !due(row, t)) {
+        return;
+      }
+      if (
+        !nested &&
+        Object.values(s.rows).some(
+          (other) => other.stream === row.stream && other.until > t
+        )
+      ) {
+        return;
+      }
+      row.lease = lease;
+      row.until = t + this.lease;
+      if (row.status !== 'done') {
+        row.status = 'running';
+        row.attempts++;
+        row.route = this.backend();
+      }
+      return row;
+    });
+  }
+  async run(key, { nested = false, context, signal } = {}) {
+    if (this.config.captureOnly) {
+      return;
+    }
+    signal?.throwIfAborted();
+    const row = await this.claim(String(key), nested);
+    if (!row) {
+      return;
+    }
+    const work = new Work(this, row, row.lease);
+    work.signal = signal;
+    const timer = globalThis.setInterval(
+      () => {
+        Promise.resolve()
+          .then(() =>
+            this.owned(work, (r, t) => {
+              r.until = t + this.lease;
+            })
+          )
+          .catch(() => globalThis.clearInterval(timer));
+      },
+      Math.max(1, this.lease / 3)
+    );
+    timer.unref?.();
+    try {
+      if (row.status === 'running') {
+        await this.process(work, context);
+      }
+      await remind(this, work);
+      const items = await this.owned(work, (r) => r.intents);
+      for (const item of items) {
+        if (item.status === 'accepted') {
+          continue;
+        }
+        await this.deliver(work, item).catch((error) => {
+          if (!error.deliveryFailure) {
+            throw error;
+          }
+        });
+        const accepted = await this.owned(
+          work,
+          (r) => r.intents.find((i) => i.id === item.id).status === 'accepted'
+        );
+        if (!accepted && !item.optional) {
+          break;
+        }
+      }
+      return work.returned;
+    } finally {
+      globalThis.clearInterval(timer);
+      await this.owned(work, (r, t, s) => {
+        if (r.status === 'done') {
+          advance(s.chats[r.stream], 'processed', r.id);
+        }
+        delete r.until;
+        delete r.lease;
+      });
+    }
+  }
+  async process(work, context) {
+    const update = unpack(work.row.update);
+    try {
+      const policy = await this.config.replyPolicy?.(update, work);
+      if (typeof policy === 'boolean') {
+        work.requireReply(policy);
+      } else if (policy) {
+        work.disposition(policy);
+      }
+      if (!work.outcome) {
+        work.returned = await delivery.run(work.immediate.bind(work), () =>
+          this.handle(update, work, context)
+        );
+      }
+      await work.commit();
+    } catch (error) {
+      await this.owned(work, (r, t, s) => {
+        failure(r, error, t, this.config);
+        if (error?.type === 'UNSAFE_EFFECT') {
+          r.status = 'uncertain';
+        }
+        if (error?.deliveryFailure) {
+          r.status = 'done';
+          r.finished = t;
+          r.disposition = 'delivery-failed';
+        }
+        if (Object.hasOwn(s.counts, r.reason)) {
+          s.counts[r.reason]++;
+        }
+      });
+      if (!work.caught) {
+        throw error;
+      }
+    }
+  }
+  deliver(work, item, send) {
+    return deliver(this, work, item, send);
+  }
+  async reconcile({ signal } = {}) {
+    const keys = await this.tx((s, t) => {
+      const pending = new Map();
+      for (const row of Object.values(s.rows)) {
+        if (
+          settled(row) &&
+          !row.lease &&
+          row.finished < t - (this.config.retentionMs ?? 30 * 86400000)
+        ) {
+          s.retired[row.key] = true;
+          delete s.rows[row.key];
+          continue;
+        }
+        if (!due(row, t)) {
+          continue;
+        }
+        if (!pending.has(row.stream)) {
+          pending.set(row.stream, []);
+        }
+        pending.get(row.stream).push(row.key);
+      }
+      return [...pending.values()];
+    });
+    const failures = [];
+    const drain = async () => {
+      while (keys.length) {
+        const stream = keys.shift();
+        for (const key of stream) {
+          signal?.throwIfAborted();
+          try {
+            await this.run(key, { signal });
+          } catch (error) {
+            failures.push(error);
+          }
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(keys.length, 8) }, drain));
+    if (failures.length) {
+      throw failures[0];
+    }
+  }
+  start() {
+    if (this.timer) {
+      return;
+    }
+    this.timer = globalThis.setInterval(
+      () => this.wake(),
+      this.config.intervalMs ?? 5000
+    );
+    this.timer.unref?.();
+    return this.wake();
+  }
+  wake() {
+    if (!this.running) {
+      this.running = this.reconcile()
+        .catch((error) => {
+          this.config.alert?.('reconciliation-failed');
+          throw error;
+        })
+        .finally(() => {
+          this.running = undefined;
+        });
+    }
+    this.running.catch(() => {});
+    return this.running;
+  }
+  stop() {
+    globalThis.clearInterval(this.timer);
+    this.timer = undefined;
+  }
+  failure(reason) {
+    this.config.alert?.(reason);
+    return this.tx((s, t) => {
+      s.connectionFailure = t;
+      s.counts[reason]++;
+    });
+  }
+  gap(from, to, options = {}) {
+    return this.tx((s) => markGap(s, from, to, options));
+  }
+  backfill(options) {
+    return backfill(this, options);
+  }
+  replay(key, { duplicateRisk = false } = {}) {
+    return this.tx((s) => {
+      const row = s.rows[key];
+      if (!row || row.lease) {
+        throw new Error('Unavailable receipt');
+      }
+      const items = row.status === 'done' ? row.intents : [row];
+      for (const item of items) {
+        if (
+          item.status === 'exhausted' ||
+          (duplicateRisk && item.status === 'uncertain')
+        ) {
+          item.status = 'pending';
+          item.due = 0;
+          item.attempts = 0;
+        }
+      }
+    });
+  }
+  async health() {
+    const limits = await this.pacing.health();
+    return this.tx((s, t) => {
+      const rows = Object.values(s.rows);
+      const pending = rows.filter((r) => !settled(r));
+      const age = t - (s.intake ?? s.created);
+      return {
+        limits,
+        offset: s.offset,
+        lastIntake: s.intake,
+        connectionFailure: s.connectionFailure,
+        retentionAlert: age >= 20 * 3600000,
+        counts: s.counts,
+        gaps: s.gaps,
+        chats: Object.entries(s.chats).map(([key, chat]) => ({
+          key,
+          seen: chat.seen,
+          processed: chat.processed,
+          ...coverage(s, chat),
+        })),
+        pending: pending.length,
+        oldestPending:
+          pending.reduce((old, r) => Math.min(old, r.received), Infinity) ===
+          Infinity
+            ? undefined
+            : pending.reduce((old, r) => Math.min(old, r.received), Infinity),
+        receipts: rows.map((r) => ({
+          key: r.key,
+          stream: r.stream,
+          status: r.status,
+          attempts: r.attempts,
+          disposition: r.disposition,
+          required: r.required,
+          acknowledgement: r.ack?.status,
+          reason: r.reason,
+          intents: r.intents.map((i) => ({
+            id: i.id,
+            status: i.status,
+            reason: i.reason,
+            attempts: i.attempts,
+            required: !i.optional,
+            receipt: i.receipt,
+          })),
+        })),
+      };
+    });
+  }
+}
+
+export function recovery(pacing, options) {
+  if (pacing.journal) {
+    return new Recovery(pacing, options);
+  }
+}

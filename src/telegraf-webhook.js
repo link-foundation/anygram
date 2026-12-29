@@ -54,6 +54,9 @@ export function telegrafWebhook(bot, path = '/', options = {}) {
     ...options,
     timeoutMilliseconds: options.timeoutMilliseconds ?? 90000,
   });
+  if (bot.recovery && !secretToken) {
+    throw new Error('Durable webhook requires secretToken');
+  }
   if (bot.running) {
     throw new Error('Bot is already running via long polling');
   }
@@ -67,7 +70,11 @@ export function telegrafWebhook(bot, path = '/', options = {}) {
       response.end();
     }
   ) => {
-    if (!filter(request)) {
+    if (
+      (bot.recovery &&
+        !sameWebhookSecret(request.headers[webhookHeader], secretToken)) ||
+      !filter(request)
+    ) {
       return next();
     }
     const input = nodeWebhookInput(request, maxBytes);
@@ -85,15 +92,23 @@ export function telegrafWebhook(bot, path = '/', options = {}) {
         }
         return;
       }
+      await bot.recovery?.capture([update]);
       await bot.init();
       if (active) {
         await bot.handleUpdate(update, response);
+        bot.recovery?.start();
       }
     });
     try {
       await webhookDeadline(task, 'throw', timeoutMilliseconds, [], () => {
         active = false;
       });
+    } catch (error) {
+      if (bot.recovery && !response.headersSent) {
+        response.statusCode = 500;
+        await bot.recovery.failure('webhookFailures');
+      }
+      throw error;
     } finally {
       active = false;
       input.close();
