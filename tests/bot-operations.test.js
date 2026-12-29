@@ -31,7 +31,7 @@ function payload({ headers, body }) {
   );
 }
 
-function clientFor(style, root) {
+function clientFor(style, root, fetch) {
   const clientOptions = {
     grammy: { client: { apiRoot: root } },
     telegraf: { telegram: { apiRoot: root } },
@@ -44,6 +44,7 @@ function clientFor(style, root) {
     native: style === 'native',
     libraries: style === 'native' ? [] : [style],
     baseUrl: root,
+    fetch,
     clientOptions,
     timeout: 250,
   });
@@ -240,19 +241,28 @@ it('preserves grammY cancellation signatures for all pinned zero-payload methods
 });
 
 it('merges explicit sendMessage options after embedded text options', async () => {
-  const server = await uploadServer();
-  try {
-    const api = await clientFor('native', server.root);
-    await api.sendMessage(
-      chat,
-      { message: 'hello', disable_notification: false },
-      { disable_notification: true, protect_content: true }
-    );
-    const payload = JSON.parse(server.requests[0].body.toString());
-    assert.equal(payload.disable_notification, true);
-    assert.equal(payload.protect_content, true);
-    assert.equal(payload.message, undefined);
-  } finally {
-    await server.close();
-  }
+  // The wire suite above exercises native HTTP. Inspect this serialized
+  // request without putting loopback setup on the short fixture deadline.
+  const requests = [];
+  const api = await clientFor(
+    'native',
+    'http://127.0.0.1:1',
+    (url, options) => {
+      requests.push({ url, body: JSON.parse(options.body) });
+      return new Response(JSON.stringify({ ok: true, result: true }));
+    }
+  );
+  await api.sendMessage(
+    chat,
+    { message: 'hello', disable_notification: false },
+    { disable_notification: true, protect_content: true }
+  );
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /\/sendMessage$/);
+  assert.deepEqual(requests[0].body, {
+    chat_id: chat.toString(),
+    text: 'hello',
+    disable_notification: true,
+    protect_content: true,
+  });
 });
