@@ -25,19 +25,6 @@ export class Anygram {
     }
     this.adapters = [...adapters];
     this.debug = debug;
-    this.recovery = accountRecovery(
-      this,
-      this.pacing,
-      () =>
-        this.selected ??
-        this.adapters.find(
-          (a) =>
-            a.supports('invoke') || a.protocol === 'tdlib' || a.kind === 'tdl'
-        )?.name
-    );
-    if (options.durability?.onUpdate) {
-      this.recovery.start();
-    }
     const names = this.adapters.map((adapter) => adapter.name);
     if (names.length !== new Set(names).size) {
       throw new TypeError('Adapter names must be unique');
@@ -46,6 +33,18 @@ export class Anygram {
       throw new TypeError(`Unknown backend: ${backend}`);
     }
     this.selected = backend;
+    const route = () =>
+      this.adapters.find((a) => !this.selected || this.selected === a.name);
+    this.recovery = accountRecovery(
+      this,
+      this.pacing,
+      () => route()?.name,
+      undefined,
+      route()?.protocol
+    );
+    if (options.durability?.onUpdate) {
+      this.recovery.start();
+    }
     this.raw = methodProxy(this.invoke.bind(this));
     this.api = methodProxy(this.callBotApi.bind(this));
     this.telegram = this.api;

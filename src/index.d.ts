@@ -788,7 +788,8 @@ export interface UpdateManagerOptions {
   clock?: () => number;
 }
 export interface RunUpdatesOptions
-  extends Omit<UpdateManagerOptions, 'invoke'>, RequestOptions {
+  extends Omit<UpdateManagerOptions, 'invoke' | 'onUpdate'>, RequestOptions {
+  onUpdate?: (update: TlRequest, work?: Delivery) => void | Promise<void>;
   stateStore?: import('./storage.js').SessionStore;
   maxPolls?: number;
   maxWait?: number;

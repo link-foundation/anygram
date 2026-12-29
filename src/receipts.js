@@ -126,13 +126,19 @@ export function evidence(method, value, params, protocol = 'bot') {
   const parts = Array.isArray(value)
     ? value
     : (value?.updates
-        ?.map((u) => u.message ?? u)
+        ?.filter(
+          (u) =>
+            u.message ||
+            (u._ === 'updateMessageID' &&
+              String(u.random_id) === String(params.random_id))
+        )
+        .map((u) => u.message ?? u)
         .filter((m) => m?.id !== undefined) ?? [value]);
   const ids = parts
-    .map(
-      (m) =>
-        m?.message_id ??
-        (protocol !== 'bot' && !m?.sending_state ? m?.id : undefined)
+    .map((m) =>
+      m?.sending_state
+        ? undefined
+        : (m?.message_id ?? (protocol !== 'bot' ? m?.id : undefined))
     )
     .filter((id) => /^[1-9]\d*$/.test(String(id)))
     .map(String);

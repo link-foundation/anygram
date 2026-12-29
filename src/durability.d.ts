@@ -63,7 +63,10 @@ export interface DurabilityOptions {
     work: Delivery
   ) => MaybePromise<boolean | Disposition | void>;
   authorizeRead?: (update: BotUpdate) => MaybePromise<boolean>;
-  onUpdate?: (update: TlRequest, work: Delivery) => MaybePromise<unknown>;
+  onUpdate?: (
+    update: BotUpdate | TlRequest,
+    work: Delivery
+  ) => MaybePromise<unknown>;
   reconcileWrite?: (item: {
     key: string;
     id: string;

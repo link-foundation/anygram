@@ -215,11 +215,37 @@ export function journal(options, object) {
     return;
   }
   const config = options.durability ?? {};
+  if (typeof config !== 'object' || Array.isArray(config)) {
+    throw new TypeError('Invalid durability options');
+  }
+  for (const key of [
+    'leaseMs',
+    'maxAttempts',
+    'maxQueue',
+    'intervalMs',
+    'maxUploadBytes',
+    'retentionMs',
+    'gapMs',
+  ]) {
+    const value = config[key];
+    if (
+      value !== undefined &&
+      (!Number.isSafeInteger(value) || value < (key === 'retentionMs' ? 0 : 1))
+    ) {
+      throw new RangeError(`Invalid durability setting ${key}`);
+    }
+  }
   const [key, stable] = identity(options, object);
   const store = config.store ?? new FileJournal(config.directory);
+  if (typeof store.transaction !== 'function') {
+    throw new TypeError('Expected transactional journal store');
+  }
   const now = config.now ?? Date.now;
   const transaction = (section, change) =>
     store.transaction(`${key}/${section}`, (state) => {
+      if (state.version === undefined && Object.keys(state).length) {
+        throw new Error('Unversioned journal data');
+      }
       if (state.version === undefined || state.version === 1) {
         state.version = 2;
         state.created ??= now();

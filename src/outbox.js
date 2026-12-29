@@ -114,6 +114,9 @@ async function accept(runtime, work, item, value) {
     i.receipt = receipt;
     i.response = pack(value);
     if (receipt) {
+      delete i.reason;
+    }
+    if (receipt) {
       counts.verified++;
       if (r.ack?.status === 'waiting' && (i.id === r.ack.id || i.reminder)) {
         r.ack.due = t + r.ack.interval;
@@ -198,7 +201,7 @@ export async function deliver(runtime, work, item, send) {
     );
   } catch (error) {
     await save(runtime, work, item, (i, t, r, counts) => {
-      if (error.expired || error.cause?.expired) {
+      if (error?.expired || error?.cause?.expired) {
         i.status = 'expired';
       } else {
         failure(i, error, t, config, true);

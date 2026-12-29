@@ -103,6 +103,11 @@ export class Recovery {
     );
   }
   async capture(batch, { poll = false, history = false } = {}) {
+    if (!this.journal.stable) {
+      throw new Error(
+        'Durable intake requires a credential or durability.account'
+      );
+    }
     if (!Array.isArray(batch)) {
       throw new TypeError('Expected an update batch');
     }
@@ -118,7 +123,10 @@ export class Recovery {
       }
       if (!history) {
         const last = state.intake ?? state.created;
-        if (now - last >= (this.config.gapMs ?? 86400000)) {
+        if (
+          (state.connectionFailure !== undefined && now > last) ||
+          now - last >= (this.config.gapMs ?? 86400000)
+        ) {
           markGap(state, last, now);
         }
         state.intake = now;
@@ -258,6 +266,12 @@ export class Recovery {
       row.lease = lease;
       row.until = t + this.lease;
       if (row.status !== 'done') {
+        if (row.attempts >= (this.config.maxAttempts ?? 6)) {
+          row.status = 'exhausted';
+          delete row.lease;
+          delete row.until;
+          return;
+        }
         row.status = 'running';
         row.attempts++;
         row.route ??= this.backend();
@@ -353,7 +367,10 @@ export class Recovery {
         if (error?.deliveryFailure || error?.cause?.deliveryFailure) {
           r.status = 'done';
           r.finished = t;
-          r.disposition = 'delivery-failed';
+          r.disposition =
+            r.required && !r.intents.some((i) => answers(r, i))
+              ? 'missing-reply'
+              : 'delivery-failed';
         }
         if (Object.hasOwn(s.counts, r.reason)) {
           s.counts[r.reason]++;
@@ -468,7 +485,7 @@ export class Recovery {
       for (const item of items) {
         if (
           item.status === 'exhausted' ||
-          (duplicateRisk && item.status === 'uncertain')
+          (duplicateRisk && item !== row && item.status === 'uncertain')
         ) {
           item.status = 'pending';
           item.due = 0;
@@ -504,11 +521,9 @@ export class Recovery {
           ...coverage(s, chat),
         })),
         pending: pending.length,
-        oldestPending:
-          pending.reduce((old, r) => Math.min(old, r.received), Infinity) ===
-          Infinity
-            ? undefined
-            : pending.reduce((old, r) => Math.min(old, r.received), Infinity),
+        oldestPending: pending.length
+          ? pending.reduce((old, r) => Math.min(old, r.received), Infinity)
+          : undefined,
         receipts: rows.map((r) => ({
           key: r.key,
           stream: r.stream,
@@ -539,9 +554,15 @@ export function recovery(pacing, options) {
   }
 }
 
-export function accountRecovery(client, pacing, backend, handler) {
+export function accountRecovery(
+  client,
+  pacing,
+  backend,
+  handler,
+  protocol = 'mtproto'
+) {
   return recovery(pacing, {
-    protocol: 'mtproto',
+    protocol,
     backend,
     handle:
       handler ??
@@ -553,6 +574,9 @@ export function accountRecovery(client, pacing, backend, handler) {
         return run(update, work);
       }),
     send: async (method, params, options) => {
+      if (protocol === 'bot') {
+        return client.callBotApi(method, params, options);
+      }
       if (params.operationArgs) {
         return client.execute(method, ...params.operationArgs);
       }

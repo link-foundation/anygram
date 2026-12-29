@@ -182,7 +182,7 @@ function refusal(error) {
 
 export class Pacing {
   constructor(journal) {
-    this.journal = journal;
+    Object.defineProperty(this, 'journal', { value: journal });
   }
   update(change) {
     return this.journal.transaction('limits', (state, now) => {
@@ -233,6 +233,7 @@ export class Pacing {
           s.counts.skipped++;
         }
       });
+      signal?.throwIfAborted();
       throw error;
     }
   }
@@ -284,12 +285,12 @@ export class Pacing {
       send
     );
   }
-  run(method, params, options, send) {
+  async run(method, params, options, send) {
     if (!this.journal || active.current()?.value === method) {
       return send();
     }
     const frame = delivery.current()?.value;
-    if (frame?.runtime.pacing === this && outgoing(method)) {
+    if (frame?.runtime.journal.key === this.journal.key && outgoing(method)) {
       return frame.immediate(method, params, options, send, this);
     }
     return this.perform(method, params, options, send);
@@ -309,9 +310,12 @@ export class Pacing {
     }
   }
   health() {
+    if (!this.journal) {
+      throw new Error('Shared admission is disabled');
+    }
     return this.update((state, now) => ({
       ...state.counts,
-      queued: state.queue.length,
+      queued: state.queue.filter((q) => q.expires > now).length,
       sdkAttempts: 'unknown',
       stableAccount: this.journal.stable,
       scopes: Object.entries(state.scopes).map(([key, s]) => {

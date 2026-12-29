@@ -230,6 +230,13 @@ export class Mtproto {
       exchange: (request) => this.plainExchange(request, options),
     }).then(async ({ authKey, salt, timeOffset }) => {
       this.cipher = new MtprotoCipher(authKey);
+      if (this.pacing.journal && !this.pacing.journal.stable) {
+        this.pacing.journal.key = journal(
+          { authKey, durability: this.pacing.journal.config },
+          this
+        ).key;
+        this.pacing.journal.stable = true;
+      }
       this.salt = salt;
       this.timeOffset = timeOffset;
       await this.onSession?.(this.saveSession());
@@ -398,7 +405,7 @@ export class Mtproto {
         this,
         this.pacing,
         () => 'native',
-        onUpdate
+        onUpdate ?? previous
       );
       if (this.recovery) {
         const runtime = this.recovery;
