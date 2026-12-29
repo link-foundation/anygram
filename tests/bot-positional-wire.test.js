@@ -60,6 +60,7 @@ for (const backend of styles) {
     const server = await uploadServer({ maxRequests: cases.length });
     try {
       const bot = new Bot(token, {
+        durability: false,
         api: await selectedBotClient(backend, server.root, token),
       });
       const reason = new Error('cancel before dispatch');
@@ -84,6 +85,7 @@ for (const backend of styles) {
 
   it(`bounds nested positional upload preparation before ${backend} dispatch`, async () => {
     const bot = new Bot(token, {
+      durability: false,
       api: await selectedBotClient(backend, undefined, token),
     });
     let release;

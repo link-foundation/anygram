@@ -30,7 +30,7 @@ it('matches actual Telegraf wizard entry, steps, state, leave and reconstructed 
     const store = new Map();
     const trace = [];
     const makeBot = () => {
-      const bot = new Bot('123:offline');
+      const bot = new Bot('123:offline', { durability: false });
       bot.botInfo = info;
       const wizard = new Scenes.WizardScene(
         'greeting',
@@ -88,7 +88,7 @@ it('expires persisted scenes and lets unhandled updates continue like actual Tel
     ]);
     const scene = new Scenes.BaseScene('old');
     scene.use(() => assert.fail('Expired scene executed'));
-    const bot = new Bot('123:offline');
+    const bot = new Bot('123:offline', { durability: false });
     bot.botInfo = info;
     bot.use(session({ store, defaultSession: () => ({}) }));
     bot.use(new Scenes.Stage([scene]).middleware());
@@ -154,7 +154,7 @@ it('matches silent entry and reentry while accepting middleware objects for scen
       }
       return next();
     });
-    const bot = new Bot('123:offline');
+    const bot = new Bot('123:offline', { durability: false });
     bot.botInfo = info;
     bot.use(session({ defaultSession: () => ({}) }));
     bot.use(new Scenes.Stage([scene]).middleware());

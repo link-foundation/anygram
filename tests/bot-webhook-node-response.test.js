@@ -48,6 +48,7 @@ it('uses the Node JSON response contract when a framework also provides send', a
 
 it('retains Node response authority for direct shared Bot webhook replies', async () => {
   const bot = new Bot('123:response', {
+    durability: false,
     botInfo: { id: 123, is_bot: true, first_name: 'Response' },
     client: { canUseWebhookReply: () => true },
   });
@@ -66,6 +67,7 @@ it('retains Node response authority for direct shared Bot webhook replies', asyn
 
 it('retains the envelope send contract without Node header methods', async () => {
   const bot = new Bot('123:response', {
+    durability: false,
     botInfo: { id: 123, is_bot: true, first_name: 'Response' },
     client: { canUseWebhookReply: () => true },
   });

@@ -72,6 +72,7 @@ it('supports paired format tags, incoming captions, and literal hostile markup',
 it('sends and edits formatted bot text through the shared context and raw transport', async () => {
   const calls = [];
   const bot = new Bot('123:test', {
+    durability: false,
     fetch: async (url, options) => {
       calls.push(JSON.parse(options.body));
       return new Response(JSON.stringify({ ok: true, result: true }));

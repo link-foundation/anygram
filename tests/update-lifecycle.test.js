@@ -35,7 +35,10 @@ const update = (id) => ({
 });
 
 function clientForUpdates() {
-  const client = new Mtproto({ authKey: Buffer.alloc(256, 42) });
+  const client = new Mtproto({
+    durability: false,
+    authKey: Buffer.alloc(256, 42),
+  });
   client.call = async () => difference;
   return client;
 }

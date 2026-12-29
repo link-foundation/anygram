@@ -16,6 +16,7 @@ export function telegramMetadata(api) {
 export function configuredTelegraf(reference, telegram, options = {}) {
   const Constructor = reference ? OriginalTelegraf : Telegraf;
   const bot = new Constructor('123:options', {
+    durability: false,
     ...options,
     telegram,
     fetch: (url, init) => {

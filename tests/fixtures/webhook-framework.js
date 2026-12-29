@@ -192,6 +192,7 @@ export async function frameworkScenario(
   const botInfo = { id: 123, is_bot: true, first_name: 'Bot', username: 'bot' };
   const Constructor = reference ? OriginalBot : Bot;
   const bot = new Constructor('123:webhook', {
+    durability: false,
     botInfo,
     client: { canUseWebhookReply: () => true },
   });

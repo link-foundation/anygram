@@ -35,6 +35,7 @@ it('rejects competing in-process pollers for the same bot and releases ownership
   };
   const first = new Bot('550:shared', options);
   const second = new Bot('550:shared', {
+    durability: false,
     botInfo: { id: 123 },
     fetch: () => assert.fail('duplicate poll reached network'),
   });
@@ -61,6 +62,7 @@ it('subscribes to explicit membership updates independently of join service mess
     new_chat_member: { status: 'member' },
   };
   const bot = new Bot('1161:membership', {
+    durability: false,
     botInfo: { id: 123 },
     fetch: async (url, options) => {
       assert.deepEqual(JSON.parse(options.body).allowed_updates, [
@@ -86,6 +88,7 @@ it('subscribes to explicit membership updates independently of join service mess
 
 it('validates finite polling controls before connecting', async () => {
   const bot = new Bot('123:invalid', {
+    durability: false,
     fetch: () => assert.fail('invalid polling reached network'),
   });
   for (const options of [
@@ -102,6 +105,7 @@ describe('shared bot dispatch', () => {
   it('runs grammY middleware, commands and context replies exactly once', async () => {
     const calls = [];
     const bot = new Bot('123:test', {
+      durability: false,
       fetch: async (url, opts) => {
         calls.push(JSON.parse(opts.body));
         return fakeFetch();
@@ -123,7 +127,10 @@ describe('shared bot dispatch', () => {
     assert.deepEqual(calls, [{ chat_id: 77, text: 'Started' }]);
   });
   it('supports legacy event, once and onText callbacks for community-posts', async () => {
-    const bot = new TelegramBot('123:test', { fetch: fakeFetch });
+    const bot = new TelegramBot('123:test', {
+      durability: false,
+      fetch: fakeFetch,
+    });
     const events = [];
     bot.onText(/^\/start$/, (message, match) => {
       events.push([message.chat.id, match[0]]);
@@ -141,6 +148,7 @@ describe('shared bot dispatch', () => {
   it('waits for the complete handler before advancing the polling offset', async () => {
     const offsets = [];
     const bot = new Bot('123:test', {
+      durability: false,
       botInfo: { id: 123, username: 'testbot' },
       fetch: async (url, options) => {
         const params = JSON.parse(options.body);
@@ -159,6 +167,7 @@ describe('shared bot dispatch', () => {
   });
   it('propagates a handler failure even when the handler requests shutdown', async () => {
     const bot = new Bot('123:test', {
+      durability: false,
       botInfo: { id: 123, username: 'testbot' },
       fetch: async () =>
         new Response(JSON.stringify({ ok: true, result: [update(1)] })),
@@ -173,7 +182,7 @@ describe('shared bot dispatch', () => {
     assert.equal(bot.isRunning(), false);
   });
   it('authenticates webhook requests and rejects invalid payloads', async () => {
-    const bot = new Bot('123:test', { fetch: fakeFetch });
+    const bot = new Bot('123:test', { durability: false, fetch: fakeFetch });
     const handle = webhookCallback(bot, { secretToken: 'secret' });
     assert.equal(
       (

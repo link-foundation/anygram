@@ -10,6 +10,7 @@ export function selectedBotClient(backend, root, token) {
     'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },
   }[backend];
   return createClient({
+    durability: false,
     token,
     backend,
     native: backend === 'native',

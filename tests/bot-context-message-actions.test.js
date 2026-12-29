@@ -118,6 +118,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
   it(`pre-cancels all ${style} message actions without HTTP`, async () => {
     let requests = 0;
     const bot = new Constructor('actions:fixture', {
+      durability: false,
       fetch: async () => {
         requests++;
         return new Response(JSON.stringify({ ok: true, result: true }));
@@ -150,7 +151,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'actions:fixture'
         );
-        const bot = new Constructor('actions:fixture', { api: client });
+        const bot = new Constructor('actions:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(completeActionUpdate, bot.api, {}, bot.telegram);
         await ctx.forwardMessage(-1002, { direct_messages_topic_id: 0 });
         await ctx.react('12345', style === 'grammY' ? { is_big: true } : true);
@@ -205,7 +209,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'actions:fixture'
         );
-        const bot = new Constructor('actions:fixture', { api: client });
+        const bot = new Constructor('actions:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(actionUpdates.inline, bot.api, {}, bot.telegram);
         await assert.rejects(
           Promise.race([

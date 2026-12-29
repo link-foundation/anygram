@@ -21,7 +21,10 @@ const update = (id, text = '/start') => ({
   },
 });
 const bot = () =>
-  new Bot('reentrant:test', { botInfo: { id: 1, username: 'testbot' } });
+  new Bot('reentrant:test', {
+    durability: false,
+    botInfo: { id: 1, username: 'testbot' },
+  });
 
 async function settles(task) {
   let timer;

@@ -134,7 +134,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'delivery:fixture'
         );
-        const bot = new Constructor('delivery:fixture', { api: client });
+        const bot = new Constructor('delivery:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(deliveryUpdates.topic, bot.api, {}, bot.telegram);
         await ctx.replyWithLocation(1.5, 2.5);
         await ctx.replyWithMediaGroup([{ type: 'photo', media: 'photo:file' }]);
@@ -179,7 +182,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'delivery:fixture'
         );
-        const bot = new Constructor('delivery:fixture', { api: client });
+        const bot = new Constructor('delivery:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(deliveryUpdates.topic, bot.api, {}, bot.telegram);
         await assert.rejects(
           Promise.race([

@@ -56,7 +56,10 @@ it('retires unused response ownership when a handler completes', async () => {
 
 it('cleans processing ownership when ending an unused response throws', async () => {
   const failure = new Error('closed socket');
-  const bot = new Telegraf('123:webhook', { botInfo: { id: 123 } });
+  const bot = new Telegraf('123:webhook', {
+    durability: false,
+    botInfo: { id: 123 },
+  });
   const update = { update_id: 1 };
   await assert.rejects(
     bot.handleUpdate(update, {
@@ -74,6 +77,7 @@ it('retires a failed handler response before an independently queued update', as
   let context;
   const failure = new Error('middleware failed');
   const bot = new Bot('123:webhook', {
+    durability: false,
     client: { canUseWebhookReply: () => true },
     api: {
       callApi: async (...args) => {
@@ -104,6 +108,7 @@ it('retires a failed handler response before an independently queued update', as
 
 it('returns a JSON webhook operation from the Fetch callback', async () => {
   const bot = new Bot('123:webhook', {
+    durability: false,
     client: { canUseWebhookReply: () => true },
   });
   bot.use((ctx) => ctx.reply('fast'));

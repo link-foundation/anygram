@@ -19,12 +19,15 @@ const json = (value) => JSON.parse(JSON.stringify(value));
 
 function clients(file = { file_path: 'photos/example.jpg' }) {
   const reference = new ReferenceTelegram(token, { apiRoot: root });
-  const transport = new BotApi({ token, baseUrl: root });
+  const transport = new BotApi({ durability: false, token, baseUrl: root });
   const call = (method, params) =>
     Promise.resolve(method === 'getFile' ? file : json({ method, params }));
   reference.callApi = call;
   transport.callApi = call;
-  return { reference, actual: new Bot(token, { api: transport }).telegram };
+  return {
+    reference,
+    actual: new Bot(token, { durability: false, api: transport }).telegram,
+  };
 }
 
 function argumentValue({ name, fields }) {
@@ -177,6 +180,7 @@ it('retains embedded controls when final request fields are undefined', async ()
   const signal = new globalThis.AbortController().signal;
   let received;
   const api = new Bot(token, {
+    durability: false,
     api: {
       callApi: (...args) => {
         received = args;
@@ -206,6 +210,7 @@ it('preserves separate request controls on every public positional RPC', async (
   const extraSignal = new globalThis.AbortController().signal;
   let received;
   const api = new Bot(token, {
+    durability: false,
     api: {
       callApi: (...args) => {
         received = args;

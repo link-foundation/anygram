@@ -105,6 +105,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
   it(`retains ${style} administration deadlines and pre-cancellation`, async () => {
     let requests = 0;
     const bot = new Constructor('admin:fixture', {
+      durability: false,
       fetch: async () => {
         requests++;
         return new Response(JSON.stringify({ ok: true, result: true }));
@@ -163,7 +164,10 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
           server.root,
           'admin:fixture'
         );
-        const bot = new Constructor('admin:fixture', { api: client });
+        const bot = new Constructor('admin:fixture', {
+          durability: false,
+          api: client,
+        });
         const ctx = new Owned(adminUpdates.message, bot.api, {}, bot.telegram);
         await ctx.editForumTopic({ name: 'Edited' });
         await ctx.pinChatMessage(11);

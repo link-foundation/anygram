@@ -23,7 +23,11 @@ export function telegrafWebhookBot(reference, options = {}) {
   };
   const bot = reference
     ? new OriginalTelegraf('123:webhook', { handlerTimeout: 1000, ...options })
-    : new Telegraf('123:webhook', { api: { callApi: invoke }, ...options });
+    : new Telegraf('123:webhook', {
+        durability: false,
+        api: { callApi: invoke },
+        ...options,
+      });
   if (reference) {
     bot.telegram.callApi = invoke;
   }
