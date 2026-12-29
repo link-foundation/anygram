@@ -120,6 +120,28 @@ test('an aggregate annotation cannot excuse a checkout failure', () => {
   gate.steps.push({ name: 'checkout', conclusion: 'failure' });
   assert.deepEqual(classifyJobs([gate]).failed, ['Pipeline Status']);
 });
+test('both matrices require all three runtimes on every OS', () => {
+  const { jobs: workflow } = parse(
+    readFileSync('.github/workflows/release.yml', 'utf8')
+  );
+  for (const id of ['test', 'web-framework-integration']) {
+    const job = workflow[id];
+    assert.equal(job.strategy['fail-fast'], false);
+    assert.deepEqual(job.strategy.matrix.os, [
+      'ubuntu-24.04',
+      'macos-15-intel',
+      'windows-2025',
+    ]);
+    const suites = job.steps.filter((step) => step.name?.endsWith(' suite'));
+    assert.equal(suites.length, 3);
+    assert.match(suites[0].run, /^(npm test|node --test)/);
+    assert.match(suites[1].run, /^bun test/);
+    assert.match(suites[2].run, /^deno test/);
+    for (const step of suites) {
+      assert.ok(!step['continue-on-error']);
+    }
+  }
+});
 test('the status gate covers every job and rejects unexpectedly skipped checks', () => {
   const workflow = parse(readFileSync('.github/workflows/release.yml', 'utf8'));
   const names = Object.keys(workflow.jobs).filter((name) => name !== 'status');

@@ -249,7 +249,7 @@ jobs:
           node scripts/check-codeql-results.mjs codeql-results
 
   test:
-    name: Test (${{ matrix.runtime }} on ${{ matrix.os }})
+    name: Test (${{ matrix.os }})
     timeout-minutes: 20
     runs-on: ${{ matrix.os }}
     needs: [plan, preflight, quality, fast]
@@ -260,8 +260,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
-        runtime: [node, bun, deno]
+        # Share one checkout per OS across all three runtime steps.
+        os: [ubuntu-24.04, macos-15-intel, windows-2025]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -276,20 +276,25 @@ jobs:
         with:
           node-version: '24.x'
           package-manager-cache: false
-      - run: node scripts/ci-install.mjs
-      - if: matrix.runtime == 'bun'
+      - id: dependencies
+        run: node scripts/ci-install.mjs
+      - name: Run Node.js suite
+        run: npm test
+      - id: bun
+        if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.x
-      - if: matrix.runtime == 'deno'
+      - name: Run Bun suite
+        if: "!cancelled() && steps.bun.outcome == 'success'"
+        run: bun test ./tests/
+      - id: deno
+        if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - if: matrix.runtime == 'node'
-        run: npm test
-      - if: matrix.runtime == 'bun'
-        run: bun test ./tests/
-      - if: matrix.runtime == 'deno'
+      - name: Run Deno suite
+        if: "!cancelled() && steps.deno.outcome == 'success'"
         run: deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git
 
   terminal-integration:
@@ -327,7 +332,7 @@ jobs:
         run: node --test experiments/vendor-bot-wire.integration.js experiments/terminal-runtime/terminal-wire.integration.js
 
   web-framework-integration:
-    name: Web frameworks (${{ matrix.runtime }} on ${{ matrix.os }})
+    name: Web frameworks (${{ matrix.os }})
     timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     needs: [plan, preflight, quality, fast]
@@ -338,8 +343,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
-        runtime: [node, bun, deno]
+        # Share one checkout per OS across all three runtime steps.
+        os: [ubuntu-24.04, macos-15-intel, windows-2025]
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -355,20 +360,25 @@ jobs:
           node-version: '24.x'
           package-manager-cache: false
       - run: node scripts/ci-install.mjs
-      - run: node scripts/ci-install.mjs experiments/bot-framework-runtime
-      - if: matrix.runtime == 'bun'
+      - id: dependencies
+        run: node scripts/ci-install.mjs experiments/bot-framework-runtime
+      - name: Run Node.js suite
+        run: node --test experiments/bot-framework-runtime/*.integration.js
+      - id: bun
+        if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.x
-      - if: matrix.runtime == 'deno'
+      - name: Run Bun suite
+        if: "!cancelled() && steps.bun.outcome == 'success'"
+        run: bun test ./experiments/bot-framework-runtime/*.integration.js
+      - id: deno
+        if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - if: matrix.runtime == 'node'
-        run: node --test experiments/bot-framework-runtime/*.integration.js
-      - if: matrix.runtime == 'bun'
-        run: bun test ./experiments/bot-framework-runtime/*.integration.js
-      - if: matrix.runtime == 'deno'
+      - name: Run Deno suite
+        if: "!cancelled() && steps.deno.outcome == 'success'"
         working-directory: experiments/bot-framework-runtime
         run: deno test --no-config --node-modules-dir=manual --allow-read --allow-env --allow-net=127.0.0.1 ./*.integration.js
 
