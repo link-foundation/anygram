@@ -313,6 +313,7 @@ jobs:
           grep -q '^# skipped 0$' contracts.tap
           grep -q '^# todo 0$' contracts.tap
           node experiments/durable-crash.mjs
+          node examples/outage-recovery.mjs
 
       - name: Run tests (Node.js)
         if: matrix.runtime == 'node'
