@@ -1,3 +1,4 @@
+import { isolatedJournal } from './durability.js';
 import { objectRequest, requestOf, gramRequest } from '../../src/requests.js';
 import { Anygram, createAdapter } from '../../src/index.js';
 import { TlCodec } from '../../src/tl.js';
@@ -98,6 +99,7 @@ export const wireValue = (value) => codec.encode(canonical(value));
 export async function ownedMessage(style, source = messagePage(), action) {
   const calls = [];
   const client = new Anygram({
+    durability: isolatedJournal(),
     adapters: [
       createAdapter(
         'native',

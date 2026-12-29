@@ -1,3 +1,4 @@
+import { isolatedJournal } from '../tests/fixtures/durability.js';
 import { Mtproto } from '../src/mtproto.js';
 import { framedServerFor } from '../tests/fixtures/tcp-server.js';
 
@@ -61,6 +62,7 @@ export async function secretRpcPeer(handle) {
     );
   });
   const client = new Mtproto({
+    durability: isolatedJournal(),
     apiId: 777,
     authKey: Buffer.alloc(256, 42),
     transport: 'tcp',

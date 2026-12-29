@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import {
@@ -201,6 +202,7 @@ for (const [style, Client, Logger, sessions, Vendor] of [
           : { _: 'updatesTooLong' };
       });
       const client = new Anygram({
+        durability: isolatedJournal(),
         adapters: [createAdapter('native', remote.client, { kind: 'mtproto' })],
       });
       if (disabled) {

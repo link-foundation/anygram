@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Anygram, createAdapter } from '../src/index.js';
@@ -88,6 +89,7 @@ function harness(handle = response) {
     output = [];
   let configured = 0;
   const client = new Anygram({
+    durability: isolatedJournal(),
     adapters: [
       createAdapter('mtproto', {
         connect: async () => {},
@@ -304,6 +306,7 @@ it('runs a parsed CLI join and history request over independent encrypted native
   const peer = await secretRpcPeer(response);
   const output = [];
   const client = new Anygram({
+    durability: isolatedJournal(),
     adapters: [createAdapter('mtproto', peer.client)],
   });
   try {
