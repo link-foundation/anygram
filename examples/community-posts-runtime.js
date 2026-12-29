@@ -35,6 +35,8 @@ export async function createCommunityBot({
     native: backend === 'native',
   });
   return new TelegramBot(token, {
+    durability:
+      options.durability === false ? false : { backend, ...options.durability },
     api: {
       async callApi(method, params, request = {}) {
         const scope = createRequestScope({

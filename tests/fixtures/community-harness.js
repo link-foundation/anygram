@@ -88,7 +88,7 @@ export async function communityFixture({
     }
     const OriginalBot = class extends TelegramBot {
       constructor(token) {
-        super(token, { api: transport });
+        super(token, { durability: false, api: transport });
       }
     };
     bot = new Function('require', 'Date', `${source}\nreturn bot;`)(

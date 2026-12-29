@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Composer as Reference, Context as ReferenceContext } from 'telegraf';
@@ -430,7 +431,10 @@ it('matches Telegraf reaction additions, removals, object triggers and first mat
 });
 
 it('shares fluent registrations and static helpers with the selected Telegraf bot runner', async () => {
-  const bot = new owned.Telegraf('composer:fixture', { botInfo: me });
+  const bot = new owned.Telegraf('composer:fixture', {
+    durability: isolatedJournal(),
+    botInfo: me,
+  });
   const trace = [];
   assert.equal(
     bot.use(owned.Telegraf.optional(true, handler(trace, 'optional'))),

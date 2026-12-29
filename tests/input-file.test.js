@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
@@ -15,6 +16,7 @@ function transport(options = {}) {
   return {
     uploads,
     api: new anygram.BotApi({
+      durability: isolatedJournal(),
       token: 'upload:fixture',
       fetch: async (url, { body }) => {
         assert(body instanceof FormData);
@@ -64,6 +66,7 @@ it('uploads explicit local paths and file URLs without changing plain file IDs',
       { bytes, filename: 'url.bin' },
     ]);
     const raw = new anygram.BotApi({
+      durability: isolatedJournal(),
       token: 'upload:fixture',
       fetch: async (url, { body }) => {
         assert.equal(JSON.parse(body).document, path);

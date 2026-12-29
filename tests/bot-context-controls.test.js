@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api as GrammyApi, Context as GrammyContext } from 'grammy';
@@ -319,6 +320,7 @@ for (const backend of [
 ]) {
   it(`bounds a blocked context upload before the selected ${backend} dispatch`, async () => {
     const api = await createClient({
+      durability: isolatedJournal(),
       token: 'controls:fixture',
       backend,
       native: backend === 'native',

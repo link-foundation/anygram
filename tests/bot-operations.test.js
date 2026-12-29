@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
@@ -37,6 +38,7 @@ function clientFor(style, root) {
     'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },
   }[style];
   return createClient({
+    durability: isolatedJournal(),
     token,
     backend: style,
     native: style === 'native',

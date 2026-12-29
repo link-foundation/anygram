@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
@@ -146,6 +147,7 @@ for (const backend of [
         'node-telegram-bot-api': { apiRoot: server.root, maxRetries: 0 },
       }[backend];
       const bot = await createCommunityBot({
+        durability: isolatedJournal(),
         token: '12345:abcdefghijklmnopqrstuvwxyz_123456',
         backend,
         baseUrl: server.root,
