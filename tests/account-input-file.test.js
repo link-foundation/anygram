@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -209,7 +210,7 @@ for (const encrypted of [false, true]) {
         // Exercise the blocked stage without racing disk admission against 10 ms.
         const pending = encrypted
           ? uploadEncryptedFile(invoke, input, options)
-          : account(invoke, false).uploadFile(input, options);
+          : account(invoke, isolatedJournal()).uploadFile(input, options);
         await assert.rejects(
           pending,
           (error) => error.type === 'NETWORK_ERROR'

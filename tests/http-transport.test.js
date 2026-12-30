@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { BotApi } from '../src/index.js';
@@ -8,7 +9,11 @@ const json = (value, status = 200) =>
 
 const clients = (fetcher) => [
   {
-    client: new BotApi({ token: '123:secret', fetch: fetcher }),
+    client: new BotApi({
+      durability: isolatedJournal(),
+      token: '123:secret',
+      fetch: fetcher,
+    }),
     request(options) {
       return this.client.getMe(options);
     },
@@ -46,6 +51,7 @@ describe('HTTP transport resource boundaries', () => {
       [{ result: {} }, 200],
     ]) {
       const client = new BotApi({
+        durability: isolatedJournal(),
         token: '123:secret',
         fetch: async () => json(envelope, status),
       });
@@ -77,6 +83,7 @@ describe('HTTP transport resource boundaries', () => {
         { highWaterMark: 0 }
       );
       const client = new BotApi({
+        durability: isolatedJournal(),
         token: '123:secret',
         maxResponseBytes: kind === 'json' ? 8 : 1024,
         fetch: async (url) =>
