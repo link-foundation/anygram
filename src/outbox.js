@@ -114,7 +114,8 @@ async function accept(runtime, work, item, value) {
     value,
     statusEvidence(item, work.row),
     runtime.protocol,
-    runtime.journal.sender
+    runtime.journal.sender,
+    work.row
   );
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';

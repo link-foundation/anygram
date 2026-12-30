@@ -373,14 +373,7 @@ it('holds lost confirmations across workers and recovers once on every transport
           }
           return {
             accepted: true,
-            value: bot
-              ? message(params, 19, 1)
-              : {
-                  id: 19,
-                  out: true,
-                  peer_id: { user_id: 10 },
-                  message: 'result',
-                },
+            value: confirmedMessage(name, params, bot),
           };
         },
       });
@@ -749,3 +742,31 @@ it('correlates TDLib pending sends by old ID and chat after restart', async () =
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+function confirmedMessage(name, params, bot) {
+  if (bot) {
+    return message(params, 19, 1);
+  }
+  if (name === 'tdl') {
+    return {
+      id: 19,
+      chat_id: 10,
+      is_outgoing: true,
+      content: { text: { text: 'result' } },
+    };
+  }
+  return {
+    updates: [
+      { _: 'updateMessageID', random_id: params.random_id, id: 19 },
+      {
+        _: 'updateNewMessage',
+        message: {
+          id: 19,
+          out: true,
+          peer_id: { user_id: 10 },
+          message: 'result',
+        },
+      },
+    ],
+  };
+}

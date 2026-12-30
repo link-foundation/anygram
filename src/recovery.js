@@ -240,7 +240,7 @@ export class Recovery {
     }
     const info = eventInfo(update);
     const intents = replies.map(({ method, params, value }, index) =>
-      prepareReply(this, { method, params, value }, index)
+      prepareReply(this, { method, params, value }, index, info)
     );
     return await this.tx((state, now) => {
       if (state.rows[info.key] || state.retired[info.key]) {

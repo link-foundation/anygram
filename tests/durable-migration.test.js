@@ -181,6 +181,17 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
     undefined
   );
   assert.equal(evidence('sendMessage', { message_id: 1 }, p), undefined);
+  assert.equal(
+    evidence(
+      'sendMessage',
+      { ...ok, reply_to_message: { message_id: 9, from: { id: 55 } } },
+      p,
+      'bot',
+      123,
+      { sender: '20', id: '9' }
+    ),
+    undefined
+  );
   assert.equal(evidence('copyMessage', { message_id: 1 }, p).kind, 'limited');
   assert.equal(
     evidence('editMessageText', true, { inline_message_id: 'i' }).kind,
@@ -208,6 +219,10 @@ it('checks every MTProto mapping and rejects conflicting messages and TDLib pend
       'mtproto'
     );
   assert.ok(check(message));
+  assert.equal(
+    evidence('messages.sendMessage', message, p, 'mtproto'),
+    undefined
+  );
   assert.equal(check({ ...message, message: 'old' }), undefined);
   assert.equal(check(message, { ...mapping, random_id: 5n }), undefined);
   assert.equal(

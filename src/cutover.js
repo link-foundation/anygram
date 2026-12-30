@@ -3,7 +3,7 @@ import { eventInfo, answers, evidence } from './receipts.js';
 import { outgoing } from './pacing.js';
 import { markGap } from './coverage.js';
 
-export function prepareReply(runtime, reply, index) {
+export function prepareReply(runtime, reply, index, info) {
   const {
     method,
     params,
@@ -22,7 +22,7 @@ export function prepareReply(runtime, reply, index) {
   }
   const receipt =
     status === 'accepted'
-      ? evidence(method, value, params, 'bot', runtime.journal.sender)
+      ? evidence(method, value, params, 'bot', runtime.journal.sender, info)
       : undefined;
   if (status === 'accepted' && !receipt) {
     throw new Error('Invalid imported reply evidence');
@@ -91,7 +91,9 @@ function prepare(runtime, record) {
   }
   const info = eventInfo(update);
   const work = digest(`${runtime.journal.key}/${info.key}`);
-  const intents = replies.map((reply, i) => prepareReply(runtime, reply, i));
+  const intents = replies.map((reply, i) =>
+    prepareReply(runtime, reply, i, info)
+  );
   if (state !== 'processed' && intents.length) {
     throw new Error('Only processed work can have replies');
   }

@@ -136,6 +136,13 @@ function original(m, p) {
     return true;
   }
   const target = m.reply_to_message;
+  if (
+    p.originalSender !== undefined &&
+    target?.from &&
+    !same(target.from.id, p.originalSender)
+  ) {
+    return false;
+  }
   return (
     same(target?.message_id, reply) &&
     (!target?.chat ||
@@ -241,11 +248,16 @@ function route(m, p, ctx, index) {
   return true;
 }
 function partsOf(value, p, protocol, edit) {
+  if (protocol === 'mtproto') {
+    if (Array.isArray(value?.updates)) {
+      return mapped(value.updates, p, edit);
+    }
+    if (randomId(p) !== undefined || p.multi_media || p.multiMedia) {
+      return [];
+    }
+  }
   if (Array.isArray(value)) {
     return value;
-  }
-  if (protocol !== 'bot' && Array.isArray(value?.updates)) {
-    return mapped(value.updates, p, edit);
   }
   if (protocol === 'tdlib' && Array.isArray(value?.messages)) {
     return value.messages;
@@ -307,7 +319,7 @@ function verify(method, value, p, protocol, sender) {
       : undefined,
   };
 }
-export function evidence(method, value, params, protocol = 'bot', sender) {
+export function evidence(method, value, params, protocol = 'bot', sender, row) {
   if (!outgoing(method)) {
     return;
   }
@@ -316,6 +328,19 @@ export function evidence(method, value, params, protocol = 'bot', sender) {
       params.operationArgs && method === 'sendMessage'
         ? { ...params, text: params.operationArgs[1] }
         : params;
+    if (
+      protocol === 'bot' &&
+      row?.sender &&
+      String(request.reply_parameters?.message_id) === row.id
+    ) {
+      return verify(
+        method,
+        value,
+        { ...request, originalSender: row.sender },
+        protocol,
+        sender
+      );
+    }
     return verify(method, value, request, protocol, sender);
   } catch {
     // Malformed or unsupported rendering cannot establish acceptance.
