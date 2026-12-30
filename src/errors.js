@@ -13,6 +13,7 @@ export class UnsupportedError extends Error {
       `Operation ${operation} is unavailable${backend ? ` on ${backend}` : ''}`
     );
     this.name = 'UnsupportedError';
+    this.version = 1;
     this.operation = operation;
     this.backend = backend;
   }
@@ -110,4 +111,10 @@ export function waitSeconds(message) {
       message
     );
   return match ? Number(match[1]) : undefined;
+}
+
+export function setupFailure(code) {
+  return /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT|ERR_TLS_CERT_ALTNAME_INVALID|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE|DEPTH_ZERO_SELF_SIGNED_CERT)$/.test(
+    code
+  );
 }

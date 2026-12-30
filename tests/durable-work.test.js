@@ -1,3 +1,4 @@
+import { message } from './durable-fixtures.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -38,7 +39,7 @@ function scenario(title, run) {
             calls.push({ method, params, time });
             return invoke
               ? invoke(method, params)
-              : { message_id: calls.length };
+              : message(params, calls.length);
           },
         },
       });
@@ -108,7 +109,7 @@ scenario(
         if (p.text === 'looking up') {
           throw new Error('TLS');
         }
-        return { message_id: 7 };
+        return message(p, 7);
       }
     );
     await client.handleUpdate(update(1, '/limits'));
@@ -219,11 +220,11 @@ scenario(
         });
         ctx.delivery.reply('third');
       },
-      (method) => {
+      (method, p) => {
         if (method === 'sendDocument') {
           throw { code: 429, message: 'retry after 8' };
         }
-        return { message_id: 1 };
+        return message(p, 1);
       }
     );
     await worker.handleUpdate(source);
@@ -327,7 +328,10 @@ scenario(
     assert.equal((await app.recovery.health()).pending, 1);
     advance(60000);
     const next = bot(undefined, undefined, {
-      reconcileWrite: () => ({ accepted: true, value: { message_id: 41 } }),
+      reconcileWrite: ({ params }) => ({
+        accepted: true,
+        value: message(params, 41),
+      }),
     });
     await next.recovery.reconcile();
     assert.equal(calls.length, 1);
@@ -379,7 +383,7 @@ scenario(
         {
           method: 'sendMessage',
           params: { chat_id: 7 },
-          value: { message_id: 11 },
+          value: message({ chat_id: 7 }, 11),
         },
       ],
     };

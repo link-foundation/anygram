@@ -1,6 +1,6 @@
 import { recovery } from './recovery.js';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { classify } from './receipts.js';
+import { classify, retryable } from './receipts.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { BotApi } from './bot-api.js';
@@ -284,7 +284,7 @@ export class Bot extends Composer {
         const reason = classify(error);
         await runtime.failure(reason === 'transport' ? 'stalls' : reason);
         if (
-          !['transport', 'server', 'flood'].includes(reason) ||
+          !retryable(reason) ||
           ++attempts >= (runtime.config.maxAttempts ?? 6) ||
           count + 1 >= maxPolls
         ) {

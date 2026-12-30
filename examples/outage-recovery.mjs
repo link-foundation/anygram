@@ -17,9 +17,24 @@ try {
       botInfo: { id: 7, username: 'demo_bot' },
       api: {
         callApi(method, p) {
+          if (method === 'editMessageText') {
+            return {
+              message_id: p.message_id,
+              chat: { id: 9 },
+              from: { id: 7 },
+              reply_to_message: { message_id: p.message_id + 1 },
+              text: p.text,
+            };
+          }
           assert.equal(method, 'sendMessage');
           sent.push(p.text);
-          return { message_id: sent.length };
+          return {
+            message_id: sent.length,
+            chat: { id: 9 },
+            from: { id: 7 },
+            text: p.text,
+            reply_to_message: p.reply_parameters,
+          };
         },
       },
       durability: {
@@ -55,7 +70,7 @@ try {
         update: update(1, 0),
         job: { id: 1 },
         request: { chat_id: 9 },
-        response: { message_id: 21 },
+        response: { message_id: 21, chat: { id: 9 }, from: { id: 7 } },
       },
     ],
     authorized: (ctx) => ctx.from.id === 3,
@@ -93,6 +108,13 @@ try {
   await app.handleUpdate(original);
   await app.handleUpdate(update(1, 0));
   assert.deepEqual(sent, ['Scheduled job 2', 'Scheduled job 3']);
+  for (const id of ['2', '3']) {
+    await app.recovery.updateStatus(id, {
+      revision: 1,
+      final: true,
+      text: 'Completed',
+    });
+  }
   assert.equal((await app.recovery.health()).pending, 0);
   console.log(
     'Three accounted commands, two new jobs and two confirmed replies'

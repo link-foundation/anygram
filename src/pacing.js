@@ -37,16 +37,20 @@ function destination(params) {
     }
   }
 }
-function describe(method, params, options) {
-  const peer = destination(params);
-  const write = outgoing(method);
+function weight(params) {
   const batch =
     params.media ??
+    params.input_message_contents ??
     params.multi_media ??
     params.multiMedia ??
     params.message_ids ??
     params.id;
-  const cost = write && Array.isArray(batch) ? Math.max(1, batch.length) : 1;
+  return Array.isArray(batch) ? Math.max(1, batch.length) : 1;
+}
+function describe(method, params, options) {
+  const peer = destination(params);
+  const write = outgoing(method);
+  const cost = write ? weight(params) : 1;
   const group =
     /^(?:-|chat|channel)/.test(peer) || params.chat_type === 'group';
   const priority =
@@ -56,6 +60,12 @@ function describe(method, params, options) {
   const target = peer === undefined ? '' : digest(peer);
   return {
     write,
+    method,
+    topic:
+      params.message_thread_id ??
+      params.direct_messages_topic_id ??
+      params.reply_to?.top_msg_id,
+    paid: params.allow_paid_broadcast === true,
     priority,
     cost,
     group,
@@ -91,16 +101,34 @@ function windowEnd(scope, now, window, limit, cost) {
   }
   return 0;
 }
+function totals(scope, now, windowMs) {
+  let requests = 0,
+    messages = 0;
+  for (const [t, cost] of scope.samples) {
+    if (t > now - windowMs) {
+      requests++;
+      messages += cost;
+    }
+  }
+  return { windowMs, requests, messages };
+}
 function record(scope, now, cost) {
   scope.samples.push([now, cost]);
-  scope.peak = Math.max(
-    scope.peak,
-    scope.samples.reduce((s, [, n]) => s + n, 0)
+  scope.peak = Math.max(scope.peak, totals(scope, now, 60000).messages);
+  scope.secondPeak = Math.max(
+    scope.secondPeak ?? 0,
+    totals(scope, now, 1000).messages
   );
   scope.last = now;
 }
 
-function admissionTime(scope, chat, broadcast, now, { group, cost, priority }) {
+function admissionTime(
+  scope,
+  chat,
+  broadcast,
+  now,
+  { group, cost, priority, paid }
+) {
   const last = chat?.samples.at(-1);
   let due = Math.max(
     scope.until,
@@ -116,19 +144,53 @@ function admissionTime(scope, chat, broadcast, now, { group, cost, priority }) {
   if (broadcast) {
     due = Math.max(
       due,
-      windowEnd(broadcast, now, 1000, priority ? 30 : 26, cost)
+      windowEnd(broadcast, now, 1000, paid ? 1000 : priority ? 30 : 26, cost)
     );
   }
   return due;
 }
+function metrics(state, now, request) {
+  const { key, method, topic, group, target, write } = request;
+  const keys = [
+    [key, 'destination'],
+    ['account', 'account'],
+    [`method/${digest(method)}`, 'method'],
+  ];
+  if (target && write) {
+    keys.push([`peer/${target}`, 'chat']);
+    if (group) {
+      keys.push([`group/${target}`, 'group']);
+    }
+    if (topic !== undefined) {
+      keys.push([`topic/${digest([target, topic].join('/'))}`, 'topic']);
+    }
+  }
+  if (write) {
+    keys.push(['broadcast', 'broadcast']);
+  }
+  return keys.map(([id, kind]) => {
+    const s = model(state, id, now);
+    s.kind = kind;
+    if (kind === 'method' || kind === 'destination') {
+      s.method = method;
+    }
+    return s;
+  });
+}
+function observeDelay(scopes, wait) {
+  for (const s of scopes) {
+    if (wait < 0) {
+      s.skipped = (s.skipped ?? 0) + 1;
+    } else {
+      s.localDelayMs = (s.localDelayMs ?? 0) + wait;
+    }
+  }
+}
 function admission(state, now, request, id, limit) {
   const { write, cost, target, key } = request;
   state.queue = state.queue.filter((q) => q.expires > now);
+  const scopes = metrics(state, now, request);
   const index = state.queue.findIndex((q) => q.id === id);
-  if (index < 0 && state.queue.length >= limit) {
-    state.counts.skipped++;
-    return -1;
-  }
   const ahead = state.queue
     .slice(0, index < 0 ? undefined : index)
     .some((q) => q.key === key || (write && q.write && target === q.target));
@@ -138,6 +200,11 @@ function admission(state, now, request, id, limit) {
   const broadcast = write ? model(state, 'broadcast', now) : undefined;
   const due = admissionTime(scope, chat, broadcast, now, request);
   if (due > now || ahead) {
+    if (index < 0 && state.queue.length >= limit) {
+      state.counts.skipped++;
+      observeDelay(scopes, -1);
+      return -1;
+    }
     const slot = {
       id,
       key,
@@ -151,17 +218,15 @@ function admission(state, now, request, id, limit) {
     } else {
       state.queue[index] = slot;
     }
-    return Math.max(due - now, ahead ? 50 : 0);
+    const delay = Math.max(due - now, 25 * Number(ahead));
+    observeDelay(scopes, delay);
+    return ahead ? 'queued' : delay;
   }
   if (index >= 0) {
     state.queue.splice(index, 1);
   }
-  record(scope, now, 1);
-  if (chat) {
-    record(chat, now, cost);
-  }
-  if (broadcast) {
-    record(broadcast, now, cost);
+  for (const s of scopes) {
+    record(s, now, write ? cost : 0);
   }
   state.counts.requests++;
   if (write) {
@@ -216,9 +281,15 @@ export class Pacing {
     try {
       for (;;) {
         signal?.throwIfAborted();
-        const wait = await this.update((s, t) =>
-          admission(s, t, request, id, maxQueue)
-        );
+        const { wait, at } = await this.update((s, t) => ({
+          wait: admission(s, t, request, id, maxQueue),
+          at: t,
+        }));
+        if (wait === 'queued') {
+          // Contention polls wait for another transaction, not Telegram time.
+          await delay(25, undefined, { signal });
+          continue;
+        }
         if (wait < 0) {
           throw new TelegramError('Admission queue full', {
             type: 'QUEUE_FULL',
@@ -228,20 +299,23 @@ export class Pacing {
           return;
         }
         const deadline = beforeSend.current()?.value.deadline;
-        const remaining =
-          deadline === undefined ? Infinity : deadline - this.journal.now();
+        const remaining = deadline === undefined ? Infinity : deadline - at;
         if (remaining <= wait) {
           throw Object.assign(new Error('Admission exceeds deadline'), {
             expired: true,
           });
         }
-        await sleep(Math.min(wait, 2147483647), signal);
+        const ms = at + wait - this.journal.now();
+        if (ms > 0) {
+          await sleep(Math.min(ms, 2147483647), signal);
+        }
       }
     } catch (error) {
-      await this.update((s) => {
+      await this.update((s, t) => {
         s.queue = s.queue.filter((q) => q.id !== id);
-        if (signal?.aborted) {
+        if (signal?.aborted || error.expired) {
           s.counts.skipped++;
+          observeDelay(metrics(s, t, request), -1);
         }
       });
       signal?.throwIfAborted();
@@ -269,6 +343,9 @@ export class Pacing {
           : scope;
       affected.penalty = Math.min(60000, Math.max(1000, affected.penalty * 2));
       affected.measured = now;
+      affected.retryReason = remote ? '429' : slow ? 'slow-mode' : 'flood-wait';
+      affected.serverWaitMs =
+        seconds > 0 ? Math.ceil(1000 * seconds) : undefined;
       const backoff =
         affected.penalty * (1 + (this.journal.config.random ?? Math.random)());
       const wait = seconds > 0 ? Math.ceil(seconds * 1000) : Math.ceil(backoff);
@@ -351,6 +428,23 @@ export class Pacing {
       throw error;
     }
   }
+  importCooldowns(entries, dryRun) {
+    const requests = entries.map(({ method, params, until }) => {
+      if (!method || !params || !Number.isSafeInteger(until) || until < 0) {
+        throw new Error('Invalid imported cooldown');
+      }
+      return { ...describe(method, params), until };
+    });
+    if (!dryRun && entries.length) {
+      return this.update((s, t) => {
+        for (const request of requests) {
+          const [scope] = metrics(s, t, request);
+          scope.until = Math.max(scope.until, request.until);
+          scope.retryReason = 'imported';
+        }
+      });
+    }
+  }
   health() {
     if (!this.journal) {
       throw new Error('Shared admission is disabled');
@@ -362,12 +456,26 @@ export class Pacing {
       stableAccount: this.journal.stable,
       scopes: Object.entries(state.scopes).map(([key, s]) => {
         model(state, key, now);
+        const second = totals(s, now, 1000),
+          minute = totals(s, now, 60000);
+        const window = key === 'broadcast' ? second : minute;
         return {
           key,
+          kind: s.kind ?? 'legacy',
+          method: s.method,
+          second,
+          minute,
+          ...window,
+          estimate: { broadcast: 30, group: 20, chat: 1 }[s.kind],
+          estimateWindowMs: s.kind === 'group' ? 60000 : 1000,
+          localDelayMs: s.localDelayMs ?? 0,
+          skipped: s.skipped ?? 0,
+          retryReason: s.retryReason,
+          serverWaitMs: s.serverWaitMs,
           source: s.penalty ? 'observed' : 'estimate',
           ageMs: now - (s.measured ?? s.last ?? now),
-          peak: s.peak,
-          usage: s.samples.reduce((total, [, cost]) => total + cost, 0),
+          peak: key === 'broadcast' ? (s.secondPeak ?? 0) : s.peak,
+          usage: window.messages,
           cooldownMs: Math.max(0, s.until - now),
         };
       }),

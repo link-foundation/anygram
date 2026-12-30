@@ -125,6 +125,8 @@
   },
   "files": [
     "src/",
+    "docs/durability.md",
+    "examples/hive-mind.mjs",
     "README.md",
     "LICENSE"
   ],

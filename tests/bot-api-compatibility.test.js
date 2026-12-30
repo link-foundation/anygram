@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api, GrammyError } from 'grammy';
@@ -200,6 +201,7 @@ it('preserves actual grammY and Telegraf structured error data through normaliza
 
 it('redacts tokens from all structured native Bot API error aliases', async () => {
   const api = new BotApi({
+    durability: isolatedJournal(),
     token: '123:secret',
     fetch: async () =>
       new Response(

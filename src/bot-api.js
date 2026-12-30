@@ -1,6 +1,6 @@
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
-import { TelegramError, botApiError } from './errors.js';
+import { TelegramError, botApiError, setupFailure } from './errors.js';
 import { methodProxy } from './requests.js';
 import { botTextParams } from './formatting.js';
 import { uploadBody } from './bot-api-upload.js';
@@ -85,6 +85,7 @@ export class BotApi extends BotOperations {
         if (error instanceof TelegramError) {
           throw error;
         }
+        const code = error?.cause?.code ?? error?.code;
         // Fetch error messages often contain the entire credential-bearing URL.
         throw new TelegramError(
           signal?.aborted
@@ -94,9 +95,7 @@ export class BotApi extends BotOperations {
               : 'Bot API network request failed',
           {
             type: 'NETWORK_ERROR',
-            code: ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].find(
-              (code) => code === (error?.cause?.code ?? error?.code)
-            ),
+            code: setupFailure(code) ? code : undefined,
           }
         );
       }

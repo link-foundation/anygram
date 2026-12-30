@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { Bot, FileJournal } from '../src/index.js';
+import { Bot, WorkerJournal } from '../src/index.js';
 
 const [script, root, stop] = process.argv.slice(1);
 const update = {
@@ -18,7 +18,7 @@ const update = {
   message: { message_id: 11, chat: { id: 7 }, from: { id: 8 }, text: '/run' },
 };
 async function exercise(directory, cut, restart) {
-  const journal = new FileJournal(directory);
+  const journal = new WorkerJournal(directory);
   let boundary = 0;
   const checkpoint = () => {
     if (++boundary === cut) {
@@ -26,9 +26,9 @@ async function exercise(directory, cut, restart) {
     }
   };
   const store = {
-    transaction(key, change) {
+    async transaction(key, change) {
       checkpoint();
-      const value = journal.transaction(key, change);
+      const value = await journal.transaction(key, change);
       checkpoint();
       return value;
     },
@@ -39,7 +39,13 @@ async function exercise(directory, cut, restart) {
     writeFileSync(path(name), value, { flag: 'wx' });
     checkpoint();
   };
-  const response = { message_id: 12 };
+  const response = {
+    message_id: 12,
+    chat: { id: 7 },
+    from: { id: 7 },
+    text: 'scheduled',
+    reply_to_message: { message_id: 11 },
+  };
   const bot = new Bot('7:example', {
     botInfo: { id: 7 },
     api: {

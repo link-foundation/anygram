@@ -1,3 +1,6 @@
+import { tdConfirmation } from './evidence.js';
+import { statusEvidence, recordStatus, compactRetry } from './status.js';
+import { TelegramError } from './errors.js';
 import { beforeSend } from './pacing.js';
 import { pack, unpack } from './journal.js';
 import { evidence, failure } from './receipts.js';
@@ -6,6 +9,8 @@ export function settled(row) {
   return (
     row.status === 'done' &&
     row.disposition !== 'missing-reply' &&
+    (!row.required ||
+      row.intents.some((i) => !i.optional && i.receipt?.kind === 'message')) &&
     (!row.ack || row.ack.status === 'acknowledged') &&
     row.intents.every(
       (item) =>
@@ -26,7 +31,7 @@ export function confirmCallback(state, update, now) {
   const row = Object.values(state.rows).find(
     (r) => r.ack?.token === query.data
   );
-  if (!row) {
+  if (!row || row.ack.status !== 'waiting') {
     return false;
   }
   const sent = row.intents.some(
@@ -36,6 +41,7 @@ export function confirmCallback(state, update, now) {
   );
   if (
     !sent ||
+    !sameCallbackScope(query.message, row) ||
     String(query.from?.id) !== row.sender ||
     String(query.message?.chat?.id) !== row.chat
   ) {
@@ -106,18 +112,23 @@ async function accept(runtime, work, item, value) {
   const receipt = evidence(
     item.method,
     value,
-    unpack(item.payload),
-    runtime.protocol
+    statusEvidence(item, work.row),
+    runtime.protocol,
+    runtime.journal.sender,
+    work.row
   );
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';
     i.receipt = receipt;
-    i.response = pack(value);
-    if (receipt) {
-      delete i.reason;
+    if (receipt || !i.response?.sending_state) {
+      i.response = pack(value);
     }
     if (receipt) {
-      counts.verified++;
+      recordStatus(r, i, t);
+      delete i.reason;
+      if (receipt.kind === 'message') {
+        counts.verified++;
+      }
       if (r.ack?.status === 'waiting' && (i.id === r.ack.id || i.reminder)) {
         r.ack.due = t + r.ack.interval;
       }
@@ -143,11 +154,18 @@ export async function deliver(runtime, work, item, send) {
       id: item.id,
       method: item.method,
       params,
+      previous: unpack(item.response),
     });
     if (result?.accepted) {
-      return accept(runtime, work, item, result.value);
+      const confirmed =
+        runtime.protocol === 'tdlib'
+          ? tdConfirmation(unpack(item.response), result.value)
+          : result.value;
+      if (confirmed !== undefined) {
+        return accept(runtime, work, item, confirmed);
+      }
     }
-    if (!result?.absent && config.duplicateRisk !== 'retry') {
+    if (mustHold(work, item, result)) {
       await save(runtime, work, item, (i, t) => {
         i.status = 'uncertain';
         i.due = t + 60000;
@@ -157,7 +175,42 @@ export async function deliver(runtime, work, item, send) {
   } else if (item.status !== 'pending') {
     return;
   }
+  return dispatch(runtime, work, item, params, send);
+}
+async function authorize(runtime, work, item) {
+  let permitted;
+  try {
+    permitted = await runtime.config.authorizeDelivery(
+      unpack(work.row.update),
+      item.method
+    );
+  } catch (error) {
+    throw new TelegramError('Delivery policy unavailable', {
+      type: 'DELIVERY_POLICY',
+      cause: error,
+    });
+  }
+  if (permitted !== true) {
+    throw new TelegramError('Delivery revoked', { type: 'DELIVERY_POLICY' });
+  }
+}
+function policyFailure(runtime, work, item, error) {
+  return save(runtime, work, item, (i, t) => {
+    if (error.cause) {
+      failure(i, error.cause, t, runtime.config);
+    } else {
+      i.status = 'revoked';
+      i.reason = 'authorization';
+    }
+  });
+}
+async function dispatch(runtime, work, item, params, send) {
+  const { config } = runtime;
   const ready = await save(runtime, work, item, (i, t, r) => {
+    if (i.revision && i.revision < r.card.revision) {
+      i.status = 'cancelled';
+      return false;
+    }
     if (i.deadline !== undefined && i.deadline <= t) {
       i.status = 'expired';
       return false;
@@ -183,14 +236,22 @@ export async function deliver(runtime, work, item, send) {
   }
   let value;
   try {
-    const guard = () =>
-      save(runtime, work, item, (i, t) => {
-        if (i.deadline <= t) {
+    const guard = async () => {
+      // Membership reads inside the policy must not recursively check themselves.
+      if (config.authorizeDelivery) {
+        await beforeSend.run(
+          () => {},
+          () => authorize(runtime, work, item)
+        );
+      }
+      await save(runtime, work, item, (i, t, r) => {
+        if (i.deadline <= t || (i.revision && i.revision < r.card.revision)) {
           throw Object.assign(new Error('Delivery deadline expired'), {
             expired: true,
           });
         }
       });
+    };
     guard.deadline = item.deadline;
     value = await beforeSend.run(guard, () =>
       send
@@ -201,7 +262,24 @@ export async function deliver(runtime, work, item, send) {
           })
     );
   } catch (error) {
+    if (error.type === 'DELIVERY_POLICY') {
+      return policyFailure(runtime, work, item, error);
+    }
+    if (
+      item.revision &&
+      Number(TelegramError.from(error).code) === 400 &&
+      /message is not modified|MESSAGE_NOT_MODIFIED/i.test(
+        TelegramError.from(error).message
+      )
+    ) {
+      // Telegram rejected the edit. Reuse only a previously verified identical message.
+      const previous = work.row.card.last;
+      return accept(runtime, work, item, unpack(previous));
+    }
     await save(runtime, work, item, (i, t, r, counts) => {
+      if (compactRetry(i, error)) {
+        return;
+      }
       if (error?.expired || error?.cause?.expired) {
         i.status = 'expired';
       } else {
@@ -220,4 +298,27 @@ export async function deliver(runtime, work, item, send) {
     );
   }
   return accept(runtime, work, item, value);
+}
+
+function sameCallbackScope(message, row) {
+  const topic =
+    message?.message_thread_id ?? message?.direct_messages_topic?.topic_id;
+  return (
+    String(topic) === String(row.topic) &&
+    message?.business_connection_id === row.business
+  );
+}
+
+function mustHold(work, item, result) {
+  if (result?.accepted) {
+    return true;
+  }
+  if (result?.absent === true) {
+    return false;
+  }
+  return (
+    work.row.card ||
+    item.response !== undefined ||
+    work.runtime.config.duplicateRisk !== 'retry'
+  );
 }

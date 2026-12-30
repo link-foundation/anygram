@@ -1,8 +1,10 @@
+import { importWork, prepareReply, transfer } from './cutover.js';
+import { queueStatus, stageStatus } from './status.js';
 import { randomUUID } from 'node:crypto';
 import { TelegramError } from './errors.js';
 import { pack, unpack } from './journal.js';
 import { delivery } from './pacing.js';
-import { eventInfo, Work, failure, evidence, answers } from './receipts.js';
+import { eventInfo, Work, failure, answers } from './receipts.js';
 import { deliver, remind, confirmCallback, settled } from './outbox.js';
 import { backfill, coverage, markGap } from './coverage.js';
 
@@ -18,6 +20,18 @@ function due(row, now) {
   if (row.until > now) {
     return false;
   }
+  for (const item of row.status === 'done' ? row.intents : [row]) {
+    if (
+      item.status === 'exhausted' &&
+      item.reviewAt <= now &&
+      !item.rechecked
+    ) {
+      item.rechecked = true;
+      item.status = 'pending';
+      item.attempts = 0;
+      delete item.reviewAt;
+    }
+  }
   if (row.status === 'running') {
     return true;
   }
@@ -27,6 +41,7 @@ function due(row, now) {
   if (row.status !== 'done') {
     return false;
   }
+  stageStatus(row);
   return (
     row.ack?.due <= now ||
     row.intents.some(
@@ -115,7 +130,11 @@ export class Recovery {
       throw new TypeError('Expected an update batch');
     }
     const events = batch.map((update) => {
-      if (this.protocol === 'bot' && !Number.isSafeInteger(update?.update_id)) {
+      if (
+        this.protocol === 'bot' &&
+        (!Number.isSafeInteger(update?.update_id) ||
+          (poll && !Number.isSafeInteger(update.update_id + 1)))
+      ) {
         throw new TypeError('Invalid Telegram update_id');
       }
       return eventInfo(update);
@@ -156,7 +175,10 @@ export class Recovery {
   }
   lead(ms) {
     return this.tx((s, t) => {
-      if (s.poll?.until > t && s.poll.owner !== this.owner) {
+      if (
+        !this.writable(s) ||
+        (s.poll?.until > t && s.poll.owner !== this.owner)
+      ) {
         throw new TelegramError('Another bot instance is polling', {
           type: 'POLLING_CONFLICT',
         });
@@ -176,7 +198,7 @@ export class Recovery {
     return this.tx((state, now) => {
       const row = receipt(state.rows, work.row.key);
       if (row?.lease !== work.lease || row.until <= now) {
-        throw new Error('Lost handler lease');
+        throw new TelegramError('Lost handler lease', { type: 'LEASE_LOST' });
       }
       return change(row, now, state);
     });
@@ -200,6 +222,15 @@ export class Recovery {
       }
     }
   }
+  importWork(snapshot, options = {}) {
+    return importWork(this, snapshot, options, capture);
+  }
+  transfer(from, to) {
+    return this.tx((s) => transfer(s, from, to));
+  }
+  writable(s) {
+    return (s.writer ?? 'anygram') === (this.config.consumer ?? 'anygram');
+  }
   async importReceipt(
     update,
     { result, replies = [], required = true, history = false }
@@ -208,22 +239,9 @@ export class Recovery {
       throw new Error('Expected original Bot API update');
     }
     const info = eventInfo(update);
-    const intents = replies.map(({ method, params, value }, index) => {
-      const receipt = evidence(method, value, params);
-      if (!receipt) {
-        throw new Error('Invalid imported reply evidence');
-      }
-      return {
-        id: `import-${index}`,
-        method,
-        payload: pack(params),
-        response: pack(value),
-        receipt,
-        status: 'accepted',
-        attempts: 0,
-        backend: this.backend(),
-      };
-    });
+    const intents = replies.map(({ method, params, value }, index) =>
+      prepareReply(this, { method, params, value }, index, info)
+    );
     return await this.tx((state, now) => {
       if (state.rows[info.key] || state.retired[info.key]) {
         return false;
@@ -247,6 +265,15 @@ export class Recovery {
       advance(state.chats[row.stream], 'processed', row.id);
       return true;
     });
+  }
+  async updateStatus(key, request) {
+    const queued = await this.tx((s) =>
+      queueStatus(receipt(s.rows, key), request)
+    );
+    if (queued && !request.defer) {
+      await this.run(key);
+    }
+    return queued;
   }
   async markRead(key) {
     const row = await this.tx((s) => receipt(s.rows, key));
@@ -276,7 +303,7 @@ export class Recovery {
     const lease = randomUUID();
     return this.tx((s, t) => {
       const row = receipt(s.rows, key);
-      if (!row || !due(row, t)) {
+      if (!this.writable(s) || !row || !due(row, t)) {
         return;
       }
       if (
@@ -359,13 +386,19 @@ export class Recovery {
       return work.returned;
     } finally {
       globalThis.clearInterval(timer);
-      await this.owned(work, (r, t, s) => {
+      const report = await this.owned(work, (r, t, s) => {
         if (r.status === 'done') {
           advance(s.chats[r.stream], 'processed', r.id);
         }
         delete r.until;
         delete r.lease;
+        if (this.config.trace) {
+          return diagnostics(r);
+        }
       });
+      if (report?.length) {
+        this.config.trace(report);
+      }
     }
   }
   async process(work, context) {
@@ -384,7 +417,12 @@ export class Recovery {
       }
     } catch (error) {
       await this.owned(work, (r, t, s) => {
-        failure(r, error, t, this.config);
+        failure(
+          r,
+          work.signal?.aborted ? { type: 'SHUTDOWN' } : error,
+          t,
+          this.config
+        );
         if (error?.type === 'UNSAFE_EFFECT') {
           r.status = 'uncertain';
         }
@@ -412,6 +450,9 @@ export class Recovery {
   }
   async reconcile({ signal } = {}) {
     const keys = await this.tx((s, t) => {
+      if (!this.writable(s) || this.config.captureOnly) {
+        return [];
+      }
       const pending = new Map();
       for (const row of Object.values(s.rows)) {
         if (
@@ -419,7 +460,7 @@ export class Recovery {
           !row.lease &&
           row.finished < t - (this.config.retentionMs ?? 30 * 86400000)
         ) {
-          s.retired[row.key] = true;
+          s.retired[row.key] = row.fingerprint ?? true;
           delete s.rows[row.key];
           continue;
         }
@@ -497,12 +538,18 @@ export class Recovery {
       if (reason === 'stalls') {
         s.counts.transport++;
       }
+      if (reason === 'conflict') {
+        s.counts.conflicts = (s.counts.conflicts ?? 0) + 1;
+      }
       if (Object.hasOwn(s.counts, reason)) {
         s.counts[reason]++;
       }
     });
   }
   gap(from, to, options = {}) {
+    if (from < 0) {
+      throw new RangeError('Invalid coverage interval');
+    }
     return this.tx((s) => markGap(s, from, to, options));
   }
   backfill(options) {
@@ -521,7 +568,9 @@ export class Recovery {
           (duplicateRisk && item !== row && item.status === 'uncertain')
         ) {
           item.status = 'pending';
-          item.due = 0;
+          if (!item.retryAfter) {
+            item.due = 0;
+          }
           item.attempts = 0;
         }
       }
@@ -535,9 +584,11 @@ export class Recovery {
       const age = t - (s.intake ?? s.created);
       return {
         limits,
+        writer: s.writer ?? 'anygram',
         offset: s.offset,
         lastIntake: s.intake,
         connectionFailure: s.connectionFailure,
+        stalled: !!s.poll && s.poll.until <= t,
         retentionAlert: age >= 20 * 3600000,
         counts: s.counts,
         gaps: s.gaps.map(({ key, from, to, status, scope }) => ({
@@ -551,6 +602,9 @@ export class Recovery {
           key,
           seen: chat.seen,
           processed: chat.processed,
+          holes: pending
+            .filter((r) => r.stream === key && r.id)
+            .map((r) => r.id),
           ...coverage(s, chat),
         })),
         pending: pending.length,
@@ -563,14 +617,35 @@ export class Recovery {
           status: r.status,
           attempts: r.attempts,
           disposition: r.disposition,
+          card: r.card && {
+            target: r.card.target,
+            revision: r.card.revision,
+            applied: r.card.applied,
+            closed: r.card.closed,
+          },
           required: r.required,
+          processed: r.status === 'done',
+          accepted: r.intents.some((i) => i.status === 'accepted'),
+          replied: r.intents.some(
+            (i) =>
+              i.status === 'accepted' &&
+              i.receipt?.kind === 'message' &&
+              (i.final || answers(r, i))
+          ),
+          diagnostics: diagnostics(r),
           markedRead: r.markedRead,
           acknowledgement: r.ack?.status,
           reason: r.reason,
+          due: r.due,
+          reviewAt: r.reviewAt,
+          retryAfter: r.retryAfter,
           intents: r.intents.map((i) => ({
             id: i.id,
             status: i.status,
             reason: i.reason,
+            due: i.due,
+            reviewAt: i.reviewAt,
+            retryAfter: i.retryAfter,
             attempts: i.attempts,
             required: !i.optional,
             receipt: i.receipt,
@@ -613,6 +688,9 @@ export function accountRecovery(
       if (params.operationArgs) {
         return client.execute(method, ...params.operationArgs);
       }
+      if (protocol === 'tdlib') {
+        return client.callTdlib(method, params, options);
+      }
       if (!client.callWithReceipt) {
         return client.call(method, params, options);
       }
@@ -624,4 +702,28 @@ export function accountRecovery(
       return { ...value, receipt };
     },
   });
+}
+
+function diagnostics(row) {
+  return [row, ...row.intents]
+    .filter((i) => i.reason || i.status === 'uncertain')
+    .map((i) => ({
+      stage: i === row ? 'handler' : 'delivery',
+      scope: row.stream,
+      operation:
+        i === row
+          ? 'handleUpdate'
+          : /^[a-zA-Z.]{1,80}$/.test(i.method)
+            ? i.method
+            : 'other',
+      attempt: i.attempts,
+      retryable: i.status === 'pending' || i.reviewAt !== undefined,
+      certainty: ['sending', 'uncertain'].includes(i.status)
+        ? 'unknown'
+        : i.status === 'accepted'
+          ? 'accepted'
+          : 'not-confirmed',
+      receipt: i === row ? row.key : i.id,
+      reason: i.reason ?? 'unverified',
+    }));
 }

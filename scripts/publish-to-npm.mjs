@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -31,6 +34,43 @@ export async function publish({ exists, upload, wait = sleep }) {
   throw failure || new Error('npm did not confirm the uploaded version');
 }
 
+// Check what a fresh consumer receives, including npm's signature and
+// attestation verification. Never run hooks from the installed package.
+export function verifyPublicInstall(pack, run = execFileSync) {
+  const directory = mkdtempSync(join(tmpdir(), 'anygram-public-'));
+  const options = { cwd: directory, stdio: 'inherit' };
+  const registry = ['--registry', DEFAULT_NPM_REGISTRY_URL];
+  try {
+    writeFileSync(join(directory, 'package.json'), '{"private":true}');
+    run(
+      'npm',
+      [
+        'install',
+        '--ignore-scripts',
+        '--legacy-peer-deps',
+        '--no-audit',
+        '--no-fund',
+        ...registry,
+        `${pack.name}@${pack.version}`,
+      ],
+      options
+    );
+    const lock = JSON.parse(
+      readFileSync(join(directory, 'package-lock.json'), 'utf8')
+    );
+    const installed = lock.packages[`node_modules/${pack.name}`];
+    if (
+      installed?.integrity !== pack.integrity ||
+      installed.version !== pack.version
+    ) {
+      throw new Error('Published npm install mismatch');
+    }
+    run('npm', ['audit', 'signatures', ...registry], options);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
@@ -49,6 +89,7 @@ if (
       isPackageVersionPublished(manifest.name, manifest.version, {
         registryUrl,
         integrity: pack.integrity,
+        requireProvenance: true,
       }),
     upload: () =>
       execFileSync(
@@ -70,5 +111,6 @@ if (
     );
     throw error;
   });
+  verifyPublicInstall(pack);
   console.log(`${manifest.name}@${manifest.version} ${result}`);
 }

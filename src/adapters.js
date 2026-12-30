@@ -136,6 +136,9 @@ export function createAdapter(
       if (operation === 'bot') {
         return bot;
       }
+      if (operation === 'tdlib') {
+        return style === 'tdl' && typeof client.invoke === 'function';
+      }
       if (operation === 'invoke') {
         return (
           !bot &&

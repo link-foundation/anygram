@@ -1,3 +1,5 @@
+import { loadState, writeState } from './journal-files.js';
+import { WorkerJournal } from './worker-journal.js';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   closeSync,
@@ -6,10 +8,8 @@ import {
   mkdirSync,
   openSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -103,7 +103,7 @@ function generations(root) {
 // Each contender stages *inside* the version it read. Rename cannot replace
 // a nonempty directory. Retire generations oldest first, so even a suspended
 // writer loses its source path before the destination can ever be reused.
-function publish(root, versions, change) {
+function publish(root, versions, change, draft) {
   const revision = versions.at(-1) ?? 0;
   const parent = join(root, String(revision));
   if (!revision) {
@@ -116,20 +116,12 @@ function publish(root, versions, change) {
     if (!revision && generations(root).at(-1) !== 0) {
       return;
     }
-    const state = revision
-      ? JSON.parse(readFileSync(join(parent, 'state'), 'utf8'))
-      : {};
+    const state = draft ?? (revision ? loadState(parent) : {});
     const result = change(state);
     if (result?.then) {
       throw new TypeError('Journal transactions must be synchronous');
     }
-    const fd = openSync(join(stage, 'state'), 'wx', 0o600);
-    try {
-      writeFileSync(fd, JSON.stringify(state));
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
+    writeState(stage, parent, state);
     sync(stage);
     renameSync(stage, destination);
     sync(root);
@@ -160,6 +152,35 @@ function clean(root, versions) {
       }
     }
   }
+}
+
+export function transactFile({ key, directory, revision, state }) {
+  secure(directory);
+  const root = join(directory, digest(key));
+  secure(root);
+  const versions = generations(root);
+  const latest = versions.at(-1) ?? 0;
+  if (revision === undefined) {
+    try {
+      return {
+        revision: latest,
+        state: latest ? loadState(join(root, String(latest))) : {},
+      };
+    } catch (error) {
+      if (error.code === 'ENOENT' && generations(root).at(-1) > latest) {
+        return;
+      }
+      throw error;
+    }
+  }
+  if (revision !== latest) {
+    return false;
+  }
+  const committed = publish(root, versions, () => true, state);
+  if (committed) {
+    clean(root, versions.length ? versions : [0]);
+  }
+  return !!committed;
 }
 
 /** Local transaction store. A shared implementation must serialize per key. */
@@ -226,6 +247,7 @@ export function journal(options, object) {
     'maxUploadBytes',
     'retentionMs',
     'gapMs',
+    'recheckMs',
   ]) {
     const value = config[key];
     if (
@@ -236,13 +258,13 @@ export function journal(options, object) {
     }
   }
   const [key, stable] = identity(options, object);
-  const store = config.store ?? new FileJournal(config.directory);
+  const store = config.store ?? new WorkerJournal(config.directory);
   if (typeof store.transaction !== 'function') {
     throw new TypeError('Expected transactional journal store');
   }
   const now = config.now ?? Date.now;
-  const transaction = (section, change) =>
-    store.transaction(`${key}/${section}`, (state) => {
+  const transaction = (section, change, namespace = key) =>
+    store.transaction(`${namespace}/${section}`, (state) => {
       if (state.version === undefined && Object.keys(state).length) {
         throw new Error('Unversioned journal data');
       }
@@ -255,5 +277,14 @@ export function journal(options, object) {
       }
       return change(state, now());
     });
-  return { key, stable, config, transaction, now };
+  const sender = senderId(options, config);
+  return { key, stable, config, transaction, now, sender };
+}
+
+function senderId(options, config) {
+  const sender =
+    config.senderId ??
+    options.botInfo?.id ??
+    /^(\d+):/.exec(options.token)?.[1];
+  return sender;
 }

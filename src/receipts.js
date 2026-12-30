@@ -1,5 +1,8 @@
+import { renderStatus } from './status.js';
+import { peerId } from './evidence.js';
+export { evidence } from './evidence.js';
 import { randomUUID } from 'node:crypto';
-import { TelegramError } from './errors.js';
+import { TelegramError, setupFailure } from './errors.js';
 import { digest, pack, unpack } from './journal.js';
 import { collectUploads, readUploads } from './bot-api-upload.js';
 import { botTextParams } from './formatting.js';
@@ -11,6 +14,7 @@ function eventChat(message, body) {
   const peer = message?.peer_id;
   return (
     message?.chat?.id ??
+    message?.chat_id ??
     body.chat?.id ??
     peer?.channel_id ??
     peer?.chat_id ??
@@ -25,7 +29,12 @@ function eventTopic(message) {
   );
 }
 function eventSender(message, body) {
-  return body.from?.id ?? message?.from?.id ?? message?.from_id?.user_id;
+  return (
+    body.from?.id ??
+    message?.from?.id ??
+    message?.from_id?.user_id ??
+    message?.sender_id?.user_id
+  );
 }
 function messageIdentity(update, kind, message, chat, stream) {
   const mid = /message|channel_post/i.test(kind)
@@ -41,7 +50,10 @@ function messageIdentity(update, kind, message, chat, stream) {
 }
 function hasCommand(message) {
   return /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
-    message?.text ?? message?.message ?? message?.caption
+    message?.content?.text?.text ??
+      message?.text ??
+      message?.message ??
+      message?.caption
   );
 }
 function eventMessage(update, body) {
@@ -79,46 +91,81 @@ export function eventInfo(update) {
   };
 }
 
-function notSent(error, e) {
-  return (
-    ['QUEUE_FULL', 'NOT_SENT', 'QUEUE_TIMEOUT'].includes(e.type) ||
-    error?.notSent === true ||
-    /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN)$/.test(e.cause?.code ?? e.code)
-  );
+const reasons = new Map([
+  ['OPERATOR_CANCELLED', 'cancelled'],
+  ['SHUTDOWN', 'shutdown'],
+  ['LEASE_LOST', 'lease-lost'],
+  ['POLLING_CONFLICT', 'conflict'],
+  ['QUEUE_FULL', 'governor'],
+  ['QUEUE_TIMEOUT', 'governor'],
+  ['HISTORY_UNAVAILABLE', 'history'],
+  ['NOT_SENT', 'transport'],
+  ['UNSAFE_EFFECT', 'uncertain'],
+]);
+export function retryable(reason) {
+  return [
+    'transport',
+    'server',
+    'flood',
+    'deadline',
+    'governor',
+    'shutdown',
+    'lease-lost',
+    'history',
+    'invalid-response',
+  ].includes(reason);
 }
-export function classify(error, writing) {
+function transportReason(error, e, writing) {
+  if (
+    [error, e.cause].some(
+      (c) => c?.notSent === true || c?.phase === 'before-send'
+    ) ||
+    setupFailure(e.cause?.code ?? e.code)
+  ) {
+    return 'transport';
+  }
+  if (writing) {
+    return 'uncertain';
+  }
+  if (['AbortError', 'TimeoutError'].includes(error?.name)) {
+    return 'deadline';
+  }
+  return Number(e.code) >= 500 ? 'server' : 'transport';
+}
+export function classify(error, writing = false) {
   const e = TelegramError.from(error);
   const code = Number(e.code);
+  const type = error?.type ?? e.type;
+  if (type === 'INVALID_RESPONSE') {
+    return writing ? 'uncertain' : 'invalid-response';
+  }
   if (
     [401, 403].includes(code) ||
-    /CHAT_WRITE_FORBIDDEN|BOT_BLOCKED|USER_IS_BLOCKED|AUTH_KEY_UNREGISTERED/.test(
+    /CHAT_WRITE_FORBIDDEN|BOT_BLOCKED|USER_IS_BLOCKED|AUTH_KEY_UNREGISTERED|CHANNEL_PRIVATE/.test(
       e.message
     )
   ) {
     return 'revoked';
   }
+  if (code === 409) {
+    return 'conflict';
+  }
   if (code === 429 || code === 420 || e.retryAfter > 0) {
     return 'flood';
   }
-  if (notSent(error, e)) {
-    return 'transport';
+  const reason = reasons.get(type);
+  if (reason) {
+    return typedReason(reason, writing);
   }
-  if (code >= 400 && code < 500 && e.type !== 'INVALID_RESPONSE') {
+  if (code >= 400 && code < 500) {
     return 'rejected';
   }
-  if (writing) {
-    return 'uncertain';
-  }
-  if (error?.name === 'AbortError') {
-    return 'cancelled';
-  }
-  return code >= 500 ? 'server' : 'transport';
+  return transportReason(error, e, writing);
 }
 export function failure(item, error, now, config, writing = false) {
   const reason = classify(error, writing);
   item.reason = reason;
-  const transient = ['transport', 'server', 'flood'].includes(reason);
-  item.status = transient
+  item.status = retryable(reason)
     ? item.attempts >= (config.maxAttempts ?? 6)
       ? 'exhausted'
       : 'pending'
@@ -126,121 +173,15 @@ export function failure(item, error, now, config, writing = false) {
   const delay =
     Math.min(60000, 500 * 2 ** Math.min(8, item.attempts)) *
     (1 + (config.random ?? Math.random)());
+  const retryAfter = Number(TelegramError.from(error).retryAfter);
+  item.retryAfter =
+    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
   item.due =
-    now +
-    Math.max(
-      Math.ceil(delay),
-      1000 * (TelegramError.from(error).retryAfter ?? 0)
-    );
-}
-
-function peerId(peer) {
-  return (
-    peer?.user_id ??
-    peer?.userId ??
-    peer?.chat_id ??
-    peer?.chatId ??
-    peer?.channel_id ??
-    peer?.channelId ??
-    peer?.id ??
-    peer
-  );
-}
-function matchingUpdates(value, params) {
-  const tokens = [
-    params.random_id ?? params.randomId,
-    ...(params.multi_media ?? params.multiMedia ?? []).map(
-      (m) => m.random_id ?? m.randomId
-    ),
-  ]
-    .flat()
-    .filter((id) => id !== undefined)
-    .map(String);
-  const matches = value.updates.filter(
-    (u) =>
-      /^(?:updateMessageID|UpdateMessageID)$/.test(u._ ?? u.className) &&
-      tokens.includes(String(u.random_id ?? u.randomId))
-  );
-  if (matches.length) {
-    return matches;
+    now + Math.max(Math.ceil(delay), Math.ceil(1000 * item.retryAfter));
+  if (item.status === 'exhausted' && !item.rechecked) {
+    item.reviewAt = Math.max(item.due, now + (config.recheckMs ?? 3600000));
   }
-  const peer = peerId(params.to_peer ?? params.peer);
-  return value.updates
-    .map((u) => u.message)
-    .filter((m) => {
-      const destination = peerId(m?.peer_id ?? m?.peerId);
-      return (
-        m?.id !== undefined &&
-        m.out !== false &&
-        destination !== undefined &&
-        String(destination) === String(peer) &&
-        (params.message === undefined || params.message === m.message)
-      );
-    });
 }
-
-function receiptParts(value, params, protocol) {
-  const parts = Array.isArray(value)
-    ? value
-    : Array.isArray(value?.updates) && protocol !== 'bot'
-      ? matchingUpdates(value, params)
-      : [value];
-  const ids = parts
-    .map((m) =>
-      m?.sending_state
-        ? undefined
-        : (m?.message_id ?? (protocol !== 'bot' ? m?.id : undefined))
-    )
-    .filter((id) => /^[1-9]\d*$/.test(String(id)))
-    .map(String);
-  return { ids, parts };
-}
-function expectedReplies(method, params) {
-  return method === 'sendMediaGroup'
-    ? params.media?.length
-    : (params.multi_media?.length ??
-        params.multiMedia?.length ??
-        params.message_ids?.length ??
-        (Array.isArray(params.id) ? params.id.length : 1));
-}
-export function evidence(method, value, params, protocol = 'bot') {
-  if (!outgoing(method)) {
-    return;
-  }
-  if (value === true && method.startsWith('edit') && params.inline_message_id) {
-    return { accepted: true, ids: [] };
-  }
-  const { ids, parts } = receiptParts(value, params, protocol);
-  const expected = expectedReplies(method, params);
-  if (
-    !ids.length ||
-    new Set(ids).size < expected ||
-    parts.some(
-      (m) =>
-        m?.chat?.id !== undefined &&
-        /^-?\d+$/.test(params.chat_id) &&
-        String(m.chat.id) !== String(params.chat_id)
-    )
-  ) {
-    return;
-  }
-  const edited = params.message_id ?? params.id;
-  if (
-    /^(messages\.)?edit/i.test(method) &&
-    edited &&
-    !ids.includes(String(edited))
-  ) {
-    return;
-  }
-  return {
-    accepted: true,
-    ids,
-    operation: value?.receipt
-      ? digest(JSON.stringify(pack(value.receipt)))
-      : undefined,
-  };
-}
-
 async function snapshot(params, config, options) {
   params = botTextParams(params);
   const { fields, files } = collectUploads(params, {
@@ -291,10 +232,9 @@ export function answers(row, item) {
     params.reply_parameters?.message_id ?? params.reply_to_message_id;
   return (
     String(params.chat_id) === row.chat &&
-    (topic === undefined || String(topic) === String(row.topic)) &&
+    String(topic) === String(row.topic) &&
     (!reply || !row.id || String(reply) === row.id) &&
-    (!params.business_connection_id ||
-      params.business_connection_id === row.business)
+    params.business_connection_id === row.business
   );
 }
 
@@ -362,6 +302,17 @@ export class Work {
       ...options,
     });
   }
+  status(text, options = {}) {
+    if (this.card || !this.row.id || !this.runtime.journal.sender) {
+      throw new Error('Status requires a single identified command and bot');
+    }
+    const { body, fallback } = renderStatus({ ...options, text });
+    this.progress(body.text, body);
+    this.staged.at(-1).fallback = fallback;
+    this.card = { open: `part-${this.staged.length - 1}`, revision: 0 };
+    this.requireReply();
+    return this.row.key;
+  }
   progress(text, options) {
     this.reply(text, options);
     this.staged.at(-1).optional = true;
@@ -396,7 +347,68 @@ export class Work {
       status: 'waiting',
     };
   }
+  // Call after application authorization. Reserve until the first effect or
+  // committed outbox, then pin the account to prevent cross-bot replay.
+  async claim(group) {
+    if (
+      !this.row.logical ||
+      !group ||
+      typeof group !== 'string' ||
+      this.group ||
+      this.index ||
+      this.staged.length
+    ) {
+      throw new Error('Claim a logical message before work');
+    }
+    this.group = digest(group);
+    const result = await this.reserve(false);
+    if (result === 'busy') {
+      throw new TelegramError('Peer ownership pending', { type: 'LEASE_LOST' });
+    }
+    if (!result) {
+      this.group = undefined;
+      this.disposition('filtered');
+      return false;
+    }
+    return true;
+  }
+  reserve(pin) {
+    const { journal, lease } = this.runtime;
+    return journal.transaction(
+      this.row.logical,
+      (s, t) => {
+        if (s.owner && s.owner !== this.key) {
+          if (s.pinned) {
+            return false;
+          }
+          if (s.until > t) {
+            return 'busy';
+          }
+        }
+        if (pin && s.owner !== this.key) {
+          return false;
+        }
+        s.owner = this.key;
+        s.until = t + lease;
+        if (pin) {
+          s.pinned = true;
+        }
+        return true;
+      },
+      this.group
+    );
+  }
+  async pin() {
+    if (!this.group) {
+      return;
+    }
+    await this.runtime.owned(this, () => {});
+    if ((await this.reserve(true)) !== true) {
+      throw new TelegramError('Lost peer ownership', { type: 'LEASE_LOST' });
+    }
+  }
   async effect(name, run, reconcile) {
+    await this.pin();
     const key = digest(`${this.key}/${name}`);
     const previous = await this.runtime.owned(this, (row) => {
       const saved = row.effects[key];
@@ -406,13 +418,14 @@ export class Work {
     if (previous?.status === 'done') {
       return unpack(previous.value);
     }
-    const found = previous ? await reconcile?.(key) : { absent: true };
+    const externalKey = previous?.externalKey ?? key;
+    const found = previous ? await reconcile?.(externalKey) : { absent: true };
     if (!found || (!found.absent && !Object.hasOwn(found, 'value'))) {
       throw new TelegramError('External effect requires reconciliation', {
         type: 'UNSAFE_EFFECT',
       });
     }
-    const value = found.absent ? await run(key) : found.value;
+    const value = found.absent ? await run(externalKey) : found.value;
     await this.runtime.owned(this, (row) => {
       row.effects[key] = { status: 'done', value: pack(value) };
     });
@@ -438,9 +451,16 @@ export class Work {
     };
   }
   async commit() {
+    if (!this.outcome || this.staged.length) {
+      await this.pin();
+    }
     const intents = [];
     for (const item of this.staged) {
-      intents.push(await this.prepare(item, `part-${intents.length}`));
+      const prepared = await this.prepare(item, `part-${intents.length}`);
+      if (item.fallback) {
+        prepared.fallback = item.fallback;
+      }
+      intents.push(prepared);
     }
     await this.runtime.owned(this, (row, now) => {
       row.status = 'done';
@@ -449,6 +469,9 @@ export class Work {
       row.result = this.value;
       row.disposition = this.outcome ?? 'processed';
       row.intents.push(...intents);
+      if (this.card) {
+        row.card = this.card;
+      }
       if (this.ack) {
         row.ack = { ...this.ack, id: intents[this.ack.part].id };
       }
@@ -461,6 +484,7 @@ export class Work {
     });
   }
   async immediate(method, params, options, send, pacing) {
+    await this.pin();
     const peer = params.peer;
     const target =
       params.chat_id ??
@@ -500,4 +524,10 @@ export class Work {
       pacing.perform(method, params, options, () => send(body))
     );
   }
+}
+
+function typedReason(reason, writing) {
+  return writing && ['lease-lost', 'shutdown', 'cancelled'].includes(reason)
+    ? 'uncertain'
+    : reason;
 }

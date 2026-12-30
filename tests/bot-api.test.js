@@ -1,3 +1,4 @@
+import { isolatedJournal } from './fixtures/durability.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { BotApi, Anygram, createAdapter, TelegramError } from '../src/index.js';
@@ -9,11 +10,17 @@ const response = (result) =>
 
 describe('native Bot API', () => {
   it('keeps timeouts active until the response body has been consumed', async () => {
+    let cancelled = false;
+    const body = new globalThis.ReadableStream({
+      cancel() {
+        cancelled = true;
+      },
+    });
     const api = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       timeout: 10,
-      fetch: async () =>
-        new Response(new globalThis.ReadableStream({ start() {} })),
+      fetch: async () => new Response(body),
     });
     let watchdog;
     const result = Promise.race([
@@ -27,6 +34,8 @@ describe('native Bot API', () => {
     ]);
     try {
       await assert.rejects(result, /timed out/);
+      assert(cancelled);
+      assert.equal(body.locked, false);
     } finally {
       globalThis.clearTimeout(watchdog);
     }
@@ -34,6 +43,7 @@ describe('native Bot API', () => {
   it('calls arbitrary methods without competitor packages and preserves IDs', async () => {
     const requests = [];
     const native = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       fetch: async (url, options) => {
         requests.push([url, options]);
@@ -41,6 +51,7 @@ describe('native Bot API', () => {
       },
     });
     const client = new Anygram({
+      durability: isolatedJournal(),
       adapters: [createAdapter('native', native, { kind: 'bot' })],
     });
     await client.api.setMyCommands({
@@ -60,6 +71,7 @@ describe('native Bot API', () => {
 
   it('uploads nested media using multipart attachments', async () => {
     const native = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       fetch: async (url, { body }) => {
         assert(body instanceof FormData);
@@ -88,6 +100,7 @@ describe('native Bot API', () => {
   it('surfaces flood waits without silently retrying a send', async () => {
     let calls = 0;
     const native = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       fetch: async () => {
         calls++;
@@ -114,6 +127,7 @@ describe('native Bot API', () => {
 
   it('redacts tokens from network errors', async () => {
     const native = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       fetch: async (url) => {
         throw new Error(`Failed to fetch ${url}`);
@@ -128,6 +142,7 @@ describe('native Bot API', () => {
 
   it('downloads bot files using the configured server', async () => {
     const native = new BotApi({
+      durability: isolatedJournal(),
       token: '123:secret',
       baseUrl: 'http://localhost:8081',
       fetch: async (url) =>

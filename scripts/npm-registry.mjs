@@ -68,6 +68,7 @@ export function buildPackageVersionUrl(packageName, version, registryUrl) {
  * @param {string} version
  * @param {object} options
  * @param {string} [options.integrity] Expected npm pack subresource integrity
+ * @param {boolean} [options.requireProvenance] Require a version-bound public SLSA attestation
  * @param {Function} [options.fetchFn]
  * @param {string} [options.registryUrl]
  * @returns {Promise<boolean>}
@@ -77,6 +78,7 @@ export async function isPackageVersionPublished(
   version,
   {
     integrity,
+    requireProvenance = false,
     fetchFn = fetch,
     registryUrl = getNpmRegistryFromEnv() || DEFAULT_NPM_REGISTRY_URL,
   } = {}
@@ -111,6 +113,9 @@ export async function isPackageVersionPublished(
       `npm tarball integrity mismatch for ${packageName}@${version}`
     );
   }
+  if (requireProvenance) {
+    assertProvenance(metadata);
+  }
   return true;
 }
 
@@ -118,6 +123,19 @@ export function assertVersionDocument(metadata, packageName, version) {
   if (metadata?.name !== packageName || metadata?.version !== version) {
     throw new Error(
       `Invalid npm version document for ${packageName}@${version}`
+    );
+  }
+}
+
+function assertProvenance({ name: packageName, version, dist }) {
+  const proof = dist?.attestations;
+  const expected = `${DEFAULT_NPM_REGISTRY_URL}/-/npm/v1/attestations/${packageName}@${version}`;
+  if (
+    proof?.provenance?.predicateType !== 'https://slsa.dev/provenance/v1' ||
+    decodeURIComponent(proof.url) !== expected
+  ) {
+    throw new Error(
+      `Missing or mismatched npm provenance for ${packageName}@${version}`
     );
   }
 }
