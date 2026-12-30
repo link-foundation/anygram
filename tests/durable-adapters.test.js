@@ -298,10 +298,12 @@ it('holds lost confirmations across workers and recovers once on every transport
       const setup = (settings) => {
         const { client, send } = route(name, remote, {
           ...settings,
-          onUpdate: () => {
-            handlers++;
-            return send(10);
-          },
+          onUpdate: bot
+            ? undefined
+            : () => {
+                handlers++;
+                return send(10);
+              },
         });
         if (bot) {
           const app = new Bot('1:contract', {
@@ -356,7 +358,9 @@ it('holds lost confirmations across workers and recovers once on every transport
           };
         },
       });
-      await Promise.all([next.reconcile(), next.reconcile()]);
+      await Promise.all([next.wake(), next.reconcile()]);
+      next.stop();
+      initial.stop();
       assert.equal((await next.health()).pending, 0, name);
       assert.deepEqual(times, [0], name);
       assert.equal(handlers, 1, name);

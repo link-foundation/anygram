@@ -277,9 +277,10 @@ export class Pacing {
     try {
       for (;;) {
         signal?.throwIfAborted();
-        const wait = await this.update((s, t) =>
-          admission(s, t, request, id, maxQueue)
-        );
+        const { wait, at } = await this.update((s, t) => ({
+          wait: admission(s, t, request, id, maxQueue),
+          at: t,
+        }));
         if (wait < 0) {
           throw new TelegramError('Admission queue full', {
             type: 'QUEUE_FULL',
@@ -289,14 +290,16 @@ export class Pacing {
           return;
         }
         const deadline = beforeSend.current()?.value.deadline;
-        const remaining =
-          deadline === undefined ? Infinity : deadline - this.journal.now();
+        const remaining = deadline === undefined ? Infinity : deadline - at;
         if (remaining <= wait) {
           throw Object.assign(new Error('Admission exceeds deadline'), {
             expired: true,
           });
         }
-        await sleep(Math.min(wait, 2147483647), signal);
+        const ms = at + wait - this.journal.now();
+        if (ms > 0) {
+          await sleep(Math.min(ms, 2147483647), signal);
+        }
       }
     } catch (error) {
       await this.update((s, t) => {

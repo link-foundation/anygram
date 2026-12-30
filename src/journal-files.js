@@ -1,0 +1,93 @@
+import {
+  closeSync,
+  fsyncSync,
+  linkSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const maxBytes = 128 * 1024 * 1024;
+const chunk = 256 * 1024;
+function write(path, data) {
+  const fd = openSync(path, 'wx', 0o600);
+  try {
+    writeFileSync(fd, data);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+function hash(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+function check(size) {
+  if (size > maxBytes) {
+    throw new RangeError('Journal section exceeds 128 MiB');
+  }
+}
+function read(path) {
+  const info = lstatSync(path);
+  if (!info.isFile()) {
+    throw new Error('Invalid journal file');
+  }
+  check(info.size);
+  return readFileSync(path);
+}
+export function loadState(parent) {
+  const data = read(join(parent, 'state'));
+  if (data[0] !== 35) {
+    return JSON.parse(data.toString());
+  }
+  const manifest = data.toString().split('\n');
+  if (manifest.shift() !== '#anygram-1' || manifest.length > maxBytes / chunk) {
+    throw new Error('Invalid journal manifest');
+  }
+  const chunks = manifest.map((id) => {
+    if (!/^[a-f0-9]{64}$/.test(id)) {
+      throw new Error('Invalid journal chunk');
+    }
+    const bytes = read(join(parent, id));
+    if (bytes.length > chunk || hash(bytes) !== id) {
+      throw new Error('Corrupt journal chunk');
+    }
+    return bytes;
+  });
+  return JSON.parse(Buffer.concat(chunks).toString());
+}
+// Immutable chunks belong to each generation via hard links. Retiring a losing
+// writer or a previous generation never deletes a current writer's data.
+export function writeState(stage, parent, state) {
+  const json = JSON.stringify(state);
+  check(Buffer.byteLength(json));
+  const path = join(stage, 'state');
+  if (json.length < chunk) {
+    write(path, json);
+    return;
+  }
+  const data = Buffer.from(json);
+  const names = ['#anygram-1'];
+  const seen = new Set();
+  for (let at = 0; at < data.length; at += chunk) {
+    const bytes = data.subarray(at, at + chunk);
+    const id = hash(bytes);
+    names.push(id);
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    const dest = join(stage, id);
+    try {
+      linkSync(join(parent, id), dest);
+    } catch (error) {
+      if (!['ENOENT', 'EPERM', 'ENOTSUP', 'EMLINK'].includes(error.code)) {
+        throw error;
+      }
+      write(dest, bytes);
+    }
+  }
+  write(path, names.join('\n'));
+}

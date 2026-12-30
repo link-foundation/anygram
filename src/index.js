@@ -87,3 +87,5 @@ export {
   blockquote,
 } from './formatting.js';
 export { FileJournal } from './journal.js';
+
+export { WorkerJournal } from './worker-journal.js';

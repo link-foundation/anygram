@@ -526,6 +526,9 @@ export class Recovery {
     });
   }
   gap(from, to, options = {}) {
+    if (from < 0) {
+      throw new RangeError('Invalid coverage interval');
+    }
     return this.tx((s) => markGap(s, from, to, options));
   }
   backfill(options) {

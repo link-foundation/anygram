@@ -18,6 +18,15 @@ export declare class FileJournal implements JournalStore {
   readonly directory: string;
   transaction<T>(key: string, change: (draft: Record<string, unknown>) => T): T;
 }
+export declare class WorkerJournal implements JournalStore {
+  constructor(directory?: string);
+  readonly directory: string;
+  transaction<T>(
+    key: string,
+    change: (draft: Record<string, unknown>) => T,
+    options?: { signal?: AbortSignal }
+  ): Promise<T>;
+}
 export interface Delivery {
   readonly key: string;
   readonly signal?: AbortSignal;
