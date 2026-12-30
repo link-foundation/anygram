@@ -16,8 +16,8 @@ import { TlCodec } from '../src/tl.js';
 import { uploadEncryptedFile } from '../src/secret-files.js';
 
 const bytes = new Uint8Array(1025).fill(42);
-const account = (call) =>
-  new Anygram({ adapters: [createAdapter('mtproto', { call })] });
+const account = (call, durability) =>
+  new Anygram({ durability, adapters: [createAdapter('mtproto', { call })] });
 
 it('uses reusable owned suppliers for account uploads with filenames and exact numbered parts', async () => {
   const calls = [];
@@ -181,7 +181,8 @@ for (const encrypted of [false, true]) {
   for (const stage of ['RPC', 'progress callback']) {
     it(`bounds a noncooperating ${stage} during owned ${encrypted ? 'encrypted' : 'cloud'} upload`, async () => {
       let release,
-        calls = 0;
+        calls = 0,
+        progress = 0;
       const blocked = new Promise((resolve) => {
         release = resolve;
       });
@@ -198,13 +199,17 @@ for (const encrypted of [false, true]) {
         timeout: 10,
         partSize: 1024,
         signal: controller.signal,
-        onProgress: () => blocked,
+        onProgress: () => {
+          progress++;
+          return blocked;
+        },
       };
       try {
         const input = new InputFile(bytes);
+        // Exercise the blocked stage without racing disk admission against 10 ms.
         const pending = encrypted
           ? uploadEncryptedFile(invoke, input, options)
-          : account(invoke).uploadFile(input, options);
+          : account(invoke, false).uploadFile(input, options);
         await assert.rejects(
           pending,
           (error) => error.type === 'NETWORK_ERROR'
@@ -212,6 +217,7 @@ for (const encrypted of [false, true]) {
         release(true);
         await new Promise((resolve) => globalThis.setTimeout(resolve, 0));
         assert.equal(calls, 1);
+        assert.equal(progress, stage === 'RPC' ? 0 : 1);
       } finally {
         globalThis.clearTimeout(watchdog);
         controller.abort();
