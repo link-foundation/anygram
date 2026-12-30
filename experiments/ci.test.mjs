@@ -23,7 +23,7 @@ import {
 } from '../scripts/changesets.mjs';
 import { verifyIdentity } from '../scripts/npm-identity.mjs';
 import { isPackageVersionPublished } from '../scripts/npm-registry.mjs';
-import { publish } from '../scripts/publish-to-npm.mjs';
+import { publish, verifyPublicInstall } from '../scripts/publish-to-npm.mjs';
 import { HttpError } from '../scripts/github-api.mjs';
 import { createRelease } from '../scripts/create-github-release.mjs';
 
@@ -366,6 +366,54 @@ test('npm errors cannot masquerade as absent or successful versions', async () =
   assert.equal(await publish(options), 'already published');
   assert.equal(writes, 1);
 });
+test('publishing requires version-specific provenance and audits the public install', async () => {
+  const name = '@link-foundation/anygram',
+    version = '0.6.0',
+    integrity = 'expected';
+  const attestations = {
+    url: 'https://registry.npmjs.org/-/npm/v1/attestations/@link-foundation%2fanygram@0.6.0',
+    provenance: { predicateType: 'https://slsa.dev/provenance/v1' },
+  };
+  const lookup = (proof) =>
+    isPackageVersionPublished(name, version, {
+      integrity,
+      requireProvenance: true,
+      fetchFn: () => ({
+        ok: true,
+        json: () => ({
+          name,
+          version,
+          dist: { integrity, attestations: proof },
+        }),
+      }),
+    });
+  await assert.rejects(lookup(), /provenance/);
+  await assert.rejects(
+    lookup({ ...attestations, url: `${attestations.url}0` }),
+    /provenance/
+  );
+  assert.equal(await lookup(attestations), true);
+  const calls = [];
+  const mock = (_, args, { cwd }) => {
+    calls.push(args[0]);
+    if (args[0] === 'install') {
+      assert.ok(args.includes('--ignore-scripts'));
+      writeFileSync(
+        join(cwd, 'package-lock.json'),
+        JSON.stringify({
+          packages: { [`node_modules/${name}`]: { version, integrity } },
+        })
+      );
+    }
+  };
+  verifyPublicInstall({ name, version, integrity }, mock);
+  assert.deepEqual(calls, ['install', 'audit']);
+  assert.throws(
+    () => verifyPublicInstall({ name, version, integrity: 'wrong' }, mock),
+    /mismatch/
+  );
+});
+
 test('release tags target the version commit and preserve Markdown', async () => {
   const api = (method, path, body) => {
     if (method === 'POST') {
