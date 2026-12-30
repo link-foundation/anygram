@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+### Patch Changes
+
+- 4d2e449: Allow npm several minutes to make a release public before verifying its integrity and provenance. Retry registry reads without repeating the upload.
+
 ## 0.6.0
 
 ### Minor Changes
