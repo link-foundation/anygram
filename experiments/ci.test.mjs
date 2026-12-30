@@ -366,6 +366,46 @@ test('npm errors cannot masquerade as absent or successful versions', async () =
   assert.equal(await publish(options), 'already published');
   assert.equal(writes, 1);
 });
+
+test('npm can take several minutes to process a single upload', async () => {
+  // In run 52735366550 npm accepted 0.6.0 at 12:55:22 and listed it at 12:57:58.
+  let elapsed = 0;
+  let uploads = 0;
+  const options = {
+    exists: () => elapsed >= 156_000,
+    upload: () => uploads++,
+    wait: (ms) => {
+      elapsed += ms;
+      assert.ok(elapsed <= 300_000);
+    },
+  };
+  assert.equal(await publish(options), 'published');
+  assert.equal(await publish(options), 'already published');
+  assert.equal(uploads, 1);
+});
+
+test('npm confirmation checks the last interval and fails closed', async () => {
+  let elapsed = 0;
+  let lastRead;
+  let uploads = 0;
+  await assert.rejects(
+    publish({
+      exists: () => {
+        lastRead = elapsed;
+        return false;
+      },
+      upload: () => uploads++,
+      wait: (ms) => {
+        elapsed += ms;
+        assert.ok(elapsed <= 300_000);
+      },
+    }),
+    /npm did not confirm/
+  );
+  assert.equal(lastRead, 300_000);
+  assert.equal(uploads, 1);
+});
+
 test('publishing requires version-specific provenance and audits the public install', async () => {
   const name = '@link-foundation/anygram',
     version = '0.6.0',

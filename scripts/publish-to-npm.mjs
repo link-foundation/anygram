@@ -23,15 +23,34 @@ export async function publish({ exists, upload, wait = sleep }) {
   } catch (error) {
     failure = error;
   }
-  // A lost response can follow a successful upload. Check the registry
-  // before letting a rerun issue another non-idempotent request.
-  for (let i = 0; i < 5; i++) {
+  // npm can acknowledge an upload minutes before the version is public.
+  // Even after a lost response, retry only reads, with five minutes of backoff.
+  let remaining = 300_000;
+  let delay = 2000;
+  for (;;) {
     if (await retryRead(exists)) {
       return 'published';
     }
-    await wait(2000 * (i + 1));
+    if (!remaining) {
+      if (failure) {
+        console.error(
+          'Check npm Trusted Publisher settings for link-foundation/anygram, workflow release.yml. Rerun failed jobs after correcting access.'
+        );
+        throw failure;
+      }
+      throw new Error(
+        'npm did not confirm the uploaded version. Check registry availability and rerun failed jobs once the version is public.'
+      );
+    }
+    if (process.env.CI_SCRIPTS_DEBUG === '1') {
+      console.log(
+        `npm version not yet visible. Checking again in ${delay} ms.`
+      );
+    }
+    await wait(delay);
+    remaining -= delay;
+    delay = Math.min(delay * 2, 30_000, remaining);
   }
-  throw failure || new Error('npm did not confirm the uploaded version');
 }
 
 // Check what a fresh consumer receives, including npm's signature and
@@ -105,11 +124,6 @@ if (
         ],
         { cwd: root, stdio: 'inherit' }
       ),
-  }).catch((error) => {
-    console.error(
-      'Check npm Trusted Publisher settings for link-foundation/anygram, workflow release.yml. Rerun failed jobs after correcting access.'
-    );
-    throw error;
   });
   verifyPublicInstall(pack);
   console.log(`${manifest.name}@${manifest.version} ${result}`);
