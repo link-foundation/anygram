@@ -184,11 +184,13 @@ jobs:
       - name: Require durable intake and adapter contracts
         run: |
           node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-migration.test.js | tee contracts.tap
-          awk '/^# tests / {count=$3} END {exit count < 44}' contracts.tap
+          awk '/^# tests / {count=$3} END {exit count < 50}' contracts.tap
           grep -q '^ok .*all ten backend paths' contracts.tap
           grep -q '^ok .*recovers once on every transport' contracts.tap
           grep -q '^ok .*versioned operation coverage across ten transports' contracts.tap
           grep -q '^ok .*correlates TDLib pending sends' contracts.tap
+          grep -q '^ok .*grammY and Anygram inspect' contracts.tap
+          grep -q '^ok .*checks authorization at the send boundary' contracts.tap
           grep -q '^ok .*imports partial work' contracts.tap
           grep -q '^ok .*wrong reply is held' contracts.tap
           grep -q '^# skipped 0$' contracts.tap

@@ -451,7 +451,7 @@ export class Work {
     };
   }
   async commit() {
-    if (!this.outcome) {
+    if (!this.outcome || this.staged.length) {
       await this.pin();
     }
     const intents = [];

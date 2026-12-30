@@ -104,7 +104,7 @@ function matchesChat(m, p) {
       : same(m.chat?.id, p.chat_id);
   if (
     !chat ||
-    !m.chat ||
+    !exact(m.chat?.id) ||
     m.business_connection_id !== p.business_connection_id
   ) {
     return false;
@@ -116,7 +116,7 @@ function botRoute(m, p, sender) {
     return false;
   }
   const bot = p.business_connection_id ? m.sender_business_bot : m.from;
-  if (sender !== undefined && !same(bot?.id, sender)) {
+  if (!exact(bot?.id) || (sender !== undefined && !same(bot.id, sender))) {
     return false;
   }
   if (
@@ -229,7 +229,10 @@ function validPart(m, p, ctx, index) {
 }
 function route(m, p, ctx, index) {
   if (ctx.bot) {
-    if (!botRoute(m, p, ctx.sender) || (!index && !original(m, p))) {
+    if (
+      !botRoute(m, p, ctx.sender) ||
+      ((!index || m.reply_to_message) && !original(m, p))
+    ) {
       return false;
     }
   } else if (!nativeRoute(m, p, ctx.sender) || !nativeReply(m, p)) {
@@ -249,7 +252,7 @@ function partsOf(value, p, protocol, edit) {
   }
   return [value];
 }
-function cardinality(ids, media, p) {
+function cardinality(ids, media, p, bot) {
   const count =
     media?.length ??
     p.message_ids?.length ??
@@ -257,12 +260,23 @@ function cardinality(ids, media, p) {
   if (
     !count ||
     ids.length !== count ||
-    !ids.every((id) => exact(id) && /^[1-9]\d*$/.test(String(id))) ||
+    !ids.every(
+      (id) =>
+        (!bot || Number.isSafeInteger(Number(id))) &&
+        exact(id) &&
+        /^[1-9]\d*$/.test(String(id))
+    ) ||
     new Set(ids.map(String)).size !== count
   ) {
     return;
   }
   return true;
+}
+function sameAlbum(parts) {
+  const group = (m) =>
+    m.media_group_id ?? m.grouped_id ?? m.groupedId ?? m.media_album_id;
+  const [first, ...rest] = parts;
+  return rest.every((m) => String(group(m)) === String(group(first)));
 }
 function verify(method, value, p, protocol, sender) {
   const bot = protocol === 'bot';
@@ -271,12 +285,13 @@ function verify(method, value, p, protocol, sender) {
     return { accepted: true, ids: [], kind: 'inline' };
   }
   const limited = bot && /^(copyMessages?|forwardMessages)$/.test(method);
-  const media =
-    p.input_message_contents ??
-    (Array.isArray(p.media) ? p.media : (p.multi_media ?? p.multiMedia));
+  const media = batchMedia(p);
   const parts = partsOf(value, p, protocol, edit);
   const ids = parts.map((m) => (bot ? m?.message_id : m?.id));
-  if (!cardinality(ids, media, p)) {
+  if (!cardinality(ids, media, p, bot)) {
+    return;
+  }
+  if (media && !sameAlbum(parts)) {
     return;
   }
   const ctx = { edit, limited, bot, sender, media };
@@ -322,4 +337,11 @@ export function tdConfirmation(previous, update) {
   ) {
     return update.message;
   }
+}
+
+function batchMedia(p) {
+  return (
+    p.input_message_contents ??
+    (Array.isArray(p.media) ? p.media : (p.multi_media ?? p.multiMedia))
+  );
 }

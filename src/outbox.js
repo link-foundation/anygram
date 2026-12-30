@@ -119,7 +119,7 @@ async function accept(runtime, work, item, value) {
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';
     i.receipt = receipt;
-    if (receipt || !unpack(i.response)?.sending_state) {
+    if (receipt || !i.response?.sending_state) {
       i.response = pack(value);
     }
     if (receipt) {
@@ -164,10 +164,7 @@ export async function deliver(runtime, work, item, send) {
         return accept(runtime, work, item, confirmed);
       }
     }
-    if (
-      result?.accepted ||
-      (!result?.absent && (work.row.card || config.duplicateRisk !== 'retry'))
-    ) {
+    if (mustHold(work, item, result)) {
       await save(runtime, work, item, (i, t) => {
         i.status = 'uncertain';
         i.due = t + 60000;
@@ -179,30 +176,35 @@ export async function deliver(runtime, work, item, send) {
   }
   return dispatch(runtime, work, item, params, send);
 }
+async function authorize(runtime, work, item) {
+  let permitted;
+  try {
+    permitted = await runtime.config.authorizeDelivery(
+      unpack(work.row.update),
+      item.method
+    );
+  } catch (error) {
+    throw new TelegramError('Delivery policy unavailable', {
+      type: 'DELIVERY_POLICY',
+      cause: error,
+    });
+  }
+  if (permitted !== true) {
+    throw new TelegramError('Delivery revoked', { type: 'DELIVERY_POLICY' });
+  }
+}
+function policyFailure(runtime, work, item, error) {
+  return save(runtime, work, item, (i, t) => {
+    if (error.cause) {
+      failure(i, error.cause, t, runtime.config);
+    } else {
+      i.status = 'revoked';
+      i.reason = 'authorization';
+    }
+  });
+}
 async function dispatch(runtime, work, item, params, send) {
   const { config } = runtime;
-  if (config.authorizeDelivery) {
-    try {
-      if (
-        (await config.authorizeDelivery(
-          unpack(work.row.update),
-          item.method
-        )) !== true
-      ) {
-        await save(runtime, work, item, (i) => {
-          i.status = 'revoked';
-          i.reason = 'authorization';
-        });
-        return;
-      }
-    } catch (error) {
-      await save(runtime, work, item, (i, t) => {
-        i.attempts++;
-        failure(i, error, t, config);
-      });
-      return;
-    }
-  }
   const ready = await save(runtime, work, item, (i, t, r) => {
     if (i.revision && i.revision < r.card.revision) {
       i.status = 'cancelled';
@@ -233,14 +235,22 @@ async function dispatch(runtime, work, item, params, send) {
   }
   let value;
   try {
-    const guard = () =>
-      save(runtime, work, item, (i, t, r) => {
+    const guard = async () => {
+      // Membership reads inside the policy must not recursively check themselves.
+      if (config.authorizeDelivery) {
+        await beforeSend.run(
+          () => {},
+          () => authorize(runtime, work, item)
+        );
+      }
+      await save(runtime, work, item, (i, t, r) => {
         if (i.deadline <= t || (i.revision && i.revision < r.card.revision)) {
           throw Object.assign(new Error('Delivery deadline expired'), {
             expired: true,
           });
         }
       });
+    };
     guard.deadline = item.deadline;
     value = await beforeSend.run(guard, () =>
       send
@@ -251,6 +261,9 @@ async function dispatch(runtime, work, item, params, send) {
           })
     );
   } catch (error) {
+    if (error.type === 'DELIVERY_POLICY') {
+      return policyFailure(runtime, work, item, error);
+    }
     if (
       item.revision &&
       Number(TelegramError.from(error).code) === 400 &&
@@ -292,5 +305,19 @@ function sameCallbackScope(message, row) {
   return (
     String(topic) === String(row.topic) &&
     message?.business_connection_id === row.business
+  );
+}
+
+function mustHold(work, item, result) {
+  if (result?.accepted) {
+    return true;
+  }
+  if (result?.absent === true) {
+    return false;
+  }
+  return (
+    work.row.card ||
+    item.response !== undefined ||
+    work.runtime.config.duplicateRisk !== 'retry'
   );
 }

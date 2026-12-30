@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Bot as GrammyBot } from 'grammy';
 import { Bot } from '../src/index.js';
 import { evidence, classify } from '../src/receipts.js';
 
@@ -162,6 +163,7 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
   assert.ok(verify({}));
   for (const patch of [
     { message_id: 1e16 },
+    { message_id: '9007199254740993' },
     { chat: { id: 6 } },
     { from: { id: 1 } },
     { business_connection_id: 'wrong' },
@@ -699,5 +701,170 @@ check(
       calls.map(([, p]) => p.text),
       ['first', 'other', 'second']
     );
+  }
+);
+check(
+  'checks authorization at the send boundary after local pacing',
+  async ({ make, tick, calls }) => {
+    let authorized = true;
+    const bot = make((ctx) => ctx.delivery.reply('result'), sent, {
+      sleep(ms) {
+        authorized = false;
+        tick(ms);
+      },
+      authorizeDelivery: () => authorized,
+    });
+    await bot.api.sendMessage(7, 'prior');
+    await bot.handleUpdate(command());
+    assert.equal(calls.length, 1);
+    const [row] = (await bot.recovery.health()).receipts;
+    assert.equal(row.intents[0].status, 'revoked');
+  }
+);
+it('rejects conflicting album targets and mixed media groups', () => {
+  const p = {
+    chat_id: 7,
+    reply_parameters: { message_id: 9 },
+    media: [{}, {}],
+  };
+  const first = { ...sent(p, 1), media_group_id: 'a' };
+  const second = { ...sent(p, 2), media_group_id: 'a' };
+  const verify = (patch) =>
+    evidence('sendMediaGroup', [first, { ...second, ...patch }], p, 'bot', 123);
+  assert.ok(verify({ reply_to_message: undefined }));
+  assert.equal(verify({ reply_to_message: { message_id: 10 } }), undefined);
+  assert.equal(verify({ media_group_id: 'b' }), undefined);
+});
+check(
+  'keeps limited acceptances separate from independently verified results',
+  async ({ make }) => {
+    const bot = make(
+      (ctx) =>
+        ctx.delivery.intent('copyMessage', {
+          chat_id: 7,
+          message_thread_id: 8,
+          from_chat_id: 4,
+          message_id: 11,
+          reply_parameters: { message_id: 9 },
+        }),
+      () => ({ message_id: 31 })
+    );
+    await bot.handleUpdate(command());
+    const health = await bot.recovery.health();
+    assert.equal(health.pending, 1);
+    assert.equal(health.receipts[0].accepted, true);
+    assert.equal(health.receipts[0].replied, false);
+    assert.equal(health.counts.verified, 0);
+  }
+);
+check(
+  'grammY and Anygram inspect the same updates through a shared writer fence',
+  async ({ make, calls }) => {
+    const legacy = new GrammyBot('123:test', {
+      botInfo: { id: 123, username: 'test_bot' },
+    });
+    const legacyInspected = [];
+    const gate = make((ctx) => ctx.delivery.reply('legacy'), sent, {
+      consumer: 'legacy',
+    });
+    legacy.use(async (ctx) => {
+      legacyInspected.push(ctx.update.update_id);
+      await gate.handleUpdate(ctx.update);
+    });
+    const current = make((ctx) => ctx.delivery.reply('current'));
+    const overlap = async (update) => {
+      await Promise.all([
+        legacy.handleUpdate(update),
+        current.handleUpdate(update),
+      ]);
+    };
+    await overlap(command());
+    assert.equal(await current.recovery.transfer('anygram', 'legacy'), true);
+    await overlap(command());
+    await overlap(command(10));
+    assert.equal(await current.recovery.transfer('legacy', 'anygram'), true);
+    await overlap(command(10));
+    assert.deepEqual(legacyInspected, [1, 1, 2, 2]);
+    assert.deepEqual(
+      calls.map(([, p]) => p.text),
+      ['current', 'legacy']
+    );
+  }
+);
+check(
+  'replays verified channel and business edits with attachments while holding unknown coverage',
+  async ({ make, tick }) => {
+    const handled = [];
+    const bot = make((ctx) => {
+      handled.push(ctx.update);
+      ctx.delivery.disposition('no-reply');
+    });
+    await bot.recovery.capture([]);
+    tick(4000);
+    const key = await bot.recovery.gap(0, 4000, { chat: 7 });
+    const body = {
+      chat: { id: 7 },
+      message_id: 4,
+      document: { file_id: 'archived' },
+      date: 1,
+    };
+    const records = [
+      { update: { update_id: 1, channel_post: body } },
+      {
+        update: {
+          update_id: 2,
+          edited_business_message: {
+            ...body,
+            business_connection_id: 'b',
+            edit_date: 2,
+          },
+        },
+      },
+    ];
+    const source = {
+      authorize: () => true,
+      verify: (r) => records.includes(r),
+      priorEffect: () => false,
+      page: () => ({ records }),
+    };
+    assert.equal(
+      await bot.recovery.backfill({
+        key,
+        chat: 7,
+        credential: 'archive',
+        allowlist: [7],
+        consent: true,
+        source,
+      }),
+      'unknown'
+    );
+    await bot.recovery.reconcile();
+    assert.equal(handled.length, 2);
+    assert.ok(
+      handled.some((u) => u.channel_post?.document.file_id === 'archived')
+    );
+    assert.ok(handled.some((u) => u.edited_business_message?.edit_date === 2));
+    assert.ok(
+      (await bot.recovery.health()).chats.every((c) => c.status === 'unknown')
+    );
+  }
+);
+check(
+  'emits opt-in diagnostics without payloads or raw error messages',
+  async ({ make }) => {
+    const events = [];
+    const bot = make(
+      () => {
+        throw new Error('private details');
+      },
+      sent,
+      { trace: (entries) => events.push(...entries) }
+    );
+    bot.catch(() => {});
+    await bot.handleUpdate(command());
+    assert.equal(events.length, 1);
+    assert.equal(events[0].stage, 'handler');
+    assert.equal(events[0].receipt, '1');
+    assert.doesNotMatch(JSON.stringify(events), /private|limits|123:test/);
   }
 );

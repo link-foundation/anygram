@@ -130,7 +130,11 @@ export class Recovery {
       throw new TypeError('Expected an update batch');
     }
     const events = batch.map((update) => {
-      if (this.protocol === 'bot' && !Number.isSafeInteger(update?.update_id)) {
+      if (
+        this.protocol === 'bot' &&
+        (!Number.isSafeInteger(update?.update_id) ||
+          (poll && !Number.isSafeInteger(update.update_id + 1)))
+      ) {
         throw new TypeError('Invalid Telegram update_id');
       }
       return eventInfo(update);
@@ -382,13 +386,19 @@ export class Recovery {
       return work.returned;
     } finally {
       globalThis.clearInterval(timer);
-      await this.owned(work, (r, t, s) => {
+      const report = await this.owned(work, (r, t, s) => {
         if (r.status === 'done') {
           advance(s.chats[r.stream], 'processed', r.id);
         }
         delete r.until;
         delete r.lease;
+        if (this.config.trace) {
+          return diagnostics(r);
+        }
       });
+      if (report?.length) {
+        this.config.trace(report);
+      }
     }
   }
   async process(work, context) {
@@ -440,6 +450,9 @@ export class Recovery {
   }
   async reconcile({ signal } = {}) {
     const keys = await this.tx((s, t) => {
+      if (!this.writable(s) || this.config.captureOnly) {
+        return [];
+      }
       const pending = new Map();
       for (const row of Object.values(s.rows)) {
         if (
@@ -697,7 +710,12 @@ function diagnostics(row) {
     .map((i) => ({
       stage: i === row ? 'handler' : 'delivery',
       scope: row.stream,
-      operation: i.method ?? 'handleUpdate',
+      operation:
+        i === row
+          ? 'handleUpdate'
+          : /^[a-zA-Z.]{1,80}$/.test(i.method)
+            ? i.method
+            : 'other',
       attempt: i.attempts,
       retryable: i.status === 'pending' || i.reviewAt !== undefined,
       certainty: ['sending', 'uncertain'].includes(i.status)
@@ -705,7 +723,7 @@ function diagnostics(row) {
         : i.status === 'accepted'
           ? 'accepted'
           : 'not-confirmed',
-      receipt: i.id ?? row.key,
+      receipt: i === row ? row.key : i.id,
       reason: i.reason ?? 'unverified',
     }));
 }

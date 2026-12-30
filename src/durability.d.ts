@@ -85,6 +85,9 @@ export interface DurabilityOptions {
   now?: () => number;
   random?: () => number;
   sleep?: (ms: number, signal?: AbortSignal) => MaybePromise<void>;
+  trace?: (
+    diagnostics: RecoveryHealth['receipts'][number]['diagnostics']
+  ) => void;
   alert?: (reason: string, key?: string) => void;
   replyPolicy?: (
     update: BotUpdate | TlRequest,
