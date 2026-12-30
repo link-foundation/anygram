@@ -214,8 +214,8 @@ test('validation includes types, Python, workflows and generator data and separa
 });
 test('a release needs exactly one known package and meaningful notes', () => {
   for (const fragment of [
-    "---\n'anygram': patch\n'other': minor\n---\nnotes",
-    "---\n'anygram': patch\n---\n<!-- hidden -->",
+    "---\n'@link-foundation/anygram': patch\n'other': minor\n---\nnotes",
+    "---\n'@link-foundation/anygram': patch\n---\n<!-- hidden -->",
     "---\n'other': major\n---\nnotes",
     'plain text',
   ]) {
@@ -317,9 +317,12 @@ test('OIDC exchange requires two valid responses and discards the result', async
     json: () =>
       options.method === 'GET' ? { value: 'fixture' } : { token: 'fixture' },
   });
-  assert.equal(await verifyIdentity('anygram', env, request), undefined);
+  assert.equal(
+    await verifyIdentity('@link-foundation/anygram', env, request),
+    undefined
+  );
   await assert.rejects(
-    verifyIdentity('anygram', env, () => ({
+    verifyIdentity('@link-foundation/anygram', env, () => ({
       ok: true,
       json: () => ({}),
     })),
@@ -328,7 +331,7 @@ test('OIDC exchange requires two valid responses and discards the result', async
 });
 test('npm errors cannot masquerade as absent or successful versions', async () => {
   const lookup = (response) =>
-    isPackageVersionPublished('anygram', '1.2.3', {
+    isPackageVersionPublished('@link-foundation/anygram', '1.2.3', {
       fetchFn: () => response,
     });
   assert.equal(await lookup({ status: 404 }), false);
@@ -337,12 +340,12 @@ test('npm errors cannot masquerade as absent or successful versions', async () =
     lookup({ ok: true, json: () => ({ name: 'other', version: '1.2.3' }) })
   );
   const verified = (integrity) =>
-    isPackageVersionPublished('anygram', '1.2.3', {
+    isPackageVersionPublished('@link-foundation/anygram', '1.2.3', {
       integrity: 'expected',
       fetchFn: () => ({
         ok: true,
         json: () => ({
-          name: 'anygram',
+          name: '@link-foundation/anygram',
           version: '1.2.3',
           dist: { integrity },
         }),

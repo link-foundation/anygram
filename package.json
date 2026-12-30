@@ -1,8 +1,11 @@
 {
-  "name": "anygram",
+  "name": "@link-foundation/anygram",
   "version": "0.5.0",
   "description": "Unified Telegram APIs with selectable client backends and native protocol support",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "src/index.js",
   "types": "src/index.d.ts",
   "exports": {

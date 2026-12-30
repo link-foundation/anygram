@@ -8,8 +8,8 @@ import {
   type SecretChatDhConfig,
   type SecretChatSequenceState,
   type SecretChatHandshakeState,
-} from 'anygram/mtproto';
-import type { TlRequest } from 'anygram';
+} from '@link-foundation/anygram/mtproto';
+import type { TlRequest } from '@link-foundation/anygram';
 
 // Refresh DH parameters before generating each new initial exchange. Protect
 // exchange.exportState() as private key material until negotiation completes.

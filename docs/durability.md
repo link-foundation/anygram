@@ -5,7 +5,7 @@
 Run `node examples/durable-bot.mjs poll` with a private `BOT_TOKEN` environment variable. Send `/start` or `/receipt`. The latter adds a sender-checked acknowledgement button. Stop with SIGINT. For webhooks, set `WEBHOOK_SECRET`, run the same script with `webhook`, and forward HTTPS POST requests to the loopback listener on port 8080 at `/updates`. Register that path with Telegram using the same `secret_token`. Register middleware before constructing a webhook callback. Choose a single intake mode per bot.
 
 ```js
-import { Bot } from 'anygram';
+import { Bot } from '@link-foundation/anygram';
 
 const bot = new Bot(process.env.BOT_TOKEN);
 bot.command('start', (ctx) => {

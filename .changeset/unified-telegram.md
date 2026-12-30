@@ -1,5 +1,5 @@
 ---
-'anygram': minor
+'@link-foundation/anygram': minor
 ---
 
 Introduce shared Telegram backend routing and optional client adapters alongside

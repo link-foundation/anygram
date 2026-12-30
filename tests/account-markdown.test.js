@@ -235,7 +235,9 @@ for (const [alias, name, source] of [
 for (const path of ['markdown', 'markdownv2']) {
   for (const suffix of ['', '.js']) {
     it(`supports SDK-style ${path}${suffix} imports`, async () => {
-      const module = await import(`anygram/extensions/${path}${suffix}`);
+      const module = await import(
+        `@link-foundation/anygram/extensions/${path}${suffix}`
+      );
       const name = path === 'markdown' ? 'MarkdownParser' : 'MarkdownV2Parser';
       assert.equal(module[name], Package[name]);
     });

@@ -12,10 +12,12 @@ Bot intake, reply recovery and shared request pacing default to a private journa
 backend capabilities, authenticated webhooks, receipt inspection and the explicit
 `durability: false` compatibility option.
 
+Install with `npm install @link-foundation/anygram`.
+
 ## Native Bot API
 
 ```js
-import { createClient, Bot } from 'anygram';
+import { createClient, Bot } from '@link-foundation/anygram';
 
 const client = await createClient({ token: process.env.BOT_TOKEN });
 await client.sendMessage(123456, 'Hello');
@@ -226,8 +228,8 @@ handler fails predictably. See the [typed wizard example](examples/typed-wizard.
 ## User accounts and independent MTProto
 
 ```js
-import { createClient } from 'anygram';
-import { FileSessionStore } from 'anygram/storage';
+import { createClient } from '@link-foundation/anygram';
+import { FileSessionStore } from '@link-foundation/anygram/storage';
 
 const client = await createClient({
   apiId: Number(process.env.TELEGRAM_API_ID),
@@ -248,7 +250,7 @@ await client.disconnect();
 the pinned layer-232 registry, including its MTProto service definitions:
 
 ```js
-import { Api } from 'anygram';
+import { Api } from '@link-foundation/anygram';
 const request = new Api.users.GetUsers({ id: [new Api.InputUserSelf()] });
 const users = await client.invoke(request);
 await client.invoke(
@@ -281,7 +283,7 @@ Select native TCP with `createClient({ transport: 'tcp', mode: 'intermediate' })
 Modes are `abridged`, `intermediate`, `padded`, and `full`; the latter validates
 CRC32 and packet sequence numbers. `host`/`port` override bootstrap endpoints,
 and `transportFactory(dc)` supplies custom per-DC transports. `TcpTransport`
-and `TransportFraming` are also exported from `anygram/mtproto`. Socket reads
+and `TransportFraming` are also exported from `@link-foundation/anygram/mtproto`. Socket reads
 have deadlines and bounded packet/byte queues. Persistent streams receive
 updates directly and send acknowledgements without awaiting an HTTP response.
 `await client.disconnect()` awaits asynchronous transport cleanup on every DC.
@@ -308,7 +310,7 @@ native HTTP/TLS and obfuscation, masks outgoing frames, handles fragmented
 binary streams and ping/pong, and validates the upgrade and TLS certificates.
 `url` overrides the endpoint, `ca` adds a private test certificate authority,
 and SOCKS4/4a/5 proxies remain available. `WebSocketTransport` and `WebSocketFraming`
-are exported from `anygram/mtproto`. This transport requires Node-compatible
+are exported from `@link-foundation/anygram/mtproto`. This transport requires Node-compatible
 network APIs; browser/Worker support remains open.
 Fake TLS and obfuscated full framing remain unfinished.
 The [typed transport example](examples/typed-transports.ts)
@@ -453,7 +455,7 @@ Reads and writes default to a 16 MiB UTF-8 byte limit; pass `{ maxBytes }` as th
 second constructor argument to set a smaller limit. Oversized writes preserve
 the previous file. `store.load({ signal })` checks cancellation before opening
 and between bounded reads. Follow account session files use an 8 KiB limit.
-`readTextFile(path, { maxBytes, signal })` from `anygram/storage` provides the
+`readTextFile(path, { maxBytes, signal })` from `@link-foundation/anygram/storage` provides the
 same bounded reader for other text files; it propagates missing-file errors.
 
 For QR login, pass `qrCode: async ({ url, expires }) => displayQr(url, expires)`
@@ -513,7 +515,7 @@ fallback when a final difference omits its timeout. A standalone `UpdateManager`
 share chunking and bounds across raw MTProto backends. Downloads accept
 `refreshFileReference` to refetch an expired reference from its original message.
 
-`anygram/mtproto` exports `SecretChatCodec` for the independently versioned
+`@link-foundation/anygram/mtproto` exports `SecretChatCodec` for the independently versioned
 end-to-end TL schema. It writes the constructor version for the selected
 `{ layer }` (default 144) and reads historical versions through that layer.
 `npm run schema:update:secret` regenerates it from Telegram's TL text, retaining
@@ -739,7 +741,7 @@ key. The active session integrates this policy with durable state and its outbox
 ## Select existing clients
 
 ```js
-import { Anygram, createAdapter } from 'anygram';
+import { Anygram, createAdapter } from '@link-foundation/anygram';
 import { Api } from 'telegram';
 
 const client = new Anygram({
@@ -878,7 +880,7 @@ does not verify live channel permissions or Telegram search indexing.
 Compose text with Telegram entities without parsing user input as markup:
 
 ```js
-import { bold, fmt, formatTemplate } from 'anygram';
+import { bold, fmt, formatTemplate } from '@link-foundation/anygram';
 const greeting = fmt`👋 Hello ${bold('Ada 🚀')}!`;
 await client.sendMessage('me', greeting);
 // Localized strings can be loaded at runtime; formatting survives insertion.

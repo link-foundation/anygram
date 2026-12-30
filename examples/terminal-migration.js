@@ -197,7 +197,7 @@ export function migrateTerminalSource(source) {
   source = replaceOnce(
     source,
     'import { Bot, InlineKeyboard } from "grammy";',
-    'import { Bot, InputFile } from "anygram";'
+    'import { Bot, InputFile } from "@link-foundation/anygram";'
   );
   const begin = source.indexOf(
     '// Handle all text messages as terminal commands'

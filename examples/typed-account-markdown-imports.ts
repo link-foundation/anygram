@@ -1,7 +1,7 @@
-import { MarkdownParser } from 'anygram/extensions/markdown.js';
-import { MarkdownParser as Legacy } from 'anygram/extensions/markdown';
-import { MarkdownV2Parser } from 'anygram/extensions/markdownv2.js';
-import { MarkdownV2Parser as Modern } from 'anygram/extensions/markdownv2';
+import { MarkdownParser } from '@link-foundation/anygram/extensions/markdown.js';
+import { MarkdownParser as Legacy } from '@link-foundation/anygram/extensions/markdown';
+import { MarkdownV2Parser } from '@link-foundation/anygram/extensions/markdownv2.js';
+import { MarkdownV2Parser as Modern } from '@link-foundation/anygram/extensions/markdownv2';
 
 export const legacyText: string = Legacy.unparse(
   ...MarkdownParser.parse('**Ada**')

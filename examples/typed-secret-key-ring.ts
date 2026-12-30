@@ -1,7 +1,7 @@
 import {
   SecretChatKeyRing,
   type SecretChatKeyRingState,
-} from 'anygram/mtproto';
+} from '@link-foundation/anygram/mtproto';
 
 /** Plan on a protected draft; save key, sequence and outbox changes together. */
 export function observeAccepted(
