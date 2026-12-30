@@ -114,16 +114,7 @@ export async function isPackageVersionPublished(
     );
   }
   if (requireProvenance) {
-    const proof = metadata.dist?.attestations;
-    const expected = `${DEFAULT_NPM_REGISTRY_URL}/-/npm/v1/attestations/${packageName}@${version}`;
-    if (
-      proof?.provenance?.predicateType !== 'https://slsa.dev/provenance/v1' ||
-      decodeURIComponent(proof.url) !== expected
-    ) {
-      throw new Error(
-        `Missing or mismatched npm provenance for ${packageName}@${version}`
-      );
-    }
+    assertProvenance(metadata);
   }
   return true;
 }
@@ -132,6 +123,19 @@ export function assertVersionDocument(metadata, packageName, version) {
   if (metadata?.name !== packageName || metadata?.version !== version) {
     throw new Error(
       `Invalid npm version document for ${packageName}@${version}`
+    );
+  }
+}
+
+function assertProvenance({ name: packageName, version, dist }) {
+  const proof = dist?.attestations;
+  const expected = `${DEFAULT_NPM_REGISTRY_URL}/-/npm/v1/attestations/${packageName}@${version}`;
+  if (
+    proof?.provenance?.predicateType !== 'https://slsa.dev/provenance/v1' ||
+    decodeURIComponent(proof.url) !== expected
+  ) {
+    throw new Error(
+      `Missing or mismatched npm provenance for ${packageName}@${version}`
     );
   }
 }
