@@ -24,7 +24,7 @@
     "ruleId": "js/insufficient-password-hash",
     "path": "src/journal.js",
     "primaryLocationLineHash": "4c98fe7c8a5e82ca:1",
-    "sha256": "e784d697f3d12412d65ae1101b4a050fe0f0b6a755e0163edf2057dd675aa18b",
+    "sha256": "01ebe35be4cdf975267980701e5637ff5e098097a03beea46b069d4f770d8c20",
     "reason": "Stable journal namespace derived from a session identifier. No password verifier is stored or checked."
   },
   {

@@ -1,3 +1,4 @@
+import { renderStatus } from './status.js';
 import { peerId } from './evidence.js';
 export { evidence } from './evidence.js';
 import { randomUUID } from 'node:crypto';
@@ -292,6 +293,17 @@ export class Work {
       ...options,
     });
   }
+  status(text, options = {}) {
+    if (this.card || !this.row.id || !this.runtime.journal.sender) {
+      throw new Error('Status requires a single identified command and bot');
+    }
+    const { body, fallback } = renderStatus({ ...options, text });
+    this.progress(body.text, body);
+    this.staged.at(-1).fallback = fallback;
+    this.card = { open: `part-${this.staged.length - 1}`, revision: 0 };
+    this.requireReply();
+    return this.row.key;
+  }
   progress(text, options) {
     this.reply(text, options);
     this.staged.at(-1).optional = true;
@@ -326,7 +338,68 @@ export class Work {
       status: 'waiting',
     };
   }
+  // Call after application authorization. Reserve until the first effect or
+  // committed outbox, then pin the account to prevent cross-bot replay.
+  async claim(group) {
+    if (
+      !this.row.logical ||
+      !group ||
+      typeof group !== 'string' ||
+      this.group ||
+      this.index ||
+      this.staged.length
+    ) {
+      throw new Error('Claim a logical message before work');
+    }
+    this.group = digest(group);
+    const result = await this.reserve(false);
+    if (result === 'busy') {
+      throw new TelegramError('Peer ownership pending', { type: 'LEASE_LOST' });
+    }
+    if (!result) {
+      this.group = undefined;
+      this.disposition('filtered');
+      return false;
+    }
+    return true;
+  }
+  reserve(pin) {
+    const { journal, lease } = this.runtime;
+    return journal.transaction(
+      this.row.logical,
+      (s, t) => {
+        if (s.owner && s.owner !== this.key) {
+          if (s.pinned) {
+            return false;
+          }
+          if (s.until > t) {
+            return 'busy';
+          }
+        }
+        if (pin && s.owner !== this.key) {
+          return false;
+        }
+        s.owner = this.key;
+        s.until = t + lease;
+        if (pin) {
+          s.pinned = true;
+        }
+        return true;
+      },
+      this.group
+    );
+  }
+  async pin() {
+    if (!this.group) {
+      return;
+    }
+    await this.runtime.owned(this, () => {});
+    if ((await this.reserve(true)) !== true) {
+      throw new TelegramError('Lost peer ownership', { type: 'LEASE_LOST' });
+    }
+  }
   async effect(name, run, reconcile) {
+    await this.pin();
     const key = digest(`${this.key}/${name}`);
     const previous = await this.runtime.owned(this, (row) => {
       const saved = row.effects[key];
@@ -368,9 +441,16 @@ export class Work {
     };
   }
   async commit() {
+    if (!this.outcome) {
+      await this.pin();
+    }
     const intents = [];
     for (const item of this.staged) {
-      intents.push(await this.prepare(item, `part-${intents.length}`));
+      const prepared = await this.prepare(item, `part-${intents.length}`);
+      if (item.fallback) {
+        prepared.fallback = item.fallback;
+      }
+      intents.push(prepared);
     }
     await this.runtime.owned(this, (row, now) => {
       row.status = 'done';
@@ -379,6 +459,9 @@ export class Work {
       row.result = this.value;
       row.disposition = this.outcome ?? 'processed';
       row.intents.push(...intents);
+      if (this.card) {
+        row.card = this.card;
+      }
       if (this.ack) {
         row.ack = { ...this.ack, id: intents[this.ack.part].id };
       }
@@ -391,6 +474,7 @@ export class Work {
     });
   }
   async immediate(method, params, options, send, pacing) {
+    await this.pin();
     const peer = params.peer;
     const target =
       params.chat_id ??

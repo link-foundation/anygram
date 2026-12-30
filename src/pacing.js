@@ -214,9 +214,9 @@ function admission(state, now, request, id, limit) {
     } else {
       state.queue[index] = slot;
     }
-    const delay = Math.max(due - now, ahead ? 50 : 0);
+    const delay = Math.max(due - now, 25 * Number(ahead));
     observeDelay(scopes, delay);
-    return delay;
+    return ahead ? 'queued' : delay;
   }
   if (index >= 0) {
     state.queue.splice(index, 1);
@@ -281,6 +281,11 @@ export class Pacing {
           wait: admission(s, t, request, id, maxQueue),
           at: t,
         }));
+        if (wait === 'queued') {
+          // Contention polls wait for another transaction, not Telegram time.
+          await delay(25, undefined, { signal });
+          continue;
+        }
         if (wait < 0) {
           throw new TelegramError('Admission queue full', {
             type: 'QUEUE_FULL',

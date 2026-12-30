@@ -19,7 +19,8 @@ const command = (id = 9) => ({
 const sent = (params, id = 31) => ({
   message_id: params.message_id ?? id,
   chat: { id: params.chat_id },
-  message_thread_id: params.message_thread_id,
+  message_thread_id:
+    params.message_thread_id ?? (params.message_id ? 8 : undefined),
   from: { id: 123 },
   reply_to_message: params.reply_parameters ?? { message_id: 9 },
   text: params.text,
@@ -295,5 +296,208 @@ check(
     assert.equal(calls[0][1].allow_paid_broadcast, undefined);
     await bot.api.sendMessage(8, 'paid', { allow_paid_broadcast: true });
     assert.equal(calls[1][1].allow_paid_broadcast, true);
+  }
+);
+
+check(
+  'coalesces external revisions across restart and finishes with exactly one compact edit',
+  async ({ make, calls }) => {
+    const bot = make((ctx) => ctx.delivery.status('running'));
+    await bot.handleUpdate(command());
+    const r = make().recovery;
+    assert.equal((await r.health()).pending, 1);
+    const update = (revision, text, extra) =>
+      r.updateStatus('1', { revision, text, ...extra });
+    await update(1, 'old', { defer: true });
+    await update(3, 'progress', { defer: true });
+    assert.equal(await update(2, 'late'), false);
+    await r.reconcile();
+    assert.equal((await r.health()).pending, 1);
+    await update(4, 'a'.repeat(3932) + 'b'.repeat(774), {
+      final: true,
+      compact: 'Done',
+      url: 'https://example.org/1',
+    });
+    assert.equal(await update(5, 'stale'), false);
+    assert.deepEqual(
+      calls.map(([method, p]) => [method, p.message_id, p.text]),
+      [
+        ['sendMessage', undefined, 'running'],
+        ['editMessageText', 31, 'progress'],
+        ['editMessageText', 31, 'Done\nhttps://example.org/1'],
+      ]
+    );
+    assert.equal((await r.health()).pending, 0);
+  }
+);
+check(
+  'strict edits use compact fallback on explicit rejection but hold a lost acknowledgement',
+  async ({ make, calls, tick }) => {
+    const bot = make(
+      (ctx) => ctx.delivery.status('start'),
+      (p) => {
+        if (p.parse_mode) {
+          throw { code: 400, message: "can't parse entities" };
+        }
+        if (p.text === 'finished') {
+          throw new Error('lost');
+        }
+        return sent(p);
+      }
+    );
+    await bot.handleUpdate(command());
+    const r = bot.recovery;
+    await r.updateStatus('1', {
+      revision: 1,
+      text: '<b>broken',
+      parse_mode: 'HTML',
+      compact: 'progress',
+      url: 'https://example.org',
+    });
+    await r.reconcile();
+    await r.updateStatus('1', { revision: 2, text: 'finished', final: true });
+    tick(61000);
+    await r.reconcile();
+    assert.equal(calls.length, 4);
+    assert.equal(calls[2][1].text, 'progress\nhttps://example.org');
+    assert.ok(calls.slice(1).every(([method]) => method === 'editMessageText'));
+    assert.equal((await r.health()).pending, 1);
+  }
+);
+check(
+  'logical ownership survives joining peers, distinct update IDs, edits and authorization retries',
+  async ({ make, tick }) => {
+    const scheduled = [];
+    let allowed = true,
+      attempts = 0;
+    const handle = async (ctx) => {
+      if (++attempts === 1) {
+        throw Object.assign(new Error('acl'), { name: 'AbortError' });
+      }
+      if (!allowed) {
+        ctx.delivery.disposition('unauthorized');
+        return;
+      }
+      if (!(await ctx.delivery.claim('pool'))) {
+        return;
+      }
+      await ctx.delivery.effect('queue', (key) => {
+        scheduled.push(key);
+        return key;
+      });
+      ctx.delivery.disposition('no-reply');
+    };
+    const a = make(handle),
+      b = make(handle, undefined, {}, '456:test');
+    a.catch(() => {});
+    await a.handleUpdate(command());
+    assert.equal(scheduled.length, 0);
+    await b.handleUpdate({ ...command(), update_id: 20 });
+    tick(5000);
+    await a.recovery.reconcile();
+    await b.handleUpdate(command(10));
+    allowed = false;
+    await a.handleUpdate(command(11));
+    allowed = true;
+    const edit = {
+      update_id: 4,
+      edited_message: { ...command().message, edit_date: 99 },
+    };
+    await a.handleUpdate(edit);
+    await b.handleUpdate({ ...edit, update_id: 22 });
+    assert.equal(new Set(scheduled).size, 3);
+  }
+);
+check(
+  'only uncommitted ownership can be taken over after lease loss',
+  async ({ make, tick }) => {
+    const handle = async (ctx) => {
+      if (await ctx.delivery.claim('pool')) {
+        throw new Error('crash');
+      }
+    };
+    const a = make(handle);
+    a.catch(() => {});
+    await a.handleUpdate(command());
+    tick(61000);
+    const b = make(
+      async (ctx) => {
+        assert.equal(await ctx.delivery.claim('pool'), true);
+        ctx.delivery.reply('new');
+      },
+      (p) => ({ ...sent(p), from: { id: 456 } }),
+      {},
+      '456:test'
+    );
+    await b.handleUpdate({ ...command(), update_id: 2 });
+    await a.recovery.reconcile();
+    assert.equal((await b.recovery.health()).pending, 0);
+    assert.equal(
+      (await a.recovery.health()).receipts[0].disposition,
+      'filtered'
+    );
+  }
+);
+check(
+  'unchanged cancellation is checked against the last verified body and deleted targets stay unresolved',
+  async ({ make, calls }) => {
+    const bot = make(
+      (ctx) => ctx.delivery.status('stop'),
+      (p) => {
+        if (!p.message_id) {
+          return sent(p);
+        }
+        throw {
+          code: 400,
+          message:
+            p.text === 'stop'
+              ? 'message is not modified'
+              : 'message to edit not found',
+        };
+      }
+    );
+    await bot.handleUpdate(command());
+    await bot.recovery.updateStatus('1', {
+      revision: 1,
+      text: 'stop',
+      cancel: true,
+    });
+    await bot.handleUpdate(command(10));
+    await bot.recovery.updateStatus('2', {
+      revision: 1,
+      text: 'done',
+      final: true,
+    });
+    const health = await bot.recovery.health();
+    assert.equal(health.receipts[0].disposition, 'cancelled');
+    assert.equal(health.receipts[1].intents[1].status, 'rejected');
+    assert.equal(health.pending, 1);
+    assert.equal(calls.length, 4);
+  }
+);
+
+check(
+  'delivery policy rechecks topic ACL after a flood wait and stops on revocation',
+  async ({ make, tick, calls }) => {
+    let allowed = true;
+    const bot = make(
+      (ctx) => ctx.delivery.reply('secret'),
+      () => {
+        throw { code: 429, parameters: { retry_after: 3 } };
+      },
+      {
+        authorizeDelivery: (update) =>
+          allowed && update.message.message_thread_id === 8,
+      }
+    );
+    await bot.handleUpdate(command());
+    allowed = false;
+    tick(4000);
+    await bot.recovery.reconcile();
+    assert.equal(calls.length, 1);
+    assert.equal(
+      (await bot.recovery.health()).receipts[0].intents[0].status,
+      'revoked'
+    );
   }
 );

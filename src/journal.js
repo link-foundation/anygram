@@ -263,8 +263,8 @@ export function journal(options, object) {
     throw new TypeError('Expected transactional journal store');
   }
   const now = config.now ?? Date.now;
-  const transaction = (section, change) =>
-    store.transaction(`${key}/${section}`, (state) => {
+  const transaction = (section, change, namespace = key) =>
+    store.transaction(`${namespace}/${section}`, (state) => {
       if (state.version === undefined && Object.keys(state).length) {
         throw new Error('Unversioned journal data');
       }

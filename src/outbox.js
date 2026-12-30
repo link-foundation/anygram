@@ -1,3 +1,5 @@
+import { statusEvidence, recordStatus, compactRetry } from './status.js';
+import { TelegramError } from './errors.js';
 import { beforeSend } from './pacing.js';
 import { pack, unpack } from './journal.js';
 import { evidence, failure } from './receipts.js';
@@ -106,7 +108,7 @@ async function accept(runtime, work, item, value) {
   const receipt = evidence(
     item.method,
     value,
-    unpack(item.payload),
+    statusEvidence(item, work.row),
     runtime.protocol,
     runtime.journal.sender
   );
@@ -115,9 +117,8 @@ async function accept(runtime, work, item, value) {
     i.receipt = receipt;
     i.response = pack(value);
     if (receipt) {
+      recordStatus(r, i, t);
       delete i.reason;
-    }
-    if (receipt) {
       if (receipt.kind === 'message') {
         counts.verified++;
       }
@@ -151,7 +152,10 @@ export async function deliver(runtime, work, item, send) {
     if (result?.accepted) {
       return accept(runtime, work, item, result.value);
     }
-    if (!result?.absent && config.duplicateRisk !== 'retry') {
+    if (
+      !result?.absent &&
+      (work.row.card || config.duplicateRisk !== 'retry')
+    ) {
       await save(runtime, work, item, (i, t) => {
         i.status = 'uncertain';
         i.due = t + 60000;
@@ -161,7 +165,37 @@ export async function deliver(runtime, work, item, send) {
   } else if (item.status !== 'pending') {
     return;
   }
+  return dispatch(runtime, work, item, params, send);
+}
+async function dispatch(runtime, work, item, params, send) {
+  const { config } = runtime;
+  if (config.authorizeDelivery) {
+    try {
+      if (
+        (await config.authorizeDelivery(
+          unpack(work.row.update),
+          item.method
+        )) !== true
+      ) {
+        await save(runtime, work, item, (i) => {
+          i.status = 'revoked';
+          i.reason = 'authorization';
+        });
+        return;
+      }
+    } catch (error) {
+      await save(runtime, work, item, (i, t) => {
+        i.attempts++;
+        failure(i, error, t, config);
+      });
+      return;
+    }
+  }
   const ready = await save(runtime, work, item, (i, t, r) => {
+    if (i.revision && i.revision < r.card.revision) {
+      i.status = 'cancelled';
+      return false;
+    }
     if (i.deadline !== undefined && i.deadline <= t) {
       i.status = 'expired';
       return false;
@@ -205,7 +239,21 @@ export async function deliver(runtime, work, item, send) {
           })
     );
   } catch (error) {
+    if (
+      item.revision &&
+      Number(TelegramError.from(error).code) === 400 &&
+      /message is not modified|MESSAGE_NOT_MODIFIED/i.test(
+        TelegramError.from(error).message
+      )
+    ) {
+      // Telegram rejected the edit. Reuse only a previously verified identical message.
+      const previous = work.row.card.last;
+      return accept(runtime, work, item, unpack(previous));
+    }
     await save(runtime, work, item, (i, t, r, counts) => {
+      if (compactRetry(i, error)) {
+        return;
+      }
       if (error?.expired || error?.cause?.expired) {
         i.status = 'expired';
       } else {

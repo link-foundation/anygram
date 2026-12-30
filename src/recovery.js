@@ -1,3 +1,4 @@
+import { queueStatus, stageStatus } from './status.js';
 import { randomUUID } from 'node:crypto';
 import { TelegramError } from './errors.js';
 import { pack, unpack } from './journal.js';
@@ -39,6 +40,7 @@ function due(row, now) {
   if (row.status !== 'done') {
     return false;
   }
+  stageStatus(row);
   return (
     row.ack?.due <= now ||
     row.intents.some(
@@ -265,6 +267,15 @@ export class Recovery {
       advance(state.chats[row.stream], 'processed', row.id);
       return true;
     });
+  }
+  async updateStatus(key, request) {
+    const queued = await this.tx((s) =>
+      queueStatus(receipt(s.rows, key), request)
+    );
+    if (queued && !request.defer) {
+      await this.run(key);
+    }
+    return queued;
   }
   async markRead(key) {
     const row = await this.tx((s) => receipt(s.rows, key));
@@ -591,6 +602,12 @@ export class Recovery {
           status: r.status,
           attempts: r.attempts,
           disposition: r.disposition,
+          card: r.card && {
+            target: r.card.target,
+            revision: r.card.revision,
+            applied: r.card.applied,
+            closed: r.card.closed,
+          },
           required: r.required,
           markedRead: r.markedRead,
           acknowledgement: r.ack?.status,

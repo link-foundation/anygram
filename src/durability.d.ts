@@ -18,16 +18,32 @@ export declare class FileJournal implements JournalStore {
   readonly directory: string;
   transaction<T>(key: string, change: (draft: Record<string, unknown>) => T): T;
 }
+type DraftChange<T> = (draft: Record<string, unknown>) => T;
 export declare class WorkerJournal implements JournalStore {
   constructor(directory?: string);
   readonly directory: string;
   transaction<T>(
     key: string,
-    change: (draft: Record<string, unknown>) => T,
+    change: DraftChange<T>,
     options?: { signal?: AbortSignal }
   ): Promise<T>;
 }
+interface StatusText {
+  parse_mode?: string;
+  entities?: unknown[];
+  compact?: string;
+  url?: string;
+}
+export interface StatusRevision extends StatusText {
+  revision: number;
+  text: string;
+  final?: boolean;
+  cancel?: boolean;
+  defer?: boolean;
+}
 export interface Delivery {
+  status(text: string, options?: StatusText): string;
+  claim(group: string): Promise<boolean>;
   readonly key: string;
   readonly signal?: AbortSignal;
   requireReply(required?: boolean): void;
@@ -73,6 +89,10 @@ export interface DurabilityOptions {
     update: BotUpdate | TlRequest,
     work: Delivery
   ) => MaybePromise<boolean | Disposition | void>;
+  authorizeDelivery?: (
+    update: BotUpdate | TlRequest,
+    method: string
+  ) => MaybePromise<boolean>;
   authorizeRead?: (update: BotUpdate) => MaybePromise<boolean>;
   onUpdate?: (
     update: BotUpdate | TlRequest,
@@ -200,6 +220,12 @@ export interface RecoveryHealth {
     due?: number;
     reviewAt?: number;
     retryAfter?: number;
+    card?: {
+      target?: string;
+      revision: number;
+      applied?: number;
+      closed?: boolean;
+    };
     markedRead?: boolean;
     acknowledgement?: string;
     intents: {
@@ -221,6 +247,7 @@ export interface RecoveryHealth {
   }[];
 }
 export interface Recovery {
+  updateStatus(key: string, request: StatusRevision): Promise<boolean>;
   capture(batch: (BotUpdate | TlRequest)[]): Promise<number | undefined>;
   receive(update: BotUpdate | TlRequest): Promise<unknown>;
   health(): Promise<RecoveryHealth>;
