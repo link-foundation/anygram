@@ -1,3 +1,4 @@
+import { message } from './durable-fixtures.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -247,7 +248,7 @@ it('verifies required Bot API writes on each selected adapter without inline sho
       const durability = { account: name, directory };
       const { client } = route(
         name,
-        () => ({ message_id: ++calls }),
+        () => message({ chat_id: 7, text: 'result' }, ++calls, 1),
         durability
       );
       const bot = new Bot('1:contract', {
@@ -344,7 +345,14 @@ it('holds lost confirmations across workers and recovers once on every transport
           }
           return {
             accepted: true,
-            value: bot ? { message_id: 19 } : { id: 19 },
+            value: bot
+              ? message(params, 19, 1)
+              : {
+                  id: 19,
+                  out: true,
+                  peer_id: { user_id: 10 },
+                  message: 'result',
+                },
           };
         },
       });

@@ -107,7 +107,8 @@ async function accept(runtime, work, item, value) {
     item.method,
     value,
     unpack(item.payload),
-    runtime.protocol
+    runtime.protocol,
+    runtime.journal.sender
   );
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';
@@ -117,7 +118,9 @@ async function accept(runtime, work, item, value) {
       delete i.reason;
     }
     if (receipt) {
-      counts.verified++;
+      if (receipt.kind === 'message') {
+        counts.verified++;
+      }
       if (r.ack?.status === 'waiting' && (i.id === r.ack.id || i.reminder)) {
         r.ack.due = t + r.ack.interval;
       }
@@ -143,6 +146,7 @@ export async function deliver(runtime, work, item, send) {
       id: item.id,
       method: item.method,
       params,
+      previous: unpack(item.response),
     });
     if (result?.accepted) {
       return accept(runtime, work, item, result.value);

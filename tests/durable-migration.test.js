@@ -1,0 +1,299 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Bot } from '../src/index.js';
+import { evidence, classify } from '../src/receipts.js';
+
+const command = (id = 9) => ({
+  update_id: id - 8,
+  message: {
+    message_id: id,
+    chat: { id: 7 },
+    message_thread_id: 8,
+    from: { id: 20 },
+    text: '/limits',
+  },
+});
+const sent = (params, id = 31) => ({
+  message_id: params.message_id ?? id,
+  chat: { id: params.chat_id },
+  message_thread_id: params.message_thread_id,
+  from: { id: 123 },
+  reply_to_message: params.reply_parameters ?? { message_id: 9 },
+  text: params.text,
+});
+function check(title, run) {
+  it(title, async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'migration-'));
+    let now = 0;
+    const tick = (ms) => {
+      now += ms;
+    };
+    const calls = [];
+    const make = (handler, send = sent, options = {}, token = '123:test') => {
+      const bot = new Bot(token, {
+        botInfo: { id: Number(token.split(':')[0]) },
+        durability: {
+          directory,
+          now: () => now,
+          sleep: tick,
+          random: () => 0,
+          ...options,
+        },
+        api: {
+          callApi(method, p) {
+            calls.push([method, p]);
+            return send(p, 30 + calls.length);
+          },
+        },
+      });
+      if (handler) {
+        bot.use(handler);
+      }
+      return bot;
+    };
+    try {
+      await run({ make, tick, calls, directory });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+}
+check(
+  'wrong reply is held on staged, immediate, import, retry and independent verification paths',
+  async ({ make, calls, tick }) => {
+    const wrong = (p) => ({
+      ...sent(p),
+      message_thread_id: 2,
+      reply_to_message: { message_id: 41 },
+      text: 'wrong',
+    });
+    const bot = make((ctx) => ctx.delivery.reply('new'), wrong);
+    await bot.handleUpdate(command());
+    const immediate = make((ctx) => ctx.reply('new'), wrong);
+    await immediate.handleUpdate(command(10));
+    const params = calls[0][1];
+    await assert.rejects(
+      bot.recovery.importReceipt(command(11), {
+        replies: [{ method: 'sendMessage', params, value: wrong(params) }],
+      }),
+      /evidence/
+    );
+    let count = 0;
+    const retry = make(
+      (ctx) => ctx.delivery.reply('new'),
+      (p) => {
+        if (!count++) {
+          throw { code: 429, parameters: { retry_after: 4 } };
+        }
+        return wrong(p);
+      }
+    );
+    await retry.handleUpdate(command(12));
+    tick(5000);
+    const recovery = make(undefined, wrong, {
+      reconcileWrite: ({ params: p }) => ({ accepted: true, value: wrong(p) }),
+    }).recovery;
+    await retry.recovery.reconcile();
+    tick(65000);
+    await recovery.reconcile();
+    const state = await recovery.health();
+    assert.equal(state.pending, 3);
+    assert.equal(state.counts.verified, 0);
+    assert.equal(calls.length, 4);
+  }
+);
+check(
+  'AbortError on a membership read is retried after restart',
+  async ({ make, tick, calls }) => {
+    let n = 0;
+    const handle = (ctx) => {
+      if (!n++) {
+        throw Object.assign(new Error('membership timeout'), {
+          name: 'AbortError',
+        });
+      }
+      ctx.delivery.reply('new');
+    };
+    const bot = make(handle);
+    bot.catch(() => {});
+    await bot.handleUpdate(command());
+    tick(5000);
+    await make(handle).recovery.reconcile();
+    assert.equal(n, 2);
+    assert.equal(calls.length, 1);
+    assert.equal((await bot.recovery.health()).pending, 0);
+  }
+);
+check(
+  'broadcast metrics use the admission window and retain the minute separately',
+  async ({ make, tick }) => {
+    const bot = make();
+    await bot.api.sendMessage(7, 'ok');
+    const usage = async () =>
+      (await bot.pacing.health()).scopes.find((s) => s.key === 'broadcast');
+    tick(999);
+    assert.equal((await usage()).usage, 1);
+    tick(1);
+    assert.equal((await usage()).usage, 0);
+    assert.equal((await usage()).minute.messages, 1);
+    tick(59000);
+    assert.equal((await usage()).minute.messages, 0);
+  }
+);
+it('checks actual sender, topic, original, rendered content, edit and album identity', () => {
+  const p = {
+    chat_id: 7,
+    message_thread_id: 8,
+    reply_parameters: { message_id: 9 },
+    parse_mode: 'HTML',
+    text: '<b>yes</b>',
+  };
+  const ok = {
+    ...sent(p),
+    text: 'yes',
+    entities: [{ type: 'bold', offset: 0, length: 3 }],
+  };
+  const verify = (patch, params = p, method = 'sendMessage') =>
+    evidence(method, { ...ok, ...patch }, params, 'bot', 123);
+  assert.ok(verify({}));
+  for (const patch of [
+    { message_id: 1e16 },
+    { chat: { id: 6 } },
+    { from: { id: 1 } },
+    { business_connection_id: 'wrong' },
+    { message_thread_id: 2 },
+    { reply_to_message: undefined },
+    { reply_to_message: { message_id: 10 } },
+    { text: 'old' },
+    { entities: [] },
+    { direct_messages_topic: { topic_id: 8 } },
+  ]) {
+    assert.equal(verify(patch), undefined);
+  }
+  assert.equal(
+    verify({}, { ...p, message_id: 30 }, 'editMessageText'),
+    undefined
+  );
+  assert.equal(evidence('sendMessage', { message_id: 1 }, p), undefined);
+  assert.equal(evidence('copyMessage', { message_id: 1 }, p).kind, 'limited');
+  assert.equal(
+    evidence('editMessageText', true, { inline_message_id: 'i' }).kind,
+    'inline'
+  );
+  const album = (...ids) =>
+    evidence(
+      'sendMediaGroup',
+      ids.map((message_id) => ({ ...ok, message_id })),
+      { ...p, media: [p, p] }
+    );
+  assert.ok(album(2, 3));
+  assert.equal(album(2, 3, 4), undefined);
+  assert.equal(album(2, 2), undefined);
+});
+it('checks every MTProto mapping and rejects conflicting messages and TDLib pending sends', () => {
+  const p = { peer: { user_id: 10 }, message: 'ok', random_id: 4n };
+  const mapping = { _: 'updateMessageID', id: 31, random_id: 4n };
+  const message = { id: 31, peer_id: p.peer, out: true, message: 'ok' };
+  const check = (m, map = mapping) =>
+    evidence(
+      'messages.sendMessage',
+      { updates: [map, { message: m }] },
+      p,
+      'mtproto'
+    );
+  assert.ok(check(message));
+  assert.equal(check({ ...message, message: 'old' }), undefined);
+  assert.equal(check(message, { ...mapping, random_id: 5n }), undefined);
+  assert.equal(
+    evidence('sendMessage', { ...message, sending_state: {} }, p, 'tdlib'),
+    undefined
+  );
+});
+it('uses cancellation provenance and conservatively separates transport outcomes', () => {
+  for (const [e, read, write] of [
+    [{ name: 'AbortError' }, 'deadline', 'uncertain'],
+    [{ type: 'OPERATOR_CANCELLED' }, 'cancelled', 'uncertain'],
+    [{ type: 'LEASE_LOST' }, 'lease-lost', 'uncertain'],
+    [{ type: 'SHUTDOWN' }, 'shutdown', 'uncertain'],
+    [{ type: 'QUEUE_FULL' }, 'governor', 'governor'],
+    [{ code: 'ENOTFOUND' }, 'transport', 'transport'],
+    [{ code: 'ERR_TLS_CERT_ALTNAME_INVALID' }, 'transport', 'transport'],
+    [{ code: 'ECONNRESET' }, 'transport', 'uncertain'],
+    [{ code: 'ECONNRESET', phase: 'before-send' }, 'transport', 'transport'],
+    [{ code: 503 }, 'server', 'uncertain'],
+    [{ code: 409 }, 'conflict', 'conflict'],
+    [{ type: 'INVALID_RESPONSE', code: 200 }, 'invalid-response', 'uncertain'],
+    [{ type: 'HISTORY_UNAVAILABLE' }, 'history', 'history'],
+    [
+      { ok: false, error_code: 403, description: 'blocked' },
+      'revoked',
+      'revoked',
+    ],
+    [{ code: 420, message: 'FLOOD_WAIT_5' }, 'flood', 'flood'],
+  ]) {
+    assert.equal(classify(e), read);
+    assert.equal(classify(e, true), write);
+  }
+});
+check(
+  'exhaustion allows one delayed review then requires deliberate replay',
+  async ({ make, tick }) => {
+    let attempts = 0;
+    const bot = make(
+      () => {
+        attempts++;
+        throw { code: 429, parameters: { retry_after: 9 } };
+      },
+      undefined,
+      { maxAttempts: 1, recheckMs: 100 }
+    );
+    bot.catch(() => {});
+    await bot.handleUpdate(command());
+    const row = (await bot.recovery.health()).receipts[0];
+    assert.equal(row.status, 'exhausted');
+    assert.equal(row.reviewAt, 9000);
+    tick(9000);
+    await bot.recovery.reconcile();
+    tick(9000);
+    await bot.recovery.reconcile();
+    assert.equal(attempts, 2);
+    await bot.recovery.replay('1');
+    await bot.recovery.reconcile();
+    assert.equal(attempts, 3);
+  }
+);
+check(
+  'accounts for weighted group and topic traffic, opt-in paid flags and opaque SDK sleeps',
+  async ({ make, calls, tick }) => {
+    const bot = make(undefined, () => {
+      tick(100);
+      return [];
+    });
+    await bot.api.callApi('sendMediaGroup', {
+      chat_id: -1,
+      message_thread_id: 3,
+      media: [{}, {}],
+    });
+    const { scopes, sdkAttempts } = await bot.pacing.health();
+    assert.equal(sdkAttempts, 'unknown');
+    for (const kind of [
+      'account',
+      'method',
+      'group',
+      'chat',
+      'topic',
+      'broadcast',
+    ]) {
+      const scope = scopes.find((s) => s.kind === kind);
+      assert.equal(scope.messages, 2);
+      assert.equal(scope.requests, 1);
+      assert.equal(scope.ageMs, 100);
+    }
+    assert.equal(calls[0][1].allow_paid_broadcast, undefined);
+    await bot.api.sendMessage(8, 'paid', { allow_paid_broadcast: true });
+    assert.equal(calls[1][1].allow_paid_broadcast, true);
+  }
+);

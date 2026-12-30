@@ -19,7 +19,13 @@ try {
         callApi(method, p) {
           assert.equal(method, 'sendMessage');
           sent.push(p.text);
-          return { message_id: sent.length };
+          return {
+            message_id: sent.length,
+            chat: { id: 9 },
+            from: { id: 7 },
+            text: p.text,
+            reply_to_message: p.reply_parameters,
+          };
         },
       },
       durability: {
@@ -55,7 +61,7 @@ try {
         update: update(1, 0),
         job: { id: 1 },
         request: { chat_id: 9 },
-        response: { message_id: 21 },
+        response: { message_id: 21, chat: { id: 9 }, from: { id: 7 } },
       },
     ],
     authorized: (ctx) => ctx.from.id === 3,

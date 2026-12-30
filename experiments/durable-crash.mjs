@@ -39,7 +39,13 @@ async function exercise(directory, cut, restart) {
     writeFileSync(path(name), value, { flag: 'wx' });
     checkpoint();
   };
-  const response = { message_id: 12 };
+  const response = {
+    message_id: 12,
+    chat: { id: 7 },
+    from: { id: 7 },
+    text: 'scheduled',
+    reply_to_message: { message_id: 11 },
+  };
   const bot = new Bot('7:example', {
     botInfo: { id: 7 },
     api: {

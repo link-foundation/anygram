@@ -42,6 +42,8 @@ export interface Delivery {
 }
 export interface DurabilityOptions {
   directory?: string;
+  senderId?: number | string;
+  recheckMs?: number;
   account?: string;
   backend?: string;
   store?: JournalStore;
@@ -68,6 +70,7 @@ export interface DurabilityOptions {
     work: Delivery
   ) => MaybePromise<unknown>;
   reconcileWrite?: (item: {
+    previous?: unknown;
     key: string;
     id: string;
     method: string;
@@ -75,6 +78,11 @@ export interface DurabilityOptions {
   }) => MaybePromise<
     { absent: true } | { accepted: true; value: unknown } | undefined
   >;
+}
+interface WindowUsage {
+  windowMs: number;
+  messages: number;
+  requests: number;
 }
 export interface AdmissionHealth {
   requests: number;
@@ -86,14 +94,24 @@ export interface AdmissionHealth {
   skipped: number;
   sdkAttempts: 'unknown';
   stableAccount: boolean;
-  scopes: {
+  scopes: (WindowUsage & {
+    second: WindowUsage;
+    minute: WindowUsage;
+    method?: string;
+    kind: string;
+    localDelayMs: number;
+    skipped: number;
+    estimate?: number;
+    estimateWindowMs: number;
+    retryReason?: string;
+    serverWaitMs?: number;
     key: string;
     source: 'estimate' | 'observed';
     ageMs: number;
     peak: number;
     usage: number;
     cooldownMs: number;
-  }[];
+  })[];
 }
 export interface Admission {
   health(): MaybePromise<AdmissionHealth>;
@@ -170,15 +188,26 @@ export interface RecoveryHealth {
     disposition?: string;
     required: boolean;
     reason?: string;
+    due?: number;
+    reviewAt?: number;
+    retryAfter?: number;
     markedRead?: boolean;
     acknowledgement?: string;
     intents: {
       id: string;
       status: string;
       reason?: string;
+      due?: number;
+      reviewAt?: number;
+      retryAfter?: number;
       attempts: number;
       required: boolean;
-      receipt?: { accepted: true; ids: string[]; operation?: string };
+      receipt?: {
+        accepted: true;
+        kind?: 'limited' | 'inline' | 'message';
+        ids: string[];
+        operation?: string;
+      };
     }[];
   }[];
 }

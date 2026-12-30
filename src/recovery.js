@@ -18,6 +18,18 @@ function due(row, now) {
   if (row.until > now) {
     return false;
   }
+  for (const item of row.status === 'done' ? row.intents : [row]) {
+    if (
+      item.status === 'exhausted' &&
+      item.reviewAt <= now &&
+      !item.rechecked
+    ) {
+      item.rechecked = true;
+      item.status = 'pending';
+      item.attempts = 0;
+      delete item.reviewAt;
+    }
+  }
   if (row.status === 'running') {
     return true;
   }
@@ -176,7 +188,7 @@ export class Recovery {
     return this.tx((state, now) => {
       const row = receipt(state.rows, work.row.key);
       if (row?.lease !== work.lease || row.until <= now) {
-        throw new Error('Lost handler lease');
+        throw new TelegramError('Lost handler lease', { type: 'LEASE_LOST' });
       }
       return change(row, now, state);
     });
@@ -209,7 +221,13 @@ export class Recovery {
     }
     const info = eventInfo(update);
     const intents = replies.map(({ method, params, value }, index) => {
-      const receipt = evidence(method, value, params);
+      const receipt = evidence(
+        method,
+        value,
+        params,
+        this.protocol,
+        this.journal.sender
+      );
       if (!receipt) {
         throw new Error('Invalid imported reply evidence');
       }
@@ -384,7 +402,12 @@ export class Recovery {
       }
     } catch (error) {
       await this.owned(work, (r, t, s) => {
-        failure(r, error, t, this.config);
+        failure(
+          r,
+          work.signal?.aborted ? { type: 'SHUTDOWN' } : error,
+          t,
+          this.config
+        );
         if (error?.type === 'UNSAFE_EFFECT') {
           r.status = 'uncertain';
         }
@@ -521,7 +544,9 @@ export class Recovery {
           (duplicateRisk && item !== row && item.status === 'uncertain')
         ) {
           item.status = 'pending';
-          item.due = 0;
+          if (!item.retryAfter) {
+            item.due = 0;
+          }
           item.attempts = 0;
         }
       }
@@ -567,10 +592,16 @@ export class Recovery {
           markedRead: r.markedRead,
           acknowledgement: r.ack?.status,
           reason: r.reason,
+          due: r.due,
+          reviewAt: r.reviewAt,
+          retryAfter: r.retryAfter,
           intents: r.intents.map((i) => ({
             id: i.id,
             status: i.status,
             reason: i.reason,
+            due: i.due,
+            reviewAt: i.reviewAt,
+            retryAfter: i.retryAfter,
             attempts: i.attempts,
             required: !i.optional,
             receipt: i.receipt,

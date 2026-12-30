@@ -226,6 +226,7 @@ export function journal(options, object) {
     'maxUploadBytes',
     'retentionMs',
     'gapMs',
+    'recheckMs',
   ]) {
     const value = config[key];
     if (
@@ -255,5 +256,14 @@ export function journal(options, object) {
       }
       return change(state, now());
     });
-  return { key, stable, config, transaction, now };
+  const sender = senderId(options, config);
+  return { key, stable, config, transaction, now, sender };
+}
+
+function senderId(options, config) {
+  const sender =
+    config.senderId ??
+    options.botInfo?.id ??
+    /^(\d+):/.exec(options.token)?.[1];
+  return sender;
 }
