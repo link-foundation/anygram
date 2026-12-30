@@ -1,9 +1,10 @@
+import { importWork, prepareReply, transfer } from './cutover.js';
 import { queueStatus, stageStatus } from './status.js';
 import { randomUUID } from 'node:crypto';
 import { TelegramError } from './errors.js';
 import { pack, unpack } from './journal.js';
 import { delivery } from './pacing.js';
-import { eventInfo, Work, failure, evidence, answers } from './receipts.js';
+import { eventInfo, Work, failure, answers } from './receipts.js';
 import { deliver, remind, confirmCallback, settled } from './outbox.js';
 import { backfill, coverage, markGap } from './coverage.js';
 
@@ -170,7 +171,10 @@ export class Recovery {
   }
   lead(ms) {
     return this.tx((s, t) => {
-      if (s.poll?.until > t && s.poll.owner !== this.owner) {
+      if (
+        !this.writable(s) ||
+        (s.poll?.until > t && s.poll.owner !== this.owner)
+      ) {
         throw new TelegramError('Another bot instance is polling', {
           type: 'POLLING_CONFLICT',
         });
@@ -214,6 +218,15 @@ export class Recovery {
       }
     }
   }
+  importWork(snapshot, options = {}) {
+    return importWork(this, snapshot, options, capture);
+  }
+  transfer(from, to) {
+    return this.tx((s) => transfer(s, from, to));
+  }
+  writable(s) {
+    return (s.writer ?? 'anygram') === (this.config.consumer ?? 'anygram');
+  }
   async importReceipt(
     update,
     { result, replies = [], required = true, history = false }
@@ -222,28 +235,9 @@ export class Recovery {
       throw new Error('Expected original Bot API update');
     }
     const info = eventInfo(update);
-    const intents = replies.map(({ method, params, value }, index) => {
-      const receipt = evidence(
-        method,
-        value,
-        params,
-        this.protocol,
-        this.journal.sender
-      );
-      if (!receipt) {
-        throw new Error('Invalid imported reply evidence');
-      }
-      return {
-        id: `import-${index}`,
-        method,
-        payload: pack(params),
-        response: pack(value),
-        receipt,
-        status: 'accepted',
-        attempts: 0,
-        backend: this.backend(),
-      };
-    });
+    const intents = replies.map(({ method, params, value }, index) =>
+      prepareReply(this, { method, params, value }, index)
+    );
     return await this.tx((state, now) => {
       if (state.rows[info.key] || state.retired[info.key]) {
         return false;
@@ -305,7 +299,7 @@ export class Recovery {
     const lease = randomUUID();
     return this.tx((s, t) => {
       const row = receipt(s.rows, key);
-      if (!row || !due(row, t)) {
+      if (!this.writable(s) || !row || !due(row, t)) {
         return;
       }
       if (
@@ -453,7 +447,7 @@ export class Recovery {
           !row.lease &&
           row.finished < t - (this.config.retentionMs ?? 30 * 86400000)
         ) {
-          s.retired[row.key] = true;
+          s.retired[row.key] = row.fingerprint ?? true;
           delete s.rows[row.key];
           continue;
         }
@@ -531,6 +525,9 @@ export class Recovery {
       if (reason === 'stalls') {
         s.counts.transport++;
       }
+      if (reason === 'conflict') {
+        s.counts.conflicts = (s.counts.conflicts ?? 0) + 1;
+      }
       if (Object.hasOwn(s.counts, reason)) {
         s.counts[reason]++;
       }
@@ -574,9 +571,11 @@ export class Recovery {
       const age = t - (s.intake ?? s.created);
       return {
         limits,
+        writer: s.writer ?? 'anygram',
         offset: s.offset,
         lastIntake: s.intake,
         connectionFailure: s.connectionFailure,
+        stalled: !!s.poll && s.poll.until <= t,
         retentionAlert: age >= 20 * 3600000,
         counts: s.counts,
         gaps: s.gaps.map(({ key, from, to, status, scope }) => ({
@@ -590,6 +589,9 @@ export class Recovery {
           key,
           seen: chat.seen,
           processed: chat.processed,
+          holes: pending
+            .filter((r) => r.stream === key && r.id)
+            .map((r) => r.id),
           ...coverage(s, chat),
         })),
         pending: pending.length,
@@ -609,6 +611,15 @@ export class Recovery {
             closed: r.card.closed,
           },
           required: r.required,
+          processed: r.status === 'done',
+          accepted: r.intents.some((i) => i.status === 'accepted'),
+          replied: r.intents.some(
+            (i) =>
+              i.status === 'accepted' &&
+              i.receipt?.kind === 'message' &&
+              (i.final || answers(r, i))
+          ),
+          diagnostics: diagnostics(r),
           markedRead: r.markedRead,
           acknowledgement: r.ack?.status,
           reason: r.reason,
@@ -675,4 +686,23 @@ export function accountRecovery(
       return { ...value, receipt };
     },
   });
+}
+
+function diagnostics(row) {
+  return [row, ...row.intents]
+    .filter((i) => i.reason || i.status === 'uncertain')
+    .map((i) => ({
+      stage: i === row ? 'handler' : 'delivery',
+      scope: row.stream,
+      operation: i.method ?? 'handleUpdate',
+      attempt: i.attempts,
+      retryable: i.status === 'pending' || i.reviewAt !== undefined,
+      certainty: ['sending', 'uncertain'].includes(i.status)
+        ? 'unknown'
+        : i.status === 'accepted'
+          ? 'accepted'
+          : 'not-confirmed',
+      receipt: i.id ?? row.key,
+      reason: i.reason ?? 'unverified',
+    }));
 }

@@ -424,6 +424,23 @@ export class Pacing {
       throw error;
     }
   }
+  importCooldowns(entries, dryRun) {
+    const requests = entries.map(({ method, params, until }) => {
+      if (!method || !params || !Number.isSafeInteger(until) || until < 0) {
+        throw new Error('Invalid imported cooldown');
+      }
+      return { ...describe(method, params), until };
+    });
+    if (!dryRun && entries.length) {
+      return this.update((s, t) => {
+        for (const request of requests) {
+          const [scope] = metrics(s, t, request);
+          scope.until = Math.max(scope.until, request.until);
+          scope.retryReason = 'imported';
+        }
+      });
+    }
+  }
   health() {
     if (!this.journal) {
       throw new Error('Shared admission is disabled');

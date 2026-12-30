@@ -28,7 +28,7 @@ export function confirmCallback(state, update, now) {
   const row = Object.values(state.rows).find(
     (r) => r.ack?.token === query.data
   );
-  if (!row) {
+  if (!row || row.ack.status !== 'waiting') {
     return false;
   }
   const sent = row.intents.some(
@@ -38,6 +38,7 @@ export function confirmCallback(state, update, now) {
   );
   if (
     !sent ||
+    !sameCallbackScope(query.message, row) ||
     String(query.from?.id) !== row.sender ||
     String(query.message?.chat?.id) !== row.chat
   ) {
@@ -272,4 +273,13 @@ async function dispatch(runtime, work, item, params, send) {
     );
   }
   return accept(runtime, work, item, value);
+}
+
+function sameCallbackScope(message, row) {
+  const topic =
+    message?.message_thread_id ?? message?.direct_messages_topic?.topic_id;
+  return (
+    String(topic) === String(row.topic) &&
+    message?.business_connection_id === row.business
+  );
 }

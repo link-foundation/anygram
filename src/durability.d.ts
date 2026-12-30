@@ -73,6 +73,7 @@ export interface DurabilityOptions {
   backend?: string;
   store?: JournalStore;
   captureOnly?: boolean;
+  consumer?: string;
   maxAttempts?: number;
   maxQueue?: number;
   maxUploadBytes?: number;
@@ -188,6 +189,8 @@ export interface HistoryOptions {
 export type Coverage = 'unknown' | 'complete' | 'pending' | 'irrecoverable';
 export interface RecoveryHealth {
   limits: AdmissionHealth;
+  writer: string;
+  stalled: boolean;
   offset?: number;
   lastIntake?: number;
   connectionFailure?: number;
@@ -206,6 +209,7 @@ export interface RecoveryHealth {
     key: string;
     seen?: string;
     processed?: string;
+    holes: string[];
     status: Coverage;
     gaps: { from: number; to: number; status: Coverage }[];
   }[];
@@ -215,6 +219,19 @@ export interface RecoveryHealth {
     status: string;
     attempts: number;
     disposition?: string;
+    processed: boolean;
+    accepted: boolean;
+    replied: boolean;
+    diagnostics: {
+      stage: string;
+      scope: string;
+      operation: string;
+      attempt: number;
+      retryable: boolean;
+      certainty: string;
+      receipt: string;
+      reason: string;
+    }[];
     required: boolean;
     reason?: string;
     due?: number;
@@ -246,7 +263,53 @@ export interface RecoveryHealth {
     }[];
   }[];
 }
+export interface MigrationSnapshot {
+  version: 1;
+  offset?: number;
+  created?: number;
+  gaps?: {
+    from: number;
+    to: number;
+    chat?: number | string;
+    irrecoverable?: boolean;
+  }[];
+  cooldowns?: { method: string; params: Parameters; until: number }[];
+  records: {
+    update: BotUpdate;
+    state?: 'processed' | 'filtered' | 'pending' | 'retired';
+    required?: boolean;
+    result?: unknown;
+    replies?: {
+      method: string;
+      params: Parameters;
+      value?: unknown;
+      status?: 'accepted' | 'pending' | 'uncertain';
+      optional?: boolean;
+      due?: number;
+    }[];
+    effects?: {
+      name: string;
+      key?: string;
+      status: 'started' | 'done';
+      value?: unknown;
+    }[];
+    ack?: {
+      token: string;
+      part?: number;
+      status?: 'waiting' | 'acknowledged' | 'escalated';
+      due?: number;
+      interval?: number;
+      reminders?: number;
+    };
+    card?: { part?: number; revision?: number; closed?: boolean };
+  }[];
+}
 export interface Recovery {
+  importWork(
+    snapshot: MigrationSnapshot,
+    options?: { dryRun?: boolean }
+  ): Promise<{ insert: string[]; existing: string[]; conflicts: string[] }>;
+  transfer(from: string, to: string): MaybePromise<boolean>;
   updateStatus(key: string, request: StatusRevision): Promise<boolean>;
   capture(batch: (BotUpdate | TlRequest)[]): Promise<number | undefined>;
   receive(update: BotUpdate | TlRequest): Promise<unknown>;

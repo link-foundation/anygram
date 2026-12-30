@@ -409,13 +409,14 @@ export class Work {
     if (previous?.status === 'done') {
       return unpack(previous.value);
     }
-    const found = previous ? await reconcile?.(key) : { absent: true };
+    const externalKey = previous?.externalKey ?? key;
+    const found = previous ? await reconcile?.(externalKey) : { absent: true };
     if (!found || (!found.absent && !Object.hasOwn(found, 'value'))) {
       throw new TelegramError('External effect requires reconciliation', {
         type: 'UNSAFE_EFFECT',
       });
     }
-    const value = found.absent ? await run(key) : found.value;
+    const value = found.absent ? await run(externalKey) : found.value;
     await this.runtime.owned(this, (row) => {
       row.effects[key] = { status: 'done', value: pack(value) };
     });

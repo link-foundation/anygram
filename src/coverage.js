@@ -84,13 +84,16 @@ function validateBounds(limit, maxPages, overlap) {
   return { limit, maxPages, overlap };
 }
 function checkRecord(update, chat) {
-  const body = update?.message ?? update?.edited_message;
   const fields = Object.keys(update ?? {}).filter((k) => k !== 'update_id');
-
+  const body = /^(?:edited_)?(?:message|channel_post|business_message)$/.test(
+    fields[0]
+  )
+    ? update[fields[0]]
+    : undefined;
   if (
     !body ||
     fields.length !== 1 ||
-    (update.edited_message &&
+    (fields[0].startsWith('edited_') &&
       (!Number.isSafeInteger(body.edit_date) || body.edit_date < body.date)) ||
     String(body.chat?.id) !== String(chat) ||
     !Number.isSafeInteger(body.message_id) ||

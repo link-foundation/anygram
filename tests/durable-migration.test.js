@@ -501,3 +501,166 @@ check(
     );
   }
 );
+
+check(
+  'imports partial work, pending effects, callbacks and gaps once across handoff, restart and rollback',
+  async ({ make, calls, tick }) => {
+    const params = {
+      chat_id: 7,
+      message_thread_id: 8,
+      text: 'first',
+      reply_parameters: { message_id: 9 },
+    };
+    const part = { params, method: 'sendMessage', value: sent(params) };
+    const snapshot = {
+      version: 1,
+      offset: 40,
+      gaps: [{ from: 0, to: 500, chat: 7 }],
+      cooldowns: [{ method: 'sendMessage', params, until: 7000 }],
+      records: [
+        {
+          update: command(),
+          replies: [
+            part,
+            {
+              method: 'sendMessage',
+              params: { ...params, text: 'second' },
+              status: 'pending',
+            },
+          ],
+          ack: { token: 'ack:known' },
+        },
+        {
+          update: command(10),
+          state: 'pending',
+          effects: [{ name: 'schedule', status: 'started', key: 'old-effect' }],
+        },
+        { update: command(11), state: 'retired' },
+        { update: command(12), state: 'filtered' },
+        {
+          update: command(13),
+          replies: [{ method: 'sendMessage', params, status: 'uncertain' }],
+        },
+        {
+          update: command(14),
+          replies: [
+            {
+              ...part,
+              params: { ...params, reply_parameters: { message_id: 14 } },
+              value: { ...part.value, reply_to_message: { message_id: 14 } },
+            },
+          ],
+          ack: { token: 'ack:past', status: 'acknowledged' },
+        },
+      ],
+    };
+    let handlers = 0;
+    const process = async (ctx) => {
+      handlers++;
+      const result = await ctx.delivery.effect(
+        'schedule',
+        () => assert.fail('duplicate launch'),
+        (key) => {
+          assert.equal(key, 'old-effect');
+          return { value: 'scheduled' };
+        }
+      );
+      ctx.delivery.reply(result);
+    };
+    const old = make(process, undefined, { consumer: 'legacy' }).recovery;
+    const first = make(process).recovery;
+    await first.capture([]);
+    tick(1000);
+    assert.equal(await first.transfer('anygram', 'legacy'), true);
+    const plan = await first.importWork(snapshot, { dryRun: true });
+    assert.equal(plan.insert.length, 6);
+    assert.equal((await first.health()).receipts.length, 0);
+    assert.deepEqual(await first.importWork(snapshot), plan);
+    const next = make(process).recovery;
+    assert.equal((await next.importWork(snapshot)).existing.length, 6);
+    assert.deepEqual(
+      (
+        await next.importWork({
+          ...snapshot,
+          records: [{ update: command(), state: 'pending' }],
+        })
+      ).conflicts,
+      ['1']
+    );
+    assert.equal(await next.transfer('legacy', 'anygram'), true);
+    await Promise.all([old.reconcile(), next.reconcile()]);
+    assert.equal(handlers, 1);
+    assert.deepEqual(
+      calls.map(([, p]) => p.text),
+      ['second', 'scheduled']
+    );
+    const state = await next.health();
+    assert.equal(state.offset, 40);
+    assert.equal(state.gaps.length, 1);
+    assert.equal(state.receipts.at(-1).acknowledgement, 'acknowledged');
+    assert.equal(state.receipts[0].acknowledgement, 'waiting');
+    assert.equal(await next.transfer('anygram', 'legacy'), true);
+    await old.reconcile();
+    assert.equal(calls.length, 2);
+  }
+);
+check(
+  'keeps holes visible around mixed updates and detects a stalled poll before takeover',
+  async ({ make, tick }) => {
+    const receiver = make(undefined, undefined, { captureOnly: true }).recovery;
+    await receiver.lead(500);
+    const mixed = [
+      command(),
+      command(10),
+      {
+        update_id: 3,
+        edited_message: {
+          ...command().message,
+          edit_date: 15,
+          text: 'revision',
+        },
+      },
+      {
+        update_id: 4,
+        channel_post: {
+          chat: { id: -7 },
+          message_id: 7,
+          document: { file_id: 'doc' },
+        },
+      },
+      {
+        update_id: 5,
+        business_message: {
+          ...command().message,
+          business_connection_id: 'b',
+          text: 'incoming',
+        },
+      },
+      {
+        update_id: 6,
+        callback_query: {
+          id: 'stale',
+          data: 'ack:stale',
+          message: command().message,
+        },
+      },
+    ];
+    await receiver.capture(mixed, { poll: true });
+    tick(1000);
+    assert.equal((await receiver.health()).stalled, true);
+    const bot = make((ctx) => {
+      if (ctx.update.update_id === 1) {
+        throw new Error('offline');
+      }
+      ctx.delivery.disposition('no-reply');
+    });
+    bot.catch(() => {});
+    assert.equal(await bot.recovery.lead(500), 7);
+    await bot.recovery.reconcile();
+    const state = await receiver.health();
+    assert.equal(state.receipts.length, 6);
+    assert.equal(state.chats[0].processed, '10');
+    assert.deepEqual(state.chats[0].holes, ['9']);
+    assert.equal(state.receipts[0].diagnostics[0].retryable, true);
+  }
+);
