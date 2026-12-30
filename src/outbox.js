@@ -1,3 +1,4 @@
+import { tdConfirmation } from './evidence.js';
 import { statusEvidence, recordStatus, compactRetry } from './status.js';
 import { TelegramError } from './errors.js';
 import { beforeSend } from './pacing.js';
@@ -8,6 +9,8 @@ export function settled(row) {
   return (
     row.status === 'done' &&
     row.disposition !== 'missing-reply' &&
+    (!row.required ||
+      row.intents.some((i) => !i.optional && i.receipt?.kind === 'message')) &&
     (!row.ack || row.ack.status === 'acknowledged') &&
     row.intents.every(
       (item) =>
@@ -116,7 +119,9 @@ async function accept(runtime, work, item, value) {
   await save(runtime, work, item, (i, t, r, counts) => {
     i.status = receipt ? 'accepted' : 'uncertain';
     i.receipt = receipt;
-    i.response = pack(value);
+    if (receipt || !unpack(i.response)?.sending_state) {
+      i.response = pack(value);
+    }
     if (receipt) {
       recordStatus(r, i, t);
       delete i.reason;
@@ -151,11 +156,17 @@ export async function deliver(runtime, work, item, send) {
       previous: unpack(item.response),
     });
     if (result?.accepted) {
-      return accept(runtime, work, item, result.value);
+      const confirmed =
+        runtime.protocol === 'tdlib'
+          ? tdConfirmation(unpack(item.response), result.value)
+          : result.value;
+      if (confirmed !== undefined) {
+        return accept(runtime, work, item, confirmed);
+      }
     }
     if (
-      !result?.absent &&
-      (work.row.card || config.duplicateRisk !== 'retry')
+      result?.accepted ||
+      (!result?.absent && (work.row.card || config.duplicateRisk !== 'retry'))
     ) {
       await save(runtime, work, item, (i, t) => {
         i.status = 'uncertain';
@@ -223,8 +234,8 @@ async function dispatch(runtime, work, item, params, send) {
   let value;
   try {
     const guard = () =>
-      save(runtime, work, item, (i, t) => {
-        if (i.deadline <= t) {
+      save(runtime, work, item, (i, t, r) => {
+        if (i.deadline <= t || (i.revision && i.revision < r.card.revision)) {
           throw Object.assign(new Error('Delivery deadline expired'), {
             expired: true,
           });

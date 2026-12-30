@@ -37,16 +37,20 @@ function destination(params) {
     }
   }
 }
-function describe(method, params, options) {
-  const peer = destination(params);
-  const write = outgoing(method);
+function weight(params) {
   const batch =
     params.media ??
+    params.input_message_contents ??
     params.multi_media ??
     params.multiMedia ??
     params.message_ids ??
     params.id;
-  const cost = write && Array.isArray(batch) ? Math.max(1, batch.length) : 1;
+  return Array.isArray(batch) ? Math.max(1, batch.length) : 1;
+}
+function describe(method, params, options) {
+  const peer = destination(params);
+  const write = outgoing(method);
+  const cost = write ? weight(params) : 1;
   const group =
     /^(?:-|chat|channel)/.test(peer) || params.chat_type === 'group';
   const priority =
@@ -187,11 +191,6 @@ function admission(state, now, request, id, limit) {
   state.queue = state.queue.filter((q) => q.expires > now);
   const scopes = metrics(state, now, request);
   const index = state.queue.findIndex((q) => q.id === id);
-  if (index < 0 && state.queue.length >= limit) {
-    state.counts.skipped++;
-    observeDelay(scopes, -1);
-    return -1;
-  }
   const ahead = state.queue
     .slice(0, index < 0 ? undefined : index)
     .some((q) => q.key === key || (write && q.write && target === q.target));
@@ -201,6 +200,11 @@ function admission(state, now, request, id, limit) {
   const broadcast = write ? model(state, 'broadcast', now) : undefined;
   const due = admissionTime(scope, chat, broadcast, now, request);
   if (due > now || ahead) {
+    if (index < 0 && state.queue.length >= limit) {
+      state.counts.skipped++;
+      observeDelay(scopes, -1);
+      return -1;
+    }
     const slot = {
       id,
       key,

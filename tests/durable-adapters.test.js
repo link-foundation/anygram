@@ -9,6 +9,7 @@ import {
   createAdapter,
   TelegramError,
   BotApi,
+  webhookCallback,
   Bot,
 } from '../src/index.js';
 import { Mtproto } from '../src/mtproto.js';
@@ -32,9 +33,9 @@ function route(name, invoke, durability) {
       new BotApi({
         token: '1:contract',
         durability,
-        fetch: () =>
+        fetch: (url, options) =>
           Promise.resolve()
-            .then(invoke)
+            .then(() => invoke(url.split('/').at(-1), JSON.parse(options.body)))
             .then(
               (result) => new Response(JSON.stringify({ ok: true, result })),
               (e) =>
@@ -49,11 +50,16 @@ function route(name, invoke, durability) {
             ),
       }),
     grammy: () => ({
-      api: { raw: { sendMessage: invoke, sendMediaGroup: invoke } },
+      api: {
+        raw: new Proxy(
+          {},
+          { get: (_, method) => (params) => invoke(method, params) }
+        ),
+      },
     }),
     telegraf: () => ({ telegram: { callApi: invoke } }),
     'node-telegram-bot-api': () => ({ request: invoke }),
-    tdl: () => ({ sendMessage: invoke, sendAlbum: invoke }),
+    tdl: () => ({ invoke, sendMessage: invoke, sendAlbum: invoke }),
     mtproto: () => ({ call: invoke }),
     gramjs: () => ({ invoke }),
     teleproto: () => ({ invoke }),
@@ -68,7 +74,27 @@ function route(name, invoke, durability) {
   }
   const adapter = createAdapter(name, sdk, {
     kind,
-    Api: { messages: { SendMessage: class {}, SendMultiMedia: class {} } },
+    Api: {
+      messages: Object.fromEntries(
+        [
+          'SendMessage',
+          'SendMultiMedia',
+          'EditMessage',
+          'ForwardMessages',
+          'DeleteMessages',
+          'SendMedia',
+        ].map((name) => [
+          name,
+          class {
+            constructor(fields) {
+              Object.assign(this, fields, {
+                _: `messages.${name[0].toLowerCase()}${name.slice(1)}`,
+              });
+            }
+          },
+        ])
+      ),
+    },
   });
   const client = new Anygram({ adapters: [adapter], durability });
   const send = (peer, signal) => {
@@ -468,6 +494,257 @@ it('shares native object and string admission and rejects unrelated MTProto evid
     assert.equal(state.pending, 1);
     assert.equal(state.receipts[0].intents[0].status, 'uncertain');
     app.recovery.stop();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+function input(id, text) {
+  return {
+    update_id: id,
+    message: {
+      message_id: id,
+      text,
+      from: { id: 4 },
+      chat: { id: 7 },
+      entities: [{ type: 'bot_command', offset: 0, length: text.length }],
+    },
+  };
+}
+async function botContract(client) {
+  const order = [];
+  const app = () => {
+    const bot = new Bot('1:contract', {
+      api: client,
+      botInfo: { id: 1, username: 'work_bot' },
+      durability: false,
+    });
+    bot.use(async (ctx, next) => {
+      order.push('enter');
+      await next();
+      order.push('exit');
+    });
+    bot.command('go', async (ctx) => {
+      assert.equal(ctx.chat.id, 7);
+      assert.equal(ctx.from.id, 4);
+      order.push(ctx.message.text);
+      await ctx.reply('<b>started</b>', {
+        parse_mode: 'HTML',
+        reply_parameters: { message_id: ctx.message.message_id },
+        reply_markup: {
+          inline_keyboard: [[{ text: 'Stop', callback_data: 'stop' }]],
+        },
+      });
+    });
+    return bot;
+  };
+  await app().start({ maxPolls: 1 });
+  const response = await webhookCallback(app())(
+    new globalThis.Request('http://localhost', {
+      method: 'POST',
+      body: JSON.stringify(input(2, '/go@work_bot')),
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(order, [
+    'enter',
+    '/go',
+    'exit',
+    'enter',
+    '/go@work_bot',
+    'exit',
+  ]);
+  const raw = client.api;
+  await raw.forwardMessage({ chat_id: 7, from_chat_id: 8, message_id: 2 });
+  await raw.sendDocument({ chat_id: 7, document: 'file' });
+  await raw.editMessageText({ chat_id: 7, message_id: 3, text: 'progress' });
+  await raw.deleteMessage({ chat_id: 7, message_id: 3 });
+  return [
+    'getUpdates',
+    'sendMessage',
+    'sendMessage',
+    'forwardMessage',
+    'sendDocument',
+    'editMessageText',
+    'deleteMessage',
+  ];
+}
+async function rpcContract(client) {
+  const rpc = client.raw.messages;
+  await rpc.sendMessage({
+    peer: 7,
+    message: 'started',
+    random_id: 1n,
+    reply_to: { reply_to_msg_id: 2 },
+    entities: [{ offset: 0, length: 7 }],
+    reply_markup: { rows: [] },
+  });
+  await rpc.forwardMessages({
+    to_peer: 7,
+    from_peer: 8,
+    id: [2],
+    random_id: [2n],
+  });
+  await rpc.sendMedia({ peer: 7, media: { id: 'file' }, random_id: 3n });
+  await rpc.editMessage({ peer: 7, id: 3, message: 'progress' });
+  await rpc.deleteMessages({ id: [3] });
+  return [
+    'sendMessage',
+    'forwardMessages',
+    'sendMedia',
+    'editMessage',
+    'deleteMessages',
+  ].map((m) => `messages.${m}`);
+}
+async function tdContract(client) {
+  const td = (m, p) => client.callTdlib(m, { chat_id: 7, ...p });
+  const content = {
+    _: 'inputMessageText',
+    text: {
+      _: 'formattedText',
+      text: 'started',
+      entities: [{ offset: 0, length: 7, type: { _: 'textEntityTypeBold' } }],
+    },
+  };
+  await td('sendMessage', {
+    reply_to: { _: 'inputMessageReplyToMessage', message_id: 2 },
+    input_message_content: content,
+    reply_markup: { _: 'replyMarkupInlineKeyboard', rows: [] },
+  });
+  await td('forwardMessages', { from_chat_id: 8, message_ids: [2] });
+  await td('sendMessage', {
+    input_message_content: {
+      _: 'inputMessageDocument',
+      document: { _: 'inputFileId', id: 2 },
+    },
+  });
+  await td('editMessageText', {
+    message_id: 3,
+    input_message_content: content,
+  });
+  await td('deleteMessages', { message_ids: [3] });
+  return [
+    'sendMessage',
+    'forwardMessages',
+    'sendMessage',
+    'editMessageText',
+    'deleteMessages',
+  ];
+}
+it('requires versioned operation coverage across ten transports', async () => {
+  const completed = [];
+  for (const name of paths) {
+    const calls = [];
+    const remote = (method, p) => {
+      calls.push([method._ ?? method, method._ ? method : p]);
+      return method === 'getUpdates' ? [input(1, '/go')] : { message_id: 3 };
+    };
+    const { client, send, album } = route(name, remote, false);
+    const [caps] = client.capabilities();
+    const bot = paths.indexOf(name) < 4;
+    const td = name === 'tdl';
+    assert.equal(caps.version, 1);
+    assert.equal(caps.operations.bot, bot);
+    assert.equal(caps.operations.invoke, !bot && !td);
+    assert.equal(caps.operations.tdlib, td);
+    await assert.rejects(
+      bot
+        ? client.invoke('messages.sendMessage', {})
+        : client.callBotApi('getUpdates'),
+      {
+        name: 'UnsupportedError',
+        version: 1,
+        operation: bot ? 'invoke' : 'bot',
+        backend: name,
+      }
+    );
+    const expected = await (bot ? botContract : td ? tdContract : rpcContract)(
+      client
+    );
+    assert.deepEqual(
+      calls.map(([method]) => method),
+      expected,
+      name
+    );
+    const payload = calls[bot ? 1 : 0][1];
+    assert.ok(
+      payload.reply_parameters ?? payload.reply_to ?? payload.replyTo,
+      name
+    );
+    assert.ok(payload.reply_markup ?? payload.replyMarkup, name);
+    assert.ok(
+      payload.parse_mode ??
+        payload.entities ??
+        payload.input_message_content?.text?.entities,
+      name
+    );
+    await album(7);
+    await send(8);
+    await send(9);
+    assert.equal(calls.length, expected.length + 3, name);
+    completed.push(name);
+  }
+  assert.equal(new Set(completed).size, 10);
+  console.log('Anygram contracts completed on 10 transports');
+});
+it('correlates TDLib pending sends by old ID and chat after restart', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'td-send-'));
+  let time = 0;
+  const local = {
+    id: -17,
+    chat_id: 7,
+    is_outgoing: true,
+    sending_state: { _: 'messageSendingStatePending' },
+  };
+  const final = {
+    id: 31,
+    chat_id: 7,
+    is_outgoing: true,
+    content: { text: { text: 'ok' } },
+  };
+  let calls = 0;
+  const setup = (confirm) =>
+    route(
+      'tdl',
+      () => {
+        calls++;
+        return local;
+      },
+      {
+        directory,
+        account: 'td',
+        now: () => time,
+        onUpdate: (_, work) =>
+          work.intent('sendMessage', {
+            chat_id: 7,
+            input_message_content: { text: { text: 'ok' } },
+          }),
+        reconcileWrite: () => ({ accepted: true, value: confirm }),
+      }
+    ).client.recovery;
+  try {
+    const first = setup();
+    await first.receive({
+      _: 'updateNewMessage',
+      message: { id: 9, chat_id: 7, content: { text: { text: '/go' } } },
+    });
+    first.stop();
+    for (const [old_message_id, message, pending] of [
+      [-16, final, 1],
+      [-17, { ...final, chat_id: 8 }, 1],
+      [-17, final, 0],
+    ]) {
+      time += 61000;
+      const next = setup({
+        _: 'updateMessageSendSucceeded',
+        old_message_id,
+        message,
+      });
+      await next.wake();
+      next.stop();
+      assert.equal((await next.health()).pending, pending);
+    }
+    assert.equal(calls, 1);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

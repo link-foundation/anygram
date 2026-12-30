@@ -675,6 +675,9 @@ export function accountRecovery(
       if (params.operationArgs) {
         return client.execute(method, ...params.operationArgs);
       }
+      if (protocol === 'tdlib') {
+        return client.callTdlib(method, params, options);
+      }
       if (!client.callWithReceipt) {
         return client.call(method, params, options);
       }

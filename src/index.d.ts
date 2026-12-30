@@ -321,6 +321,7 @@ export declare function createAdapter(
   }
 ): Adapter;
 export declare class UnsupportedError extends Error {
+  version: 1;
   operation: string;
   backend?: string;
   constructor(operation: string, backend?: string);
@@ -498,7 +499,17 @@ export declare class Anygram {
     options?: ConnectionScopeOptions
   ): Promise<T>;
   backend<T extends object = object>(name?: string): T;
-  capabilities(): { name: string; protocol: string }[];
+  capabilities(): {
+    name: string;
+    protocol: string;
+    version: 1;
+    operations: Record<string, boolean>;
+  }[];
+  callTdlib<T = unknown>(
+    method: string,
+    params?: Parameters,
+    options?: RequestOptions
+  ): Promise<T>;
   invoke<T = unknown>(
     method: string | TlRequest,
     params?: Parameters,

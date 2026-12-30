@@ -13,6 +13,7 @@ export class UnsupportedError extends Error {
       `Operation ${operation} is unavailable${backend ? ` on ${backend}` : ''}`
     );
     this.name = 'UnsupportedError';
+    this.version = 1;
     this.operation = operation;
     this.backend = backend;
   }

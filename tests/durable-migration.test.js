@@ -664,3 +664,40 @@ check(
     assert.equal(state.receipts[0].diagnostics[0].retryable, true);
   }
 );
+check(
+  'queue saturation preserves a waiting peer and permits unrelated sends',
+  async ({ make, tick, calls }) => {
+    let release, entered;
+    const waiting = new Promise((resolve) => {
+      entered = resolve;
+    });
+    const bot = make(undefined, sent, {
+      maxQueue: 1,
+      sleep(ms) {
+        entered();
+        return new Promise((resolve) => {
+          release = () => {
+            tick(ms);
+            resolve();
+          };
+        });
+      },
+    });
+    await bot.api.sendMessage(7, 'first');
+    const queued = bot.api.sendMessage(7, 'second');
+    await waiting;
+    try {
+      await assert.rejects(bot.api.sendMessage(7, 'third'), {
+        type: 'QUEUE_FULL',
+      });
+      await bot.api.sendMessage(8, 'other');
+    } finally {
+      release();
+      await queued;
+    }
+    assert.deepEqual(
+      calls.map(([, p]) => p.text),
+      ['first', 'other', 'second']
+    );
+  }
+);

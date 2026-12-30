@@ -29,7 +29,8 @@ function same(a, b) {
   );
 }
 function entity(e) {
-  const name = (e.type ?? e.className ?? e._)
+  const name = (e.type?._ ?? e.type ?? e.className ?? e._)
+    .replace(/^textEntityType/i, '')
     .replace(/^messageEntity/i, '')
     .replaceAll('_', '')
     .toLowerCase();
@@ -50,6 +51,11 @@ function entity(e) {
   ]);
 }
 function rendered(request) {
+  const td = request.input_message_content ?? request;
+  const formatted = td.text ?? td.caption;
+  if (typeof formatted?.text === 'string') {
+    return [formatted.text, formatted.entities ?? []];
+  }
   const caption = request.caption !== undefined;
   const raw = caption ? request.caption : (request.text ?? request.message);
   if (raw === undefined) {
@@ -137,14 +143,14 @@ function original(m, p) {
   );
 }
 const randomId = (p) => p.random_id ?? p.randomId;
-function mapped(updates, p) {
+function mapped(updates, p, edit) {
   const tokens =
     (p.multi_media ?? p.multiMedia)?.map(randomId) ?? [randomId(p)].flat();
   const messages = updates
     .map((u) => u.message)
     .filter((m) => m?.id !== undefined);
   if (tokens[0] === undefined) {
-    return messages;
+    return edit ? messages : [];
   }
   if (
     !tokens.every(exact) ||
@@ -199,6 +205,7 @@ function nativeReply(m, p) {
     same(
       expected.reply_to_msg_id ??
         expected.replyToMsgId ??
+        expected.message_id ??
         p.reply_to_message_id,
       reply.reply_to_msg_id ?? reply.replyToMsgId ?? reply.message_id
     ) &&
@@ -230,12 +237,12 @@ function route(m, p, ctx, index) {
   }
   return true;
 }
-function partsOf(value, p, protocol) {
+function partsOf(value, p, protocol, edit) {
   if (Array.isArray(value)) {
     return value;
   }
   if (protocol !== 'bot' && Array.isArray(value?.updates)) {
-    return mapped(value.updates, p);
+    return mapped(value.updates, p, edit);
   }
   if (protocol === 'tdlib' && Array.isArray(value?.messages)) {
     return value.messages;
@@ -264,10 +271,10 @@ function verify(method, value, p, protocol, sender) {
     return { accepted: true, ids: [], kind: 'inline' };
   }
   const limited = bot && /^(copyMessages?|forwardMessages)$/.test(method);
-  const media = Array.isArray(p.media)
-    ? p.media
-    : (p.multi_media ?? p.multiMedia);
-  const parts = partsOf(value, p, protocol);
+  const media =
+    p.input_message_contents ??
+    (Array.isArray(p.media) ? p.media : (p.multi_media ?? p.multiMedia));
+  const parts = partsOf(value, p, protocol, edit);
   const ids = parts.map((m) => (bot ? m?.message_id : m?.id));
   if (!cardinality(ids, media, p)) {
     return;
@@ -298,5 +305,21 @@ export function evidence(method, value, params, protocol = 'bot', sender) {
   } catch {
     // Malformed or unsupported rendering cannot establish acceptance.
     return undefined;
+  }
+}
+
+// A TDLib local ID is meaningful only within its chat. A plain message
+// cannot replace a pending send without the old-to-new ID association.
+export function tdConfirmation(previous, update) {
+  if (!previous?.sending_state) {
+    return update;
+  }
+  if (
+    update?._ === 'updateMessageSendSucceeded' &&
+    exact(previous.id) &&
+    same(update.old_message_id, previous.id) &&
+    same(update.message?.chat_id, previous.chat_id)
+  ) {
+    return update.message;
   }
 }

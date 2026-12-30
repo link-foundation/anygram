@@ -92,7 +92,26 @@ export class Anygram {
   }
 
   capabilities() {
-    return this.adapters.map(({ name, protocol }) => ({ name, protocol }));
+    const operations = [
+      'bot',
+      'invoke',
+      'tdlib',
+      'sendMessage',
+      'sendFile',
+      'sendAlbum',
+      'forwardMessages',
+      'editMessage',
+      'deleteMessages',
+      'getMessages',
+    ];
+    return this.adapters.map((adapter) => ({
+      name: adapter.name,
+      protocol: adapter.protocol,
+      version: 1,
+      operations: Object.fromEntries(
+        operations.map((op) => [op, !!adapter.supports(op)])
+      ),
+    }));
   }
 
   async route(operation, execute) {
@@ -102,7 +121,11 @@ export class Anygram {
         candidate.supports(operation)
     );
     if (!adapter) {
-      throw new UnsupportedError(operation, this.selected);
+      throw new UnsupportedError(
+        operation,
+        this.selected ??
+          (this.adapters.length === 1 ? this.adapters[0].name : undefined)
+      );
     }
     // Intentionally log metadata only. Tokens, sessions, peers and message
     // contents never enter the default-off diagnostic callback.
@@ -142,6 +165,14 @@ export class Anygram {
 
   call(method, params, options) {
     return this.invoke(method, params, options);
+  }
+
+  callTdlib(method, params = {}, options) {
+    return this.route('tdlib', (adapter) =>
+      this.pacing.run(method, params, options, (body = params) =>
+        adapter.client.invoke({ ...body, _: method })
+      )
+    );
   }
 
   callBotApi(method, params = {}, options) {

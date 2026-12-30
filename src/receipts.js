@@ -14,6 +14,7 @@ function eventChat(message, body) {
   const peer = message?.peer_id;
   return (
     message?.chat?.id ??
+    message?.chat_id ??
     body.chat?.id ??
     peer?.channel_id ??
     peer?.chat_id ??
@@ -28,7 +29,12 @@ function eventTopic(message) {
   );
 }
 function eventSender(message, body) {
-  return body.from?.id ?? message?.from?.id ?? message?.from_id?.user_id;
+  return (
+    body.from?.id ??
+    message?.from?.id ??
+    message?.from_id?.user_id ??
+    message?.sender_id?.user_id
+  );
 }
 function messageIdentity(update, kind, message, chat, stream) {
   const mid = /message|channel_post/i.test(kind)
@@ -44,7 +50,10 @@ function messageIdentity(update, kind, message, chat, stream) {
 }
 function hasCommand(message) {
   return /^\/[\w]+(?:@\w+)?(?:\s|$)/.test(
-    message?.text ?? message?.message ?? message?.caption
+    message?.content?.text?.text ??
+      message?.text ??
+      message?.message ??
+      message?.caption
   );
 }
 function eventMessage(update, body) {
