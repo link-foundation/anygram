@@ -33,6 +33,7 @@ jobs:
           }
           run_migration experiments/hive-queue.mjs
           run_migration experiments/hive-limits.mjs
+          run_migration experiments/hive-fix.mjs
           run_migration experiments/hive-controls.mjs
           run_migration experiments/hive-routing.mjs
           run_migration experiments/meta-routes.mjs

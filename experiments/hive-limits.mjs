@@ -134,6 +134,7 @@ async function run(register, Bot, Ctx, scenario) {
     from: { id: 20 },
     text,
     message_id: 15,
+    date: 1700000000,
     entities: [{ type: 'bot_command', offset: 0, length: word.length }],
     ...(scenario !== 'private' && {
       message_thread_id: 7,
