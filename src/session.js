@@ -64,25 +64,62 @@ export class Session {
     });
   }
 }
+function sessionBytes(value) {
+  if (typeof value === 'string') {
+    const bytes = Buffer.from(value, 'base64');
+    const padded = bytes.toString('base64');
+    const normalized = value.replaceAll('-', '+').replaceAll('_', '/');
+    if (normalized === padded || normalized === padded.replace(/=+$/, '')) {
+      return bytes;
+    }
+  }
+  throw new TypeError('Invalid session encoding');
+}
+
+function portableData(value) {
+  try {
+    const bytes = sessionBytes(value);
+    const data = JSON.parse(
+      new globalThis.TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    );
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new TypeError();
+    }
+    return {
+      ...data,
+      authKey:
+        data.authKey === undefined ? undefined : sessionBytes(data.authKey),
+    };
+  } catch {
+    throw new TypeError('Invalid session encoding');
+  }
+}
+
+// A 14-byte GramJS host (including the default DC 2 address) produces
+// exactly as many bytes as Telethon's packed IPv6 form. Check the length
+// prefix and textual address before falling back to a packed address.
+function packedAddress(bytes) {
+  if (bytes.length !== 263 && bytes.length !== 275) {
+    return false;
+  }
+  const length = bytes.length - 261;
+  return (
+    bytes.readUInt16BE(1) !== length ||
+    !/^[a-zA-Z0-9.:-]+$/.test(bytes.subarray(3, 3 + length).toString())
+  );
+}
+
 function decode(value) {
   if (value.length > 8192) {
     throw new RangeError('Session exceeds size limit');
   }
   if (value.startsWith('anygram:1:')) {
-    const data = JSON.parse(
-      Buffer.from(value.slice(10), 'base64url').toString()
-    );
-    return {
-      ...data,
-      authKey: data.authKey && Buffer.from(data.authKey, 'base64'),
-    };
+    return portableData(value.slice(10));
   }
   if (value.startsWith('1')) {
-    const bytes = Buffer.from(value.slice(1), 'base64');
-    // GramJS/teleproto store an address length. Telethon stores an IPv4/IPv6
-    // address directly; the payload lengths distinguish the formats.
+    const bytes = sessionBytes(value.slice(1));
     let offset, serverAddress, port;
-    if (bytes.length === 263 || bytes.length === 275) {
+    if (packedAddress(bytes)) {
       offset = bytes.length - 256;
       serverAddress =
         bytes.length === 263

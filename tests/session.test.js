@@ -29,6 +29,9 @@ describe('portable account sessions', () => {
     source.authKey = key;
     const session = new Session(source.save());
     assert.equal(session.options().dc, 2);
+    assert.equal(session.options().serverAddress, source.serverAddress);
+    assert.equal(session.options().port, source.port);
+    assert.equal(session.save('gramjs'), source.save());
     assert.deepEqual(session.options().authKey, key.getKey());
   });
   it('rejects malformed, oversized and incompatible sessions', () => {
@@ -57,4 +60,33 @@ describe('portable account sessions', () => {
     assert.equal(roundtrip.port, 443);
     assert.throws(() => original.save('unknown'), /format/i);
   });
+});
+
+it('reads raw Telethon addresses even when their payload length also fits a GramJS endpoint', () => {
+  for (const [hex, address] of [
+    ['c0000201', '192.0.2.1'],
+    ['20010db8000000000000000000000001', '2001:db8:0:0:0:0:0:1'],
+    ['000e0000000000000000000000000001', 'e:0:0:0:0:0:0:1'],
+  ]) {
+    const key = Buffer.alloc(256, 0xfb);
+    const value = Buffer.concat([Buffer.from(`02${hex}01bb`, 'hex'), key]);
+    const decoded = new Session(`1${value.toString('base64url')}`).options();
+    assert.equal(decoded.serverAddress, address);
+    assert.equal(decoded.port, 443);
+    assert.deepEqual(decoded.authKey, key);
+  }
+});
+it('rejects damaged base64 in portable, nested and legacy sessions without echoing the value', () => {
+  const original = new Session({ authKey: Buffer.alloc(256, 7) });
+  const data = JSON.parse(
+    Buffer.from(original.save().slice(10), 'base64url').toString()
+  );
+  data.authKey += '!';
+  for (const value of [
+    `${original.save()}!`,
+    `${original.save('gramjs')}!`,
+    `anygram:1:${Buffer.from(JSON.stringify(data)).toString('base64url')}`,
+  ]) {
+    assert.throws(() => new Session(value), /Invalid session encoding/);
+  }
 });
