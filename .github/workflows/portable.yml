@@ -124,5 +124,5 @@ jobs:
           go test -count=1 ./...
           GOMAXPROCS=1 go run -p 1 ../experiments/go-bot-comparison.go
         working-directory: go
-      - run: cargo test --locked --all-features -j 1 -- --include-ignored
+      - run: cargo test --locked --all-features -j 1 -- --include-ignored --show-output
         working-directory: rust

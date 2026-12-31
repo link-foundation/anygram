@@ -1,5 +1,7 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
+#[cfg(all(test, feature = "teloxide", target_os = "linux"))]
+mod comparison_test;
 mod download;
 mod upload;
 pub use upload::{BotRequest, Upload};
