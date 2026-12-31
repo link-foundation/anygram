@@ -1,10 +1,7 @@
 use anygram::portable::*;
 #[test]
 fn vectors() {
-    for line in include_str!("../../contracts/delivery.lino")
-        .lines()
-        .skip(1)
-    {
+    for line in include_str!("delivery.lino").lines().skip(1) {
         let mut fields = line.split_whitespace();
         let name = fields.next().unwrap();
         let expected = fields.next_back().unwrap();

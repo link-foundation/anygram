@@ -13,7 +13,7 @@ import (
 )
 
 func TestContract(t *testing.T) {
-	b, err := os.ReadFile("../contracts/delivery.lino")
+	b, err := os.ReadFile("testdata/delivery.lino")
 	if err != nil {
 		t.Fatal(err)
 	}
