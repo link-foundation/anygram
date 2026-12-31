@@ -12,6 +12,7 @@ import { secretRpcPeer } from '../experiments/secret-rpc-peer.mjs';
 import {
   communityFixture,
   communityStore,
+  legacyOwner,
 } from './fixtures/community-harness.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
 
@@ -116,13 +117,15 @@ function botResult(request) {
     return { id: 99, username: 'fixture_bot', is_bot: true };
   }
   if (method === 'getChat') {
-    return { id: -1007, type: 'channel' };
+    return { id: -1007, type: 'channel', username: 'community_posts' };
   }
   if (method === 'getChatMember') {
     return { status: 'administrator', can_post_messages: true };
   }
   if (method === 'sendMessage') {
     return {
+      chat: { type: 'channel', username: 'community_posts' },
+      text: fields(request).text,
       message_id: fields(request).chat_id === '@community_posts' ? 102 : 103,
     };
   }
@@ -160,6 +163,7 @@ for (const backend of [
         bot,
         account,
         store: communityStore(),
+        ownerOf: legacyOwner,
       });
       await bot.processUpdate({
         update_id: 1,

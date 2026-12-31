@@ -156,3 +156,36 @@ The application supplies a private `anygram-host.mjs` with `withHost(command, ru
 Run `node anygram-command.mjs history-to-markdown` with a host-selected chat and fresh absolute output folder. The default scope is active. Use `scope: 'all'` in the reviewed input for a full bounded walk. Supply a bounded download callback for media. Select `chat-users` for visible sources, `add-chat-users-to-contacts` for the preview, confirmation or read-only reconciliation, or one of the three greeting commands with a single recipient. Exit 1 indicates a stopped command. Exit 2 covers limited, partial, cancelled, failed or uncertain results. Always inspect the saved evidence, including after exit 0.
 
 The [cutover harness](../../../experiments/telegram-cutover.mjs) runs automatically in the pinned comparison. It injects a [synthetic host](../../../experiments/telegram-host.mjs), checks a denial before connection, both history scopes, partial membership, a contact preview without writes and all three unknown send outcomes for both styles. It reverses the patch and compares all seven original files byte for byte. For rollback, stop dispatch, preserve the journal, reconcile uncertain writes, remove the host and mount, then use `git apply -R`. Keep the original scripts offline until the application owner reviews their effects.
+
+## Community posting cutover
+
+At b49f54c use `node --test tests/community-topics.test.js` with the added
+[regressions](../../../tests/community-topics.test.js) to reproduce 14 failures.
+One pending record per author ignored topic boundaries, acknowledged callbacks
+had no persistent IDs, and a footer from a reassigned username could authorize
+deletion. Arbitrary send IDs and false delete responses counted as success.
+The [service](../../../examples/community-posts.js) now checks the channel,
+permission, exact replacement text and ownership. It keeps uncertain sends
+and incomplete cleanup separate, including after restart.
+
+1. Stop the original poller. Save a private copy of its offset and the
+   [version 1 journal](../issue-1/community-posts.md) if present. Verify the
+   account, bot and channel before using any legacy file without a channel
+   binding. Never reuse it after transferring a channel username.
+2. Reconcile prior receipts. Populate `users["1"].postId` and
+   `users["1"].postUsername` only from the verified channel post and the
+   numeric author, replacing 1 with the real author ID. Keep prior quota
+   timestamps. An embedded deployment can supply its own verified index.
+3. Run the [CLI](../../../examples/community-posts-cli.mjs) on an isolated
+   channel first. Test the Russian menu, two authors, forum and direct-message
+   topics, restart, callback replay, /cancel and /status. Compare the exact
+   returned post and check the old ID survived every uncertain result.
+4. To roll back, stop intake and drain handlers. Resolve delivery and deletion
+   intents, and wait out the prompt and replay windows before an older reader
+   can consume a new journal. Retain the latest verified receipts and offsets.
+   Restoring stale limits or global once listeners can repeat posts. Keep
+   publication disabled if the previous service cannot enforce these checks.
+
+Local tests use the pinned handler, synthetic updates and isolated transports.
+Real channel ownership, permissions, search latency and rollback with live
+accounts remain unverified.

@@ -62,8 +62,16 @@ temporary files are ignored by git. Run one process per token and journal;
 there is no distributed lock or cross-process transaction protocol.
 
 The Russian `/start` menu and two callback actions remain. Each callback is
-acknowledged. Prompts belong to a specific user ID and chat ID, expire after
-ten minutes, and survive restart. `/cancel` removes an unsubmitted prompt;
+acknowledged. Prompts belong to a numeric user, chat and topic. Telegram
+distinguishes [forum threads and direct-message topics](https://core.telegram.org/bots/api#sendmessage).
+The latter can have [52-bit IDs](https://core.telegram.org/bots/api#directmessagestopic).
+The journal retains up to 16 simultaneous prompts and 128 accepted callback
+IDs per author in a daily window. Repeated IDs do not reopen cancelled prompts.
+Prompts expire after ten minutes and survive restart. `/cancel` removes just
+the matching prompt. Starting publication supersedes the author's other
+prompts to avoid racing the shared limit or replacing an obsolete post.
+A definite rejection restores the previous prompts.
+
 `/status` reconciles an uncertain publication or resumes pending deletion.
 Empty, nontext, command and oversized inputs retain the prompt. The username
 footer counts toward the 4096 UTF-16-unit text bound.
@@ -79,16 +87,18 @@ history. A known owner's most recent post ID and original username otherwise
 survive username changes, so lifting looks up that exact recorded message.
 
 The journal persists a publication intent before sending. A successful send
-persists the returned message ID and limits. Lifting publishes first, records
+checks the returned channel, exact text and new message ID before saving the
+ID and limits. Lifting publishes first, records
 a cleanup intent, then deletes the original. Failed replacement delivery leaves
 the original intact. Failed deletion resumes from the journal without another
-publication. An already missing original completes cleanup.
+publication. Only a true deletion result or an already missing original
+completes cleanup.
 
 A definite Bot API 4xx rejection restores the input prompt without consuming
 the daily limit. Transport errors and lost acknowledgements retain the intent
 and never automatically replay a publication. `/status` searches by exact
 body, exact username footer and a publication timestamp, excluding the old
-message. Dates from native numeric seconds and vendor Date objects use the
+message. Multiple matching IDs leave the intent unresolved. Dates from native numeric seconds and vendor Date objects use the
 same units. The search walks at most ten pages of 100 results, guards offset
 progress and has one overall deadline.
 
@@ -97,8 +107,11 @@ and matching text and timestamps are not an idempotency key. An unresolved
 delivery stays unresolved until a matching result appears; the application
 does not claim exactly-once publication. Missing indexed history, messages
 outside the bounded search window, deleted posts, changed permissions and
-retired username history require operational attention. Existing posts made
-before migration use the exact username footer as the ownership assumption.
+retired username history require operational attention. For posts made before
+migration, import a verified local post ID and original username per numeric
+author or inject an application-owned `ownerOf(channel, messageId, options)`
+lookup returning the original numeric author ID. Public usernames can be
+reassigned. Without verified ownership the service declines to lift the post.
 
 Each application bot/search request has a 30-second deadline and cancellation.
 Application listeners serialize mutations; closing aborts active requests,

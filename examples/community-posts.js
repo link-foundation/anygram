@@ -3,6 +3,11 @@ import { createRequestScope } from '../src/http.js';
 import { abortable } from '../src/cancellation.js';
 import {
   CommunityState,
+  callbackId,
+  destination,
+  prompts,
+  sameTopic,
+  withPrompts,
   usernamePattern,
   messageId,
 } from './community-posts-state.js';
@@ -14,10 +19,15 @@ const actions = new Map([
   ['lift_message', 'lift'],
 ]);
 const userId = (value) => Number.isSafeInteger(value) && value > 0;
-const chatId = (value) => Number.isSafeInteger(value) && value !== 0;
+
 const sentAt = (date) =>
   date instanceof Date ? date.getTime() : Number(date) * 1000;
 const rejected = (error) =>
+  !(
+    error.httpStatus >= 500 ||
+    error.cause?.httpStatus >= 500 ||
+    error.response?.statusCode >= 500
+  ) &&
   Number.isInteger(error.error_code) &&
   error.error_code >= 400 &&
   error.error_code < 500;
@@ -33,6 +43,7 @@ export class CommunityPosts {
   constructor({
     bot,
     account,
+    ownerOf,
     channelUsername = 'community_posts',
     store = new FileSessionStore('.community-posts.json', {
       maxBytes: 4 * 1024 * 1024,
@@ -58,8 +69,12 @@ export class CommunityPosts {
     }
     this.bot = bot;
     this.account = account;
+    this.ownerOf = ownerOf;
     this.channel = `@${channelUsername}`;
-    this.state = new CommunityState(store, limits);
+    this.state = new CommunityState(store, {
+      ...limits,
+      channel: this.channel.toLowerCase(),
+    });
     this.now = now;
     this.dailyLimit = dailyLimit;
     this.promptLifetime = promptLifetime;
@@ -142,8 +157,14 @@ export class CommunityPosts {
     );
   }
 
-  tell(chat, text, options = {}) {
-    return this.request('sendMessage', { ...options, chat_id: chat, text });
+  tell({ chatId, threadId, directId }, text, options = {}) {
+    return this.request('sendMessage', {
+      ...options,
+      chat_id: chatId,
+      text,
+      ...(directId === undefined ? {} : { direct_messages_topic_id: directId }),
+      ...(threadId === undefined ? {} : { message_thread_id: threadId }),
+    });
   }
 
   save(id, record) {
@@ -153,29 +174,44 @@ export class CommunityPosts {
     });
   }
 
-  async start(message) {
+  matchesChannel(chat) {
+    return (
+      chat?.type === 'channel' &&
+      typeof chat.username === 'string' &&
+      `@${chat.username.toLowerCase()}` === this.channel.toLowerCase()
+    );
+  }
+
+  async start(chat) {
     try {
       const me = await this.request('getMe', {});
-      await this.request('getChat', { chat_id: this.channel });
+      const channel = await this.request('getChat', { chat_id: this.channel });
+      if (
+        !this.matchesChannel(channel) ||
+        !Number.isSafeInteger(channel.id) ||
+        channel.id >= 0
+      ) {
+        throw new Error('Unexpected community channel');
+      }
       const member = await this.request('getChatMember', {
         chat_id: this.channel,
         user_id: me.id,
       });
       if (
-        !['creator', 'administrator'].includes(member.status) ||
-        member.can_post_messages === false
+        member.status !== 'creator' &&
+        (member.status !== 'administrator' || member.can_post_messages !== true)
       ) {
         throw new Error('Channel posting permission is missing');
       }
     } catch (error) {
       this.controller.signal.throwIfAborted();
       await this.tell(
-        message.chat.id,
+        chat,
         `Канал не найден или бот не является администратором. Добавьте бота в @${this.channel.slice(1)}.`
       );
       throw error;
     }
-    return this.tell(message.chat.id, 'Выберите действие:', {
+    return this.tell(chat, 'Выберите действие:', {
       reply_markup: menu,
     });
   }
@@ -186,7 +222,8 @@ export class CommunityPosts {
     if (
       !action ||
       !userId(query.from?.id) ||
-      !chatId(query.message?.chat?.id)
+      !callbackId(query.id) ||
+      !destination(query.message)
     ) {
       return;
     }
@@ -195,11 +232,17 @@ export class CommunityPosts {
 
   async prepare(query, action) {
     const id = String(query.from.id),
-      chat = query.message.chat.id;
+      chat = destination(query.message);
     if (!usernamePattern.test(query.from.username ?? '')) {
       return this.tell(chat, 'Укажите публичное имя пользователя Telegram.');
     }
     const record = this.state.users[id] ?? {};
+    const callbacks = (record.callbacks ?? []).filter(
+      (entry) => this.now() - entry.at < this.dailyLimit
+    );
+    if (callbacks.some((entry) => entry.id === query.id)) {
+      return;
+    }
     if (record.pending && record.pending.phase !== 'prompt') {
       return this.recover(id, chat);
     }
@@ -215,27 +258,71 @@ export class CommunityPosts {
           : 'Вы можете поднять своё сообщение только раз в день.'
       );
     }
-    let original;
-    if (action === 'lift') {
-      original = await this.search(record.postUsername ?? query.from.username, {
-        matches: (message) =>
-          record.postId === undefined || message.id === record.postId,
-      });
-      if (!original) {
-        return this.tell(chat, 'Ваше сообщение не найдено в канале.');
-      }
+    const original =
+      action === 'lift' ? await this.original(record, query.from) : undefined;
+    if (action === 'lift' && !original) {
+      return this.tell(chat, 'Ваше сообщение не найдено в канале.');
     }
-    await this.save(id, {
-      ...record,
-      pending: {
-        action,
-        phase: 'prompt',
-        chatId: String(chat),
-        username: query.from.username,
-        createdAt: this.now(),
-        ...(original ? { oldId: original.id } : {}),
-      },
+    return this.prompt({
+      id,
+      chat,
+      query,
+      action,
+      record,
+      callbacks,
+      original,
     });
+  }
+
+  async original(record, from) {
+    const post = await this.search(record.postUsername ?? from.username, {
+      matches: (message) =>
+        record.postId === undefined || message.id === record.postId,
+    });
+    if (!post || record.postId !== undefined) {
+      return post;
+    }
+    // Public usernames can change hands. Only a verified historical
+    // receipt can link a pre-migration post to a numeric Telegram author.
+    if (
+      this.ownerOf &&
+      (await this.scoped((options) =>
+        this.ownerOf(this.channel, post.id, options)
+      )) === from.id
+    ) {
+      return post;
+    }
+  }
+
+  async prompt({ id, chat, query, action, record, callbacks, original }) {
+    const others = prompts(record).filter(
+      (entry) =>
+        !sameTopic(entry, chat) &&
+        this.now() - entry.createdAt < this.promptLifetime
+    );
+    if (callbacks.length >= 128 || others.length >= 16) {
+      throw new RangeError('Community prompt or callback limit exceeded');
+    }
+    await this.save(
+      id,
+      withPrompts(
+        {
+          ...record,
+          callbacks: [...callbacks, { id: query.id, at: this.now() }],
+        },
+        [
+          {
+            action,
+            phase: 'prompt',
+            ...chat,
+            username: query.from.username,
+            createdAt: this.now(),
+            ...(original ? { oldId: original.id } : {}),
+          },
+          ...others,
+        ]
+      )
+    );
     return this.tell(chat, 'Введите текст вашего сообщения:');
   }
 
@@ -249,49 +336,54 @@ export class CommunityPosts {
   }
 
   async message(message) {
-    if (!userId(message.from?.id) || !chatId(message.chat?.id)) {
+    const chat = destination(message);
+    if (!userId(message.from?.id) || !chat) {
       return;
     }
     const command = /^\/(start|cancel|status)(?:@\w+)?(?:\s|$)/.exec(
       message.text ?? ''
     )?.[1];
     if (command === 'start') {
-      return this.start(message);
+      return this.start(chat);
     }
     const id = String(message.from.id),
       record = this.state.users[id];
-    const pending = record?.pending;
-    if (!pending || pending.chatId !== String(message.chat.id)) {
-      return;
+    if (record?.pending && record.pending.phase !== 'prompt') {
+      return this.recover(id, chat);
     }
-    if (command === 'status' || pending.phase !== 'prompt') {
-      return this.recover(id, message.chat.id);
+    const active = prompts(record);
+    const pending = active.find((entry) => sameTopic(entry, chat));
+    if (!pending) {
+      return;
     }
     if (
       command === 'cancel' ||
       this.now() - pending.createdAt >= this.promptLifetime
     ) {
-      const { pending: ignored, ...rest } = record;
-      void ignored;
-      await this.save(id, rest);
-      return this.tell(message.chat.id, 'Ввод сообщения отменён.');
+      await this.save(
+        id,
+        withPrompts(
+          record,
+          active.filter((entry) => entry !== pending)
+        )
+      );
+      return this.tell(chat, 'Ввод сообщения отменён.');
     }
-    return this.publish(id, message);
+    if (command === 'status') {
+      return this.tell(chat, 'Введите текст вашего сообщения или /cancel.');
+    }
+    return this.publish(id, message, pending);
   }
 
-  async publish(id, message) {
-    const record = this.state.users[id],
-      pending = record.pending;
+  async publish(id, message, pending) {
+    const record = this.state.users[id];
     if (typeof message.text !== 'string' || message.text.startsWith('/')) {
-      return this.tell(
-        message.chat.id,
-        'Отправьте текст сообщения или /cancel.'
-      );
+      return this.tell(pending, 'Отправьте текст сообщения или /cancel.');
     }
     const text = `${message.text}\n\n@${pending.username}`;
     if (!message.text.trim() || text.length > 4096) {
       return this.tell(
-        message.chat.id,
+        pending,
         'Сообщение пустое или превышает 4096 символов.'
       );
     }
@@ -301,10 +393,15 @@ export class CommunityPosts {
       text,
       createdAt: this.now(),
     };
-    await this.save(id, { ...record, pending: publishing });
+    await this.save(id, withPrompts(record, [publishing]));
     const sent = await this.deliver(id, record, publishing);
-    if (!messageId(sent?.message_id)) {
-      throw new Error('Community publication returned an invalid message ID');
+    if (
+      !messageId(sent?.message_id) ||
+      sent.message_id === pending.oldId ||
+      sent.text !== text ||
+      !this.matchesChannel(sent.chat)
+    ) {
+      throw new Error('Community publication is unconfirmed');
     }
     return this.complete(id, sent.message_id);
   }
@@ -349,17 +446,20 @@ export class CommunityPosts {
     if (next.pending) {
       return this.cleanup(id);
     }
-    return this.tell(pending.chatId, 'Ваше сообщение опубликовано!');
+    return this.tell(pending, 'Ваше сообщение опубликовано!');
   }
 
   async cleanup(id) {
     const record = this.state.users[id],
       pending = record.pending;
     try {
-      await this.request('deleteMessage', {
+      const deleted = await this.request('deleteMessage', {
         chat_id: this.channel,
         message_id: pending.oldId,
       });
+      if (deleted !== true) {
+        throw new Error('Community deletion is unconfirmed');
+      }
     } catch (error) {
       if (
         !/message to delete not found/i.test(error.description ?? error.message)
@@ -370,21 +470,19 @@ export class CommunityPosts {
     const { pending: ignored, ...rest } = record;
     void ignored;
     await this.save(id, rest);
-    return this.tell(pending.chatId, 'Ваше сообщение поднято!');
+    return this.tell(pending, 'Ваше сообщение поднято!');
   }
 
   async recover(id, chat) {
     const pending = this.state.users[id].pending;
-    if (pending.chatId !== String(chat)) {
+    if (!sameTopic(pending, chat)) {
       return;
     }
     if (pending.phase === 'cleanup') {
       return this.cleanup(id);
     }
-    if (pending.phase === 'prompt') {
-      return this.tell(chat, 'Введите текст вашего сообщения или /cancel.');
-    }
     const found = await this.search(pending.username, {
+      unique: true,
       matches: (message) =>
         message.text === pending.text &&
         message.id !== pending.oldId &&

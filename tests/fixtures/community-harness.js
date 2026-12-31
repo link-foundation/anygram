@@ -53,7 +53,13 @@ export async function communityFixture({
       if (method === 'getChatMember') {
         return { status: 'administrator', can_post_messages: true };
       }
-      return method === 'sendMessage' ? { message_id: ++message } : true;
+      return method === 'sendMessage'
+        ? {
+            message_id: ++message,
+            chat: { type: 'channel', username: 'community_posts' },
+            text: params.text,
+          }
+        : true;
     },
   };
   const account = {
@@ -75,6 +81,7 @@ export async function communityFixture({
       account,
       store,
       now: () => clock,
+      ownerOf: legacyOwner,
       ...options,
     });
   } else {
@@ -138,4 +145,11 @@ export async function communityFixture({
         },
       }),
   };
+}
+
+// Fixture for the operator's verified pre-migration posting receipts.
+export function legacyOwner(channel, id) {
+  if (channel === '@community_posts' && [5, 100].includes(id)) {
+    return 1;
+  }
 }

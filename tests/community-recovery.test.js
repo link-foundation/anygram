@@ -48,7 +48,11 @@ it('retains community ownership across a public username change', async () => {
     },
     onCall(method, params) {
       if (method === 'sendMessage' && params.chat_id === '@community_posts') {
-        return { message_id: renamed ? 120 : 102 };
+        return {
+          chat: { type: 'channel', username: 'community_posts' },
+          text: params.text,
+          message_id: renamed ? 120 : 102,
+        };
       }
     },
   });
