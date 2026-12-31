@@ -329,3 +329,4 @@ function checkType(type, definition) {
     );
   }
 }
+export { default as layer239 } from './schema/layer239.json' with { type: 'json' };

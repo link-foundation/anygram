@@ -5,9 +5,9 @@ import { Api } from 'teleproto/tl/index.js';
 import { Api as GramApi } from 'telegram/tl/index.js';
 import assert from 'node:assert/strict';
 import { createFixtureFactory } from './tl-fixtures.mjs';
-const codec = new TlCodec();
-const fixture = createFixtureFactory(codec);
-export function runCorpus(additional = []) {
+export function runCorpus(additional = [], codec = new TlCodec()) {
+  const fixture = createFixtureFactory(codec);
+
   const counts = {
     methods: 0,
     constructors: 0,
@@ -34,7 +34,7 @@ export function runCorpus(additional = []) {
         ['gramjs', GramApi],
         ...additional,
       ]) {
-        if (!compatible(input, api)) {
+        if (!compatible(input, api, codec)) {
           continue;
         }
         let oracle;
@@ -68,12 +68,12 @@ export function runCorpus(additional = []) {
   return { counts, failures };
 }
 
-function compatible(value, api) {
+function compatible(value, api, codec) {
   if (!value || typeof value !== 'object' || value instanceof Uint8Array) {
     return true;
   }
   if (Array.isArray(value)) {
-    return value.every((item) => compatible(item, api));
+    return value.every((item) => compatible(item, api, codec));
   }
   if (value._) {
     const path = gramClassName(value._).split('.');
@@ -87,7 +87,7 @@ function compatible(value, api) {
       return false;
     }
   }
-  return Object.values(value).every((item) => compatible(item, api));
+  return Object.values(value).every((item) => compatible(item, api, codec));
 }
 
 if (process.argv[1]?.endsWith('/schema-corpus.mjs')) {
