@@ -85,3 +85,7 @@ def valid_album_size(size):
 
 def valid_edit_target(inline, chat, message):
     return (inline == 1 and chat == 0 and message == 0) or (inline == 0 and chat == 1 and message > 0 and message <= 2147483647)
+
+
+def valid_message_batch_size(size):
+    return size >= 1 and size <= 100

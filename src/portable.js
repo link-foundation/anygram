@@ -93,3 +93,7 @@ export function validEditTarget(inline, chat, message) {
     (inline === 0 && chat === 1 && message > 0 && message <= 2147483647)
   );
 }
+
+export function validMessageBatchSize(size) {
+  return size >= 1 && size <= 100;
+}

@@ -1,11 +1,7 @@
 [
   [
     "forwardMessage",
-    {
-      "chat_id": -1001234567890,
-      "from_chat_id": "fixture",
-      "message_id": "fixture"
-    },
+    { "chat_id": -1001234567890, "from_chat_id": 2, "message_id": 5 },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
   ],
@@ -424,6 +420,206 @@
       "chat_id": 1,
       "media": [{ "type": "photo", "media": "a", "caption": "hello" }]
     },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": 9, "chat": { "id": 1 } },
+    "ok"
+  ],
+  [
+    "forwardMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 0 },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": 9 },
+    "ok"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 0 },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": 0 },
+    "uncertain"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": true },
+    "uncertain"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": "9" },
+    "uncertain"
+  ],
+  [
+    "copyMessage",
+    { "chat_id": 1, "from_chat_id": 2, "message_id": 4 },
+    { "message_id": 2147483648 },
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 11, "opaque": true }],
+    "ok"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }],
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [],
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 9 }],
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 0 }],
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [
+      { "message_id": 9 },
+      { "message_id": 11, "opaque": true },
+      { "message_id": 12 }
+    ],
+    "uncertain"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [] },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [6, 4] },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 4] },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [0] },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [true] },
+    null,
+    "invalid"
+  ],
+  [
+    "forwardMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": ["4"] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 11, "opaque": true }],
+    "ok"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }],
+    "uncertain"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [],
+    "uncertain"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 9 }],
+    "uncertain"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [{ "message_id": 9 }, { "message_id": 0 }],
+    "uncertain"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 6] },
+    [
+      { "message_id": 9 },
+      { "message_id": 11, "opaque": true },
+      { "message_id": 12 }
+    ],
+    "uncertain"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [6, 4] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [4, 4] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [0] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": [true] },
+    null,
+    "invalid"
+  ],
+  [
+    "copyMessages",
+    { "chat_id": 1, "from_chat_id": 2, "message_ids": ["4"] },
     null,
     "invalid"
   ]

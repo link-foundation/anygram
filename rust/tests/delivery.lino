@@ -105,3 +105,7 @@ contract 1
   validEditTarget 0 1 0 false
   validEditTarget -1 1 7 false
   validEditTarget 1 0 -1 false
+  validMessageBatchSize 0 false
+  validMessageBatchSize 1 true
+  validMessageBatchSize 100 true
+  validMessageBatchSize 101 false

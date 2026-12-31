@@ -128,7 +128,13 @@ export async function botCoverage(methods) {
   const outgoing = (await rows('contracts/bot-methods.lino'))
     .filter(([name, category]) => category === '7' && name !== 'sendMessage')
     .map(([name]) => name);
-  outgoing.push('sendMediaGroup', 'editMessageChecklist');
+  outgoing.push(
+    'sendMediaGroup',
+    'editMessageChecklist',
+    'copyMessage',
+    'copyMessages',
+    'forwardMessages'
+  );
   const receipts = JSON.parse(await read('contracts/outgoing.json'));
   assert.deepEqual(
     new Set(

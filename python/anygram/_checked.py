@@ -6,6 +6,7 @@ from .portable import (
     valid_album_size,
     valid_bot_result,
     valid_edit_target,
+    valid_message_batch_size,
 )
 
 
@@ -135,6 +136,34 @@ def _album(items: list[dict[str, Any]], params: dict[str, Any]) -> bool:
     return True
 
 
+def _transfer_count(name: str, params: dict[str, Any]) -> int:
+    if name in {"copyMessage", "forwardMessage"}:
+        ids = [params["message_id"]]
+    elif name in {"copyMessages", "forwardMessages"}:
+        ids = params["message_ids"]
+        if not isinstance(ids, (list, tuple)) or not valid_message_batch_size(len(ids)):
+            raise ValueError("Expected one to 100 source messages")
+    else:
+        return 0
+    previous = 0
+    for value in ids:
+        if type(value) is not int or not server_message_id(value) or value <= previous:
+            raise ValueError("Expected increasing source message IDs")
+        previous = value
+    return len(ids)
+
+
+def _complete_transfer(result: Any, expected: int) -> bool:
+    items = result if isinstance(result, list) else [result]
+    if len(items) != expected:
+        return False
+    ids = [item.get("message_id") for item in items]
+    return (
+        all(type(i) is int and server_message_id(i) for i in ids)
+        and len(set(ids)) == expected
+    )
+
+
 class Checked:
     def __init__(self, send: Callable[[str, dict[str, Any]], Awaitable[Any]]) -> None:
         self._send = send
@@ -144,6 +173,7 @@ class Checked:
     ) -> Any:
         if any(params.get(key) is None for key in required.split()):
             raise ValueError("Missing Bot API parameter")
+        transfers = _transfer_count(name, params)
         addressed = kind == 7 and _addressed(params)
         edit = kind == 6 or name == "editMessageChecklist"
         expected = _edit_kind(params) if edit else kind
@@ -158,6 +188,7 @@ class Checked:
         result = await self._send(name, params)
         if (
             not valid_bot_result(expected, _kind(result))
+            or (transfers and not _complete_transfer(result, transfers))
             or (album and not _album(result, params))
             or (edit and expected == 4 and not _edited(result, params))
             or (addressed and not _matches(result, params, name == "sendMessage"))

@@ -88,3 +88,7 @@ func ValidAlbumSize(size int64) bool {
 func ValidEditTarget(inline int64, chat int64, message int64) bool {
 	return (inline == 1 && chat == 0 && message == 0) || (inline == 0 && chat == 1 && message > 0 && message <= 2147483647)
 }
+
+func ValidMessageBatchSize(size int64) bool {
+	return size >= 1 && size <= 100
+}

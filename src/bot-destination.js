@@ -1,5 +1,9 @@
 import { TelegramError } from './errors.js';
-import { serverMessageId, validEditTarget } from './portable.js';
+import {
+  serverMessageId,
+  validEditTarget,
+  validMessageBatchSize,
+} from './portable.js';
 import { botTextParams } from './formatting.js';
 
 // The Bot API ignores chat_id on ephemeral replies addressed by callback.
@@ -140,4 +144,40 @@ function matchesContent(message, params, keys) {
     }
   }
   return true;
+}
+
+const validId = (id) => Number.isInteger(id) && serverMessageId(id);
+
+export function transferCount(name, params) {
+  if (name === 'copyMessage' || name === 'forwardMessage') {
+    if (!validId(params.message_id)) {
+      throw new TypeError('Invalid source message ID');
+    }
+    return 1;
+  }
+  if (name !== 'copyMessages' && name !== 'forwardMessages') {
+    return 0;
+  }
+  const ids = params.message_ids;
+  if (!Array.isArray(ids) || !validMessageBatchSize(ids.length)) {
+    throw new TypeError('Expected one to 100 source messages');
+  }
+  let previous = 0;
+  for (const id of ids) {
+    if (!validId(id) || id <= previous) {
+      throw new TypeError('Expected increasing source message IDs');
+    }
+    previous = id;
+  }
+  return ids.length;
+}
+
+// Telegram can skip inputs or return zero for a scheduled message.
+export function completeTransfer(result, expected) {
+  const items = Array.isArray(result) ? result : [result];
+  if (items.length !== expected) {
+    return false;
+  }
+  const ids = items.map((item) => item.message_id);
+  return ids.every(validId) && new Set(ids).size === expected;
 }

@@ -104,7 +104,7 @@ async function receipts(call) {
     await call('sendMessage', params, result, valid ? 'ok' : 'uncertain');
   }
   const outgoing = await corpus('outgoing.json');
-  assert.equal(outgoing.length, 42);
+  assert.equal(outgoing.length, 74);
   for (const row of [...edits, ...outgoing]) {
     await call(...row);
   }

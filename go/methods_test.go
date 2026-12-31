@@ -102,6 +102,13 @@ func (b backend) checkMethods(t *testing.T) {
 			params["chat_id"] = "1"
 			params["message_id"] = float64(7)
 		}
+		switch name {
+		case "copyMessage", "forwardMessage":
+			params["message_id"] = float64(4)
+		case "copyMessages", "forwardMessages":
+			params["message_ids"] = []any{float64(4)}
+			response = `[{"message_id":9}]`
+		}
 		if name == "sendMediaGroup" {
 			params["chat_id"] = "1"
 			params["media"] = []any{map[string]any{"type": "photo", "media": "a"}, map[string]any{"type": "photo", "media": "b"}}
@@ -246,7 +253,7 @@ func TestNamedEdit(t *testing.T) {
 	}
 	data, err = os.ReadFile("testdata/outgoing.json")
 	var outgoing [][]json.RawMessage
-	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 42 {
+	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 74 {
 		t.Fatal(err, len(outgoing))
 	}
 	cases = append(cases, outgoing...)

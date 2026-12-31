@@ -148,3 +148,52 @@ func validEdited(raw json.RawMessage, fields messageFields) bool {
 func matchesContent(item, fields messageFields, key string) bool {
 	return absent(fields[key]) || (absent(item[key]) && string(fields[key]) == `""`) || sameField(item[key], fields[key])
 }
+
+func transferCount(name string, fields messageFields) (int, error) {
+	switch name {
+	case "copyMessage", "forwardMessage":
+		var id int64
+		if json.Unmarshal(fields["message_id"], &id) != nil || !ServerMessageId(id) {
+			return 0, ErrInvalid
+		}
+		return 1, nil
+	case "copyMessages", "forwardMessages":
+		var ids []int64
+		if json.Unmarshal(fields["message_ids"], &ids) != nil || !ValidMessageBatchSize(int64(len(ids))) {
+			return 0, ErrInvalid
+		}
+		var previous int64
+		for _, id := range ids {
+			if !ServerMessageId(id) || id <= previous {
+				return 0, ErrInvalid
+			}
+			previous = id
+		}
+		return len(ids), nil
+	}
+	return 0, nil
+}
+
+func completeTransfer(data json.RawMessage, count int) bool {
+	var items []messageFields
+	if data[0] == '[' {
+		if json.Unmarshal(data, &items) != nil || len(items) != count {
+			return false
+		}
+	} else {
+		var item messageFields
+		if json.Unmarshal(data, &item) != nil {
+			return false
+		}
+		items = []messageFields{item}
+	}
+	seen := make(map[int64]bool, count)
+	for _, item := range items {
+		var id int64
+		if json.Unmarshal(item["message_id"], &id) != nil || !ServerMessageId(id) || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return len(seen) == count
+}

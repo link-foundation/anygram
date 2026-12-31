@@ -1,5 +1,7 @@
 import {
   addressedSend,
+  transferCount,
+  completeTransfer,
   checkSentMessage,
   checkAlbum,
   editTarget,
@@ -59,26 +61,35 @@ function parameters(params, required) {
   return payload;
 }
 
+function requireAlbum(media) {
+  if (
+    !Array.isArray(media) ||
+    !validAlbumSize(media.length) ||
+    !Array.from(media).every(record)
+  ) {
+    throw new TypeError('Expected two to ten album items');
+  }
+}
+
 const transports = new WeakMap();
 const methods = Object.create(null);
 for (const binding of bindings) {
   const [name, kind, ...required] = binding.split(' ');
   methods[name] = async function (params = {}, options) {
     const payload = parameters(params, required);
+    const transfers = transferCount(name, payload);
     const destination = kind === '7' && addressedSend(payload);
     const edit =
       (kind === '6' || name === 'editMessageChecklist') && editTarget(payload);
     const album = name === 'sendMediaGroup';
-    if (
-      album &&
-      (!Array.isArray(payload.media) ||
-        !validAlbumSize(payload.media.length) ||
-        !Array.from(payload.media).every(record))
-    ) {
-      throw new TypeError('Expected two to ten album items');
+    if (album) {
+      requireAlbum(payload.media);
     }
     const result = await transports.get(this)(name, payload, options);
-    if (!validBotResult(edit || Number(kind), resultKind(result))) {
+    if (
+      !validBotResult(edit || Number(kind), resultKind(result)) ||
+      (transfers > 0 && !completeTransfer(result, transfers))
+    ) {
       throw new TelegramError('Bot API returned an unexpected result', {
         type: 'INVALID_RESPONSE',
       });

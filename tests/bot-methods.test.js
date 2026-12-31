@@ -209,7 +209,7 @@ it('binds edits and outgoing messages to the requested destination', async () =>
   const outgoing = JSON.parse(
     await readFile('contracts/outgoing.json', 'utf8')
   );
-  assert.equal(outgoing.length, 42);
+  assert.equal(outgoing.length, 74);
   for (const [name, params, result, status] of [...cases, ...outgoing]) {
     let calls = 0;
     const client = new BotApi({

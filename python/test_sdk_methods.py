@@ -148,7 +148,16 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             for n, args, reply, status in json.loads(
                 (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
             )
-            if status == "ok" and n in {"editMessageChecklist", "sendMediaGroup"}
+            if status == "ok"
+            and n
+            in {
+                "editMessageChecklist",
+                "sendMediaGroup",
+                "copyMessage",
+                "copyMessages",
+                "forwardMessage",
+                "forwardMessages",
+            }
         }
         for row in rows:
             await asyncio.sleep(0)
@@ -214,7 +223,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         outgoing = json.loads(
             (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
         )
-        self.assertEqual(len(outgoing), 42)
+        self.assertEqual(len(outgoing), 74)
         edits.extend(outgoing)
         for name, params, wire.result, status in edits:
             call = operation(name)

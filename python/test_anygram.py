@@ -37,6 +37,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "stalePollOffset": portable.stale_poll_offset,
             "validBotResult": portable.valid_bot_result,
             "validAlbumSize": portable.valid_album_size,
+            "validMessageBatchSize": portable.valid_message_batch_size,
             "validEditTarget": portable.valid_edit_target,
             "validProviderFailure": portable.valid_provider_failure,
             "nextOffset": portable.next_offset,
@@ -143,7 +144,16 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 for n, args, reply, status in json.loads(
                     (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
                 )
-                if status == "ok" and n in {"editMessageChecklist", "sendMediaGroup"}
+                if status == "ok"
+                and n
+                in {
+                    "editMessageChecklist",
+                    "sendMediaGroup",
+                    "copyMessage",
+                    "copyMessages",
+                    "forwardMessage",
+                    "forwardMessages",
+                }
             }
             for line in rows:
                 name, kind, *keys = line.split()
@@ -203,7 +213,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             outgoing = json.loads(
                 (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
             )
-            self.assertEqual(len(outgoing), 42)
+            self.assertEqual(len(outgoing), 74)
             edits.extend(outgoing)
             for name, params, response, status in edits:
                 operation = getattr(

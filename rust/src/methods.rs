@@ -101,6 +101,40 @@ fn album(fields: &Value, result: Value) -> Result<Value, Error> {
     Ok(result)
 }
 
+fn transfer_count(name: &str, fields: &Value) -> Result<usize, Error> {
+    let ids = match name {
+        "copyMessage" | "forwardMessage" => std::slice::from_ref(&fields["message_id"]),
+        "copyMessages" | "forwardMessages" => fields["message_ids"]
+            .as_array()
+            .filter(|ids| crate::portable::valid_message_batch_size(ids.len() as i64))
+            .ok_or(Error::Invalid)?
+            .as_slice(),
+        _ => return Ok(0),
+    };
+    let mut previous = 0;
+    for value in ids {
+        let id = value.as_i64().ok_or(Error::Invalid)?;
+        if !crate::portable::server_message_id(id) || id <= previous {
+            return Err(Error::Invalid);
+        }
+        previous = id;
+    }
+    Ok(ids.len())
+}
+
+fn complete_transfer(result: &Value, count: usize) -> bool {
+    let items = result
+        .as_array()
+        .map_or_else(|| std::slice::from_ref(result), Vec::as_slice);
+    let mut seen = std::collections::HashSet::new();
+    items.len() == count
+        && items.iter().all(|item| {
+            item["message_id"]
+                .as_i64()
+                .is_some_and(|id| crate::portable::server_message_id(id) && seen.insert(id))
+        })
+}
+
 impl Methods<'_> {
     async fn invoke(
         &mut self,
@@ -112,6 +146,7 @@ impl Methods<'_> {
         if required.split_whitespace().any(|key| params.missing(key)) {
             return Err(Error::Invalid);
         }
+        let transfers = transfer_count(name, &params.fields)?;
         let edit = expected == 6 || name == "editMessageChecklist";
         let group = name == "sendMediaGroup";
         if group
@@ -152,7 +187,9 @@ impl Methods<'_> {
                 .await
                 .map_err(crate::teloxide::failure)?,
         };
-        if !valid_bot_result(category, kind(&result)) {
+        if !valid_bot_result(category, kind(&result))
+            || (transfers > 0 && !complete_transfer(&result, transfers))
+        {
             return Err(Error::Response);
         }
         if name == "getMe"

@@ -86,3 +86,7 @@ pub fn valid_album_size(size: i64) -> bool {
 pub fn valid_edit_target(inline: i64, chat: i64, message: i64) -> bool {
     return (inline == 1 && chat == 0 && message == 0) || (inline == 0 && chat == 1 && message > 0 && message <= 2147483647);
 }
+
+pub fn valid_message_batch_size(size: i64) -> bool {
+    return size >= 1 && size <= 100;
+}

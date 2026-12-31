@@ -68,6 +68,10 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	if err != nil {
 		return nil, err
 	}
+	transfers, err := transferCount(name, fields)
+	if err != nil {
+		return nil, err
+	}
 	var addressed bool
 	if kind == 7 {
 		addressed, err = addressedSend(fields)
@@ -118,6 +122,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		return nil, err
 	}
 	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
+		(transfers > 0 && !completeTransfer(bytes.TrimSpace(raw), transfers)) ||
 		(media != nil && !validAlbum(raw, fields, media)) ||
 		(edit && expected == 4 && !validEdited(raw, fields)) ||
 		(name == "getMe" && !validIdentity(raw)) || (addressed && !validSent(raw, fields, name == "sendMessage")) {

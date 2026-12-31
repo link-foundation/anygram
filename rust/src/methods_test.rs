@@ -52,7 +52,11 @@ fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     if kind == "7" {
         args["chat_id"] = json!("1");
     }
-    if name == "editMessageChecklist" {
+    if matches!(name, "copyMessage" | "forwardMessage") {
+        args["message_id"] = json!(4);
+    } else if matches!(name, "copyMessages" | "forwardMessages") {
+        args["message_ids"] = json!([4]);
+    } else if name == "editMessageChecklist" {
         args["chat_id"] = json!("1");
         args["message_id"] = json!(7);
     } else if name == "sendMediaGroup" {
@@ -151,6 +155,9 @@ async fn bot_methods(sdk: bool) {
         } else {
             replies[row[1].parse::<usize>().unwrap()].clone()
         };
+        if matches!(row[0], "copyMessages" | "forwardMessages") {
+            return json!([{"message_id":9}]);
+        }
         if row[0] == "sendMediaGroup" {
             return json!([{"chat":{"id":1},"message_id":1,"media_group_id":"g"},{"chat":{"id":1},"message_id":2,"media_group_id":"g"}]);
         }
@@ -352,7 +359,7 @@ async fn edits(sdk: bool) {
     assert_eq!(rows.len(), 22);
     let outgoing: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/outgoing.json")).unwrap();
-    assert_eq!(outgoing.len(), 42);
+    assert_eq!(outgoing.len(), 74);
     let rows: Vec<_> = rows.into_iter().chain(outgoing).collect();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);

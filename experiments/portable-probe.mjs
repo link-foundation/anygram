@@ -114,7 +114,7 @@ for (const from of languages) {
     const output = translate(input, from, to);
     batch.push({ source: input, from, to });
     expected.push({ translation: output });
-    assert.equal(output.match(/\breturn\b/g)?.length, 22, `${from} -> ${to}`);
+    assert.equal(output.match(/\breturn\b/g)?.length, 23, `${from} -> ${to}`);
     assert.equal(
       output,
       translate(source, 'javascript', to),
