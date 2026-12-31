@@ -1,3 +1,4 @@
+import { samePeer } from '../src/account-message-id.js';
 import { parseTelegramLink } from '../src/index.js';
 import {
   followGroups,
@@ -43,6 +44,9 @@ async function join(client, argv, options) {
     (argv.info || argv.messages)
   ) {
     const entity = await joinedEntity(client, argv.link, options);
+    if (!samePeer(entity, result.outcomes[0].group)) {
+      throw new Error('Group changed before reading details');
+    }
     if (argv.info) {
       result.info = entity;
     }
@@ -56,7 +60,7 @@ async function join(client, argv, options) {
   return result;
 }
 
-export async function followAction(client, argv, links, signal) {
+export async function followAction(client, argv, links, signal, onProgress) {
   const command = argv._[0] ?? 'follow';
   const options = { signal };
   if (command === 'list') {
@@ -74,6 +78,7 @@ export async function followAction(client, argv, links, signal) {
   }
   return followGroups(client, links, {
     ...options,
+    onProgress,
     mute: argv.mute,
     archive: argv.archive,
     delay: argv.delay * 1000,
@@ -83,10 +88,15 @@ export async function followAction(client, argv, links, signal) {
 
 export function followExitCode(result) {
   return result.stop ||
-    result.outcomes?.some((item) =>
-      ['failed', 'invalid', 'inviteRequired', 'verificationRequired'].includes(
-        item.status
-      )
+    result.outcomes?.some(
+      (item) =>
+        (item.error && item.status !== 'requestSent') ||
+        [
+          'failed',
+          'invalid',
+          'inviteRequired',
+          'verificationRequired',
+        ].includes(item.status)
     )
     ? 1
     : 0;
@@ -124,7 +134,10 @@ export function followOutput(result, argv) {
   if (result.left) {
     return `Left ${result.left}\n`;
   }
-  const lines = result.outcomes.map((item) => `${item.link}: ${item.status}`);
+  const lines = result.outcomes.map((item) => {
+    const failed = item.error && item.phase && item.status !== 'requestSent';
+    return `${item.link}: ${item.status}${failed ? ` (${item.phase} failed)` : ''}`;
+  });
   if (result.info) {
     lines.push(`Group: ${result.info.title} (${result.info.id})`);
   }

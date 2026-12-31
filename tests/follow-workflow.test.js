@@ -32,6 +32,25 @@ const joinResult = (chats = []) => ({
   _: 'messages.chatInviteJoinResultOk',
   updates: update(chats),
 });
+function archiveUpdate(channelId) {
+  return {
+    ...update(),
+    updates: [
+      {
+        _: 'updateFolderPeers',
+        folder_peers: [
+          {
+            _: 'folderPeer',
+            peer: { _: 'peerChannel', channel_id: channelId },
+            folder_id: 1,
+          },
+        ],
+        pts: 3,
+        pts_count: 1,
+      },
+    ],
+  };
+}
 function dialogPage() {
   return {
     _: 'messages.dialogs',
@@ -212,7 +231,7 @@ it('follows existing/public/private groups with separate join, approval and veri
         }
         return joinResult([group(999n), group(9n)]);
       case 'folders.editPeerFolders':
-        return update();
+        return archiveUpdate(params.folder_peers[0].peer.channel_id);
       default:
         assert.fail(`unexpected ${method}`);
     }
@@ -286,7 +305,7 @@ it('records completed side effects and stops a bounded batch on flood waits with
     }
     if (method === 'channels.joinChannel') {
       joins++;
-      return joinResult();
+      return joinResult([group(8n)]);
     }
     if (method === 'account.getNotifySettings') {
       return { _: 'peerNotifySettings', mute_until: 0 };
@@ -570,7 +589,7 @@ it('supports group listing, recent history and leaving a private invite through 
       };
     }
     if (method === 'channels.leaveChannel') {
-      return update();
+      return update([group(9n, { left: true })]);
     }
     assert.fail(method);
   });
@@ -610,7 +629,7 @@ it('runs existing-member settings and private join verification over native encr
     }
     assert.equal(request._, 'folders.editPeerFolders');
     assert.equal(request.folder_peers[0].peer.channel_id, 9n);
-    return update();
+    return archiveUpdate(9n);
   });
   try {
     const client = new Anygram({

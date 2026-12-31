@@ -1,10 +1,13 @@
 import { parseTelegramLink, TelegramError } from '../src/index.js';
+import { samePeer } from '../src/account-message-id.js';
 import { setTimeout as pause } from 'node:timers/promises';
 
 const groupKey = (entity) =>
   `${entity._.replace(/Forbidden$/, '')}:${entity.id}`;
 const isGroup = (entity) =>
-  ['channel', 'chat'].includes(entity?._?.replace(/Forbidden$/, ''));
+  ['channel', 'chat'].includes(entity?._) &&
+  !entity.left &&
+  !entity.deactivated;
 const notificationMuted = (settings, now) =>
   settings.mute_until === -1 || settings.mute_until > now;
 
@@ -38,6 +41,12 @@ function addGroup(index, entry, username) {
 function validateBatch(links, options) {
   if (!Array.isArray(links) || links.length > 1000) {
     throw new RangeError('A follow batch accepts at most 1000 links');
+  }
+  if (
+    options.onProgress !== undefined &&
+    typeof options.onProgress !== 'function'
+  ) {
+    throw new TypeError('Invalid progress callback');
   }
   for (const key of ['mute', 'archive', 'continueOnFloodWait']) {
     if (options[key] !== undefined && typeof options[key] !== 'boolean') {
@@ -76,7 +85,9 @@ function acceptJoin(result, outcome) {
     throw new TypeError('Invalid join result');
   }
   outcome.joinAccepted = true;
-  return true;
+  return result._ === 'messages.chatInviteJoinResultOk'
+    ? (result.updates ?? {})
+    : result;
 }
 
 async function joinOnce(client, peer, outcome, options) {
@@ -87,7 +98,7 @@ async function joinOnce(client, peer, outcome, options) {
       throw error;
     }
     outcome.status = 'alreadyMember';
-    return true;
+    return {};
   }
 }
 
@@ -126,11 +137,17 @@ async function inviteEntry(client, target, outcome, options, index) {
     }
     outcome.phase = 'confirmInvite';
     entity = await confirmedInvite(client, target.hash, options);
+    if (info._ === 'chatInvitePeek' && !samePeer(info.chat, entity)) {
+      throw new TelegramError('Invite destination changed', {
+        type: 'JOIN_MEMBERSHIP_UNCONFIRMED',
+      });
+    }
     if (outcome.status !== 'alreadyMember') {
       outcome.status = 'joined';
     }
   }
   if (!isGroup(entity)) {
+    outcome.status = 'failed';
     throw new TypeError('Invite does not identify a group');
   }
   const existing = index.get(groupKey(entity));
@@ -160,25 +177,54 @@ async function publicEntry(client, target, outcome, options, index) {
     return addGroup(index, known, target.username);
   }
   outcome.phase = 'join';
-  if (!(await joinOnce(client, inputPeer, outcome, options))) {
+  const updates = await joinOnce(client, inputPeer, outcome, options);
+  if (!updates) {
     return undefined;
   }
+  let entity = {
+    _: 'channel',
+    id: inputPeer.channel_id,
+    username: target.username,
+  };
   if (outcome.status !== 'alreadyMember') {
+    outcome.phase = 'confirmJoin';
+    options.signal?.throwIfAborted();
+    const match = changedGroup(updates, inputPeer);
+    if (!isGroup(match) || match.min) {
+      const entry = await currentDialog(client, inputPeer, options);
+      if (!entry) {
+        throw new TelegramError(
+          'Joined channel membership could not be confirmed',
+          { type: 'JOIN_MEMBERSHIP_UNCONFIRMED' }
+        );
+      }
+      outcome.status = 'joined';
+      return addGroup(index, entry, target.username);
+    }
+    entity = match;
     outcome.status = 'joined';
   }
-  return addGroup(
-    index,
-    {
-      entity: {
-        _: 'channel',
-        id: inputPeer.channel_id,
-        username: target.username,
-      },
-      inputPeer,
-      dialog: {},
-    },
-    target.username
-  );
+  return addGroup(index, { entity, inputPeer, dialog: {} }, target.username);
+}
+
+function changedGroup(result, peer) {
+  if (!['updates', 'updatesCombined'].includes(result?._)) {
+    return undefined;
+  }
+  const matches = result.chats?.filter((item) => samePeer(item, peer));
+  return matches?.length === 1 ? matches[0] : undefined;
+}
+
+async function currentDialog(client, peer, options) {
+  for await (const entry of client.iterDialogs({
+    ...options.dialogOptions,
+    signal: options.signal,
+  })) {
+    if (isGroup(entry.entity) && samePeer(entry.entity, peer)) {
+      return entry;
+    }
+  }
+  return undefined;
 }
 
 function membership(client, target, outcome, options, index) {
@@ -201,32 +247,63 @@ function membership(client, target, outcome, options, index) {
 async function applySettings(client, entry, outcome, options, now) {
   if (options.mute) {
     outcome.phase = 'getNotifySettings';
+    outcome.settings.mute = 'failed';
     const current = await client.getNotifySettings(entry.inputPeer, options);
+    if (current?._ !== 'peerNotifySettings') {
+      throw new TypeError('Invalid notification settings');
+    }
     outcome.settings.mute = notificationMuted(current, now)
       ? 'unchanged'
       : 'pending';
     if (outcome.settings.mute === 'pending') {
       outcome.phase = 'mute';
       outcome.settings.mute = 'failed';
-      await client.muteChat(entry.inputPeer, {
+      options.signal?.throwIfAborted();
+      const muted = await client.muteChat(entry.inputPeer, {
         signal: options.signal,
         showPreviews: false,
         silent: true,
       });
+      if (muted !== true) {
+        throw new TelegramError('Mute did not succeed', {
+          type: 'MUTE_UNCONFIRMED',
+        });
+      }
       outcome.settings.mute = 'applied';
     }
   }
   if (options.archive) {
-    outcome.settings.archive =
-      entry.dialog.folder_id === 1 ? 'unchanged' : 'failed';
-    if (outcome.settings.archive === 'failed') {
-      outcome.phase = 'archive';
-      await client.archiveChat(entry.inputPeer, { signal: options.signal });
-      outcome.settings.archive = 'applied';
-      entry.dialog.folder_id = 1;
-    }
+    await applyArchive(client, entry, outcome, options);
   }
   delete outcome.phase;
+}
+
+async function applyArchive(client, entry, outcome, options) {
+  outcome.settings.archive =
+    entry.dialog.folder_id === 1 ? 'unchanged' : 'failed';
+  if (outcome.settings.archive === 'failed') {
+    outcome.phase = 'archive';
+    options.signal?.throwIfAborted();
+    const result = await client.archiveChat(entry.inputPeer, {
+      signal: options.signal,
+    });
+    const folders =
+      result?._ === 'updateShort' ? [result.update] : result?.updates;
+    const changed = folders
+      ?.filter((update) => update._ === 'updateFolderPeers')
+      .flatMap((update) => update.folder_peers)
+      .filter((folder) => samePeer(folder.peer, entry.inputPeer));
+    if (changed?.at(-1)?.folder_id !== 1) {
+      const fresh = await currentDialog(client, entry.inputPeer, options);
+      if (fresh?.dialog.folder_id !== 1) {
+        throw new TelegramError('Archive could not be confirmed', {
+          type: 'ARCHIVE_UNCONFIRMED',
+        });
+      }
+    }
+    outcome.settings.archive = 'applied';
+    entry.dialog.folder_id = 1;
+  }
 }
 
 function recordFailure(outcome, error, options) {
@@ -286,25 +363,33 @@ export async function followGroups(client, links, input = {}) {
       settings: { mute: 'notRequested', archive: 'notRequested' },
     };
     outcomes.push(outcome);
-    let target;
+    let stop;
     try {
-      target = parseTelegramLink(link);
-    } catch (error) {
-      outcome.status = 'invalid';
-      outcome.error = error;
-      continue;
-    }
-    try {
+      const target = parseTelegramLink(link);
       const entry = await membership(client, target, outcome, options, index);
       options.signal?.throwIfAborted();
       if (entry) {
+        outcome.group = { _: entry.entity._, id: String(entry.entity.id) };
         await applySettings(client, entry, outcome, options, now);
       }
     } catch (error) {
-      const stop = recordFailure(outcome, error, options);
-      if (stop) {
-        return { outcomes, stop: { ...stop, index: outcomes.length - 1 } };
+      if (!outcome.phase) {
+        outcome.status = 'invalid';
+        outcome.error = error;
+      } else {
+        stop = recordFailure(outcome, error, options);
       }
+    }
+    await options.onProgress?.({
+      completed: outcomes.length,
+      total: links.length,
+      status: outcome.status,
+      ...(outcome.error &&
+        outcome.status !== 'requestSent' && { failed: true }),
+    });
+    options.signal?.throwIfAborted();
+    if (stop) {
+      return { outcomes, stop: { ...stop, index: outcomes.length - 1 } };
     }
   }
   return { outcomes };
@@ -330,5 +415,13 @@ export async function leaveGroup(client, identifier, options) {
       peer = await confirmedInvite(client, target.hash, options);
     }
   }
-  return client.leaveChat(peer, options);
+  const input = await client.resolvePeer(peer, options);
+  const result = await client.leaveChat(input, options);
+  if (changedGroup(result, input)?.left !== true) {
+    throw new TelegramError(
+      'Leave could not be confirmed. Check membership before retrying.',
+      { type: 'LEAVE_UNCONFIRMED' }
+    );
+  }
+  return result;
 }

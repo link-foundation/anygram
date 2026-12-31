@@ -374,6 +374,12 @@ retain completed settings if a later operation fails. Flood waits stop the batch
 by default; `continueOnFloodWait` processes later links without replaying or
 waiting on the failed operation. Capacity errors always stop. The application
 owns durable progress, deliberate retries and user interaction for verification.
+An optional `onProgress` callback receives completed and total counts, membership
+status and an optional failure flag before the next link. The CLI reports this
+progress on interactive stderr. A failed settings change preserves the membership
+result and makes the command exit unsuccessfully. Missing join or archive evidence
+triggers a read-only dialog lookup. A leave needs a matching group marked left.
+Check membership manually if the command reports an unconfirmed leave.
 
 The [follow command example](examples/follow-cli.mjs) runs after `npm install`
 in this repository:

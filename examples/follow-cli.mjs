@@ -48,7 +48,7 @@ export async function runFollowCli(args, io = {}) {
       : undefined,
   });
   const result = await account.run((client) =>
-    followAction(client, argv, links, io.signal)
+    followAction(client, argv, links, io.signal, io.onProgress)
   );
   write(followOutput(result, argv));
   return { exitCode: followExitCode(result), result };
@@ -62,6 +62,13 @@ async function main() {
     const { exitCode } = await runFollowCli(process.argv.slice(2), {
       stdin: process.stdin.isTTY ? undefined : process.stdin,
       signal: controller.signal,
+      onProgress: process.stderr.isTTY
+        ? ({ completed, total, status, failed }) => {
+            process.stderr.write(
+              `${completed}/${total} ${status}${failed ? ' failed' : ''}\n`
+            );
+          }
+        : undefined,
       prompt: terminalPrompt(process.stdin, process.stderr),
     });
     process.exitCode = exitCode;
