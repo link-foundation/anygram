@@ -17,7 +17,6 @@ from .portable import (
     retry_milliseconds,
     revoked,
     server_failure,
-    server_message_id,
     stale_poll_offset,
     valid_bot_id,
     valid_provider_failure,
@@ -196,28 +195,7 @@ class Bot:
         return me
 
     async def send_message(self, chat_id: int | str, text: str, **options: Any) -> Any:
-        item = await self.call("sendMessage", chat_id=chat_id, text=text, **options)
-        if not isinstance(item, dict) or not isinstance(item.get("chat"), dict):
-            raise TelegramError("response")
-        peer = item["chat"]
-        if (
-            type(peer.get("id")) is not int
-            or type(item.get("message_id")) is not int
-            or not server_message_id(item["message_id"])
-            or not isinstance(item.get("text"), str)
-            or (not options.get("parse_mode") and item["text"] != text)
-        ):
-            raise TelegramError("response")
-        if isinstance(chat_id, str) and chat_id.startswith("@"):
-            username = peer.get("username")
-            matches = (
-                isinstance(username, str) and username.lower() == chat_id[1:].lower()
-            )
-        else:
-            matches = str(peer["id"]) == str(chat_id)
-        if not matches:
-            raise TelegramError("response")
-        return item
+        return await self.methods.send_message(chat_id=chat_id, text=text, **options)
 
     async def updates(self, offset: int = 0) -> AsyncIterator[dict[str, Any]]:
         """Request the next item only after committing the previous one."""

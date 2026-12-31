@@ -1,3 +1,4 @@
+import { addressedSend, checkSentMessage } from './bot-destination.js';
 import { bindings } from './bot-bindings.js';
 import { TelegramError } from './errors.js';
 import { validBotId, validBotResult } from './portable.js';
@@ -53,11 +54,15 @@ for (const binding of bindings) {
         throw new TypeError(`Missing Bot API parameter ${key}`);
       }
     }
+    const destination = name === 'sendMessage' && addressedSend(payload);
     const result = await transports.get(this)(name, payload, options);
     if (!validBotResult(Number(kind), resultKind(result))) {
       throw new TelegramError('Bot API returned an unexpected result', {
         type: 'INVALID_RESPONSE',
       });
+    }
+    if (destination) {
+      checkSentMessage(result, destination);
     }
     return name === 'getMe' ? checkedBotIdentity(result) : result;
   };

@@ -77,13 +77,16 @@ func (b backend) checkMethods(t *testing.T) {
 	if len(rows) != 194 {
 		t.Fatal(len(rows))
 	}
-	replies := map[string]string{"1": "true", "2": "0", "3": `"value"`, "4": `{"id":1,"is_bot":true,"opaque":9007199254740993}`, "5": `[{}]`, "6": "true"}
+	replies := map[string]string{"1": "true", "2": "0", "3": `"value"`, "4": `{"id":1,"is_bot":true,"chat":{"id":1},"message_id":7,"text":"🙂","opaque":9007199254740993}`, "5": `[{}]`, "6": "true"}
 	for _, line := range rows {
 		fields := strings.Fields(line)
 		name := fields[0]
 		params := map[string]any{"extension": false}
 		for _, key := range fields[2:] {
 			params[key] = "🙂"
+		}
+		if name == "sendMessage" {
+			params["chat_id"] = "1"
 		}
 		response := replies[fields[1]]
 		calls := 0
@@ -162,6 +165,46 @@ func TestNamedIdentity(t *testing.T) {
 				var failure *anygram.Error
 				if _, err := methods.GetMe(context.Background(), nil); !errors.As(err, &failure) || failure.Reason(false) != "invalid-response" {
 					t.Errorf("invalid identity accepted or misclassified: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestNamedSend(t *testing.T) {
+	data, err := os.ReadFile("testdata/send.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows [][]json.RawMessage
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 15 {
+		t.Fatal(err, len(rows))
+	}
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
+		t.Run(string(b), func(t *testing.T) {
+			var response string
+			methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
+				defer req.Body.Close()
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
+			})
+			defer closeClient()
+			if _, err := methods.SendMessage(context.Background(), map[string]any{"text": "a"}); !errors.Is(err, anygram.ErrInvalid) {
+				t.Fatal(err)
+			}
+			for index, row := range rows {
+				var params map[string]any
+				if err := json.Unmarshal(row[0], &params); err != nil {
+					t.Fatal(err)
+				}
+				response = `{"ok":true,"result":` + string(row[1]) + "}"
+				result, err := methods.SendMessage(context.Background(), params)
+				var failure *anygram.Error
+				if string(row[2]) == "true" {
+					if err != nil || len(result) == 0 {
+						t.Errorf("case %d: %v", index, err)
+					}
+				} else if !errors.As(err, &failure) || failure.Reason(true) != "uncertain" {
+					t.Errorf("case %d should be uncertain: %v", index, err)
 				}
 			}
 		})

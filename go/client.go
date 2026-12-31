@@ -197,22 +197,7 @@ func validIdentity(data json.RawMessage) bool {
 }
 
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {
-	data, err := c.Call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text})
-	if err != nil {
-		return nil, err
-	}
-	var item struct {
-		ID   int64   `json:"message_id"`
-		Text *string `json:"text"`
-		Chat struct {
-			ID *int64 `json:"id"`
-		} `json:"chat"`
-	}
-	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat ||
-		item.Text == nil || *item.Text != text || !ServerMessageId(item.ID) {
-		return nil, &Error{Stage: "response", Ambiguous: true}
-	}
-	return data, nil
+	return c.Methods().SendMessage(ctx, map[string]any{"chat_id": chat, "text": text})
 }
 
 // Listen only advances the offset after the consumer commits each update.

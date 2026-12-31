@@ -1,0 +1,76 @@
+package anygram
+
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
+
+type messageFields = map[string]json.RawMessage
+
+func absent(raw json.RawMessage) bool {
+	return raw == nil || string(raw) == "null"
+}
+
+// Telegram ignores chat_id for callback replies without a receiver.
+func addressedSend(fields messageFields) (bool, error) {
+	var ephemeral messageFields
+	var callback string
+	if json.Unmarshal(fields["ephemeral_message_parameters"], &ephemeral) == nil &&
+		json.Unmarshal(ephemeral["callback_query_id"], &callback) == nil && callback != "" && absent(ephemeral["receiver_user_id"]) {
+		return false, nil
+	}
+	if absent(fields["chat_id"]) {
+		return false, ErrInvalid
+	}
+	return true, nil
+}
+
+func sameField(a, b json.RawMessage) bool {
+	if absent(a) || absent(b) {
+		return absent(a) && absent(b)
+	}
+	if a[0] == '"' {
+		var x, y string
+		return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && x == y
+	}
+	return string(a) == string(b)
+}
+
+func matchesChat(peer messageFields, target json.RawMessage) bool {
+	var id int64
+	if json.Unmarshal(peer["id"], &id) != nil || id == 0 {
+		return false
+	}
+	raw := string(target)
+	if target[0] == '"' {
+		if json.Unmarshal(target, &raw) != nil {
+			return false
+		}
+		if strings.HasPrefix(raw, "@") {
+			var username string
+			return json.Unmarshal(peer["username"], &username) == nil && username != "" && strings.EqualFold(username, raw[1:])
+		}
+	}
+	return raw == strconv.FormatInt(id, 10)
+}
+
+func validSent(data json.RawMessage, fields messageFields) bool {
+	var item, peer, topic messageFields
+	var id int64
+	var text *string
+	var mode string
+	if json.Unmarshal(data, &item) != nil || json.Unmarshal(item["chat"], &peer) != nil || !matchesChat(peer, fields["chat_id"]) ||
+		json.Unmarshal(item["message_id"], &id) != nil || !ServerMessageId(id) ||
+		json.Unmarshal(item["text"], &text) != nil || text == nil {
+		return false
+	}
+	if direct := item["direct_messages_topic"]; direct != nil && json.Unmarshal(direct, &topic) != nil {
+		return false
+	}
+	formatted := json.Unmarshal(fields["parse_mode"], &mode) == nil && mode != ""
+	return (formatted || sameField(item["text"], fields["text"])) &&
+		sameField(item["business_connection_id"], fields["business_connection_id"]) &&
+		sameField(item["message_thread_id"], fields["message_thread_id"]) &&
+		sameField(topic["topic_id"], fields["direct_messages_topic_id"])
+}

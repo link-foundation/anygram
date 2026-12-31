@@ -32,6 +32,22 @@ impl Methods<'_> {
         if required.split_whitespace().any(|key| params.missing(key)) {
             return Err(Error::Invalid);
         }
+        let destination = if name == "sendMessage" {
+            let ephemeral = &params.fields["ephemeral_message_parameters"];
+            if ephemeral["receiver_user_id"].is_null()
+                && ephemeral["callback_query_id"]
+                    .as_str()
+                    .is_some_and(|id| !id.is_empty())
+            {
+                None
+            } else if params.fields["chat_id"].is_null() {
+                return Err(Error::Invalid);
+            } else {
+                Some(params.fields.clone())
+            }
+        } else {
+            None
+        };
         let result = self.0.request(name, params).await?;
         if !valid_bot_result(expected, kind(&result)) {
             return Err(Error::Response);
@@ -44,7 +60,10 @@ impl Methods<'_> {
         {
             return Err(Error::Response);
         }
-        Ok(result)
+        match destination {
+            Some(fields) => crate::sent(&fields, result),
+            None => Ok(result),
+        }
     }
 }
 

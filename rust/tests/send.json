@@ -1,0 +1,109 @@
+[
+  [
+    { "chat_id": -1001234567890, "text": "🙂" },
+    { "chat": { "id": -1001234567890 }, "message_id": 7, "text": "🙂" },
+    true
+  ],
+  [
+    { "chat_id": "-1001234567890", "text": "🙂" },
+    { "chat": { "id": 1 }, "message_id": 7, "text": "🙂" },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a" },
+    { "chat": { "id": 1 }, "message_id": 7, "text": "b" },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a" },
+    { "chat": { "id": 1 }, "message_id": 0, "text": "a" },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a" },
+    { "CHAT": { "ID": 1 }, "MESSAGE_ID": 7, "TEXT": "a" },
+    false
+  ],
+  [
+    { "chat_id": "@Example", "text": "a" },
+    {
+      "chat": { "id": 1, "username": "example" },
+      "message_id": 7,
+      "text": "a"
+    },
+    true
+  ],
+  [
+    { "chat_id": "@Example", "text": "a" },
+    { "chat": { "id": 1, "username": "other" }, "message_id": 7, "text": "a" },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "<b>a</b>", "parse_mode": "HTML" },
+    { "chat": { "id": 1 }, "message_id": 7, "text": "a" },
+    true
+  ],
+  [
+    { "chat_id": 1, "text": "a", "message_thread_id": 9 },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "message_thread_id": 9,
+      "text": "a"
+    },
+    true
+  ],
+  [
+    { "chat_id": 1, "text": "a", "message_thread_id": 9 },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "message_thread_id": 8,
+      "text": "a"
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "direct_messages_topic_id": 8 },
+    { "chat": { "id": 1 }, "message_id": 7, "text": "a" },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "direct_messages_topic_id": 8 },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "text": "a",
+      "direct_messages_topic": { "topic_id": 8 }
+    },
+    true
+  ],
+  [
+    { "chat_id": 1, "text": "a", "business_connection_id": "x" },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "text": "a",
+      "business_connection_id": "y"
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a" },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "text": "a",
+      "business_connection_id": "x"
+    },
+    false
+  ],
+  [
+    {
+      "text": "a",
+      "ephemeral_message_parameters": { "callback_query_id": "callback" }
+    },
+    { "message_id": 0, "text": "a" },
+    true
+  ]
+]

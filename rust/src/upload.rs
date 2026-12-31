@@ -15,7 +15,7 @@ pub struct Upload {
 }
 
 pub struct BotRequest {
-    fields: Value,
+    pub(crate) fields: Value,
     files: Vec<Upload>,
 }
 

@@ -128,7 +128,14 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             True,
             0,
             "value",
-            {"id": 1, "is_bot": True, "opaque": 9007199254740993},
+            {
+                "id": 1,
+                "is_bot": True,
+                "chat": {"id": 1},
+                "message_id": 7,
+                "text": "🙂",
+                "opaque": 9007199254740993,
+            },
             [{}],
             True,
         ]
@@ -137,6 +144,8 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             name, kind, *keys = row.split()
             call = operation(name)
             params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+            if name == "sendMessage":
+                params["chat_id"] = "1"
             for key in keys:
                 missing = dict(params)
                 del missing[key]
@@ -160,6 +169,20 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(TelegramError):
                 await methods.get_me()
             self.assertEqual(wire.sent.pop(), ("getMe", {}, {}))
+        cases = json.loads(
+            (Path(__file__).parents[1] / "contracts/send.json").read_text()
+        )
+        self.assertEqual(len(cases), 15)
+        with self.assertRaises(ValueError):
+            await methods.send_message(text="a")
+        for params, wire.result, valid in cases:
+            if valid:
+                self.assertEqual(await methods.send_message(**params), wire.result)
+            else:
+                with self.assertRaises(TelegramError) as failure:
+                    await methods.send_message(**params)
+                self.assertTrue(failure.exception.ambiguous)
+            self.assertEqual(wire.sent.pop()[0], "sendMessage")
         wire.result = [{}]
         media = [{"type": "photo", "media": "fixture"}]
         await methods.send_media_group(chat_id=1, media=media)

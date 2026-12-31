@@ -121,9 +121,28 @@ fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
     })
 }
 
-fn sent(chat_id: i64, text: &str, item: Value) -> Result<Value, Error> {
-    if item["chat"]["id"].as_i64() != Some(chat_id)
-        || item["text"].as_str() != Some(text)
+fn sent(params: &Value, item: Value) -> Result<Value, Error> {
+    let peer = &item["chat"];
+    let id = peer["id"]
+        .as_i64()
+        .filter(|id| *id != 0)
+        .ok_or(Error::Response)?;
+    let matches = match params["chat_id"].as_str() {
+        Some(target) if target.starts_with('@') => peer["username"]
+            .as_str()
+            .is_some_and(|name| !name.is_empty() && name.eq_ignore_ascii_case(&target[1..])),
+        Some(target) => target == id.to_string(),
+        None => params["chat_id"].as_i64() == Some(id),
+    };
+    let formatted = params["parse_mode"]
+        .as_str()
+        .is_some_and(|mode| !mode.is_empty());
+    if !matches
+        || !item["text"].is_string()
+        || (!formatted && item["text"] != params["text"])
+        || item["business_connection_id"] != params["business_connection_id"]
+        || item["message_thread_id"] != params["message_thread_id"]
+        || item["direct_messages_topic"]["topic_id"] != params["direct_messages_topic_id"]
         || !item["message_id"]
             .as_i64()
             .is_some_and(portable::server_message_id)
@@ -194,10 +213,9 @@ impl Bot {
     }
 
     pub async fn send_message(&mut self, chat_id: i64, text: &str) -> Result<Value, Error> {
-        let item = self
-            .call("sendMessage", json!({"chat_id":chat_id,"text":text}))
-            .await?;
-        sent(chat_id, text, item)
+        self.methods()
+            .send_message(json!({"chat_id":chat_id,"text":text}))
+            .await
     }
     /// Poll the next item only after persisting the preceding item.
     pub fn updates(
@@ -290,7 +308,7 @@ mod tests {
             serde_json::from_str(include_str!("../tests/bot-wire.json")).unwrap();
         let send = |row: &Value| {
             result(200, &serde_json::to_vec(row).unwrap())
-                .and_then(|value| sent(-1001234567890, "🙂", value))
+                .and_then(|value| sent(&json!({"chat_id":-1001234567890_i64, "text":"🙂"}), value))
         };
         assert_eq!(send(&rows[0]).unwrap()["message_id"], 7);
         assert_eq!(

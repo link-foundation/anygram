@@ -38,6 +38,9 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
   const object = {
     id: 1,
     is_bot: true,
+    chat: { id: 1 },
+    message_id: 7,
+    text: '🙂',
     opaque: '9007199254740993',
     label: '🙂',
   };
@@ -56,6 +59,7 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     const [name, kind, ...required] = line.trim().split(' ');
     const payload = {
       extension: false,
+      ...(name === 'sendMessage' ? { chat_id: '1' } : {}),
       ...Object.fromEntries(required.map((key) => [key, '🙂'])),
     };
     for (const key of required) {
@@ -78,6 +82,8 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     });
     assert.equal(sent.splice(0).length, 1);
   }
+  await assert.rejects(api.methods.sendMessage({ text: '🙂' }), TypeError);
+  assert.equal(sent.length, 0);
   assert.equal(api.methods.futureExtension, undefined);
   assert.equal(await api.callApi('futureExtension'), false);
   await assert.rejects(
@@ -139,6 +145,31 @@ it('uploads opaque bytes through named calls and nested media references', async
         body.get(field),
         typeof value === 'string' ? value : JSON.stringify(value)
       );
+    }
+  }
+});
+
+it('checks addressed sendMessage receipts across named call styles', async () => {
+  const rows = JSON.parse(await readFile('contracts/send.json', 'utf8'));
+  assert.equal(rows.length, 15);
+  for (const [params, result, valid] of rows) {
+    const native = new BotApi({
+      token: '1:fixture',
+      durability: false,
+      fetch: async () => new Response(JSON.stringify({ ok: true, result })),
+    });
+    for (const client of [
+      native,
+      ...['grammy', 'telegraf'].map((style) =>
+        botApi({ callApi: async () => result }, style)
+      ),
+    ]) {
+      const operation = client.methods.sendMessage(params);
+      if (valid) {
+        assert.deepEqual(await operation, result);
+      } else {
+        await assert.rejects(operation, { type: 'INVALID_RESPONSE' });
+      }
     }
   }
 });

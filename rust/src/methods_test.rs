@@ -5,8 +5,11 @@ use std::{
     thread,
 };
 
-fn params(keys: &[&str]) -> Value {
+fn params(name: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
+    if name == "sendMessage" {
+        args["chat_id"] = json!("1");
+    }
     for key in keys {
         args[*key] = json!("🙂");
     }
@@ -72,8 +75,7 @@ async fn checked_bot_methods() {
         .map(|line| line.split_whitespace().collect::<Vec<_>>())
         .collect();
     assert_eq!(rows.len(), 194);
-    let replies =
-        json!([null,true,0,"value",{"id":1,"is_bot":true,"opaque":9007199254740993_i64},[{}],true]);
+    let replies = json!([null,true,0,"value",{"id":1,"is_bot":true,"chat":{"id":1},"message_id":7,"text":"🙂","opaque":9007199254740993_i64},[{}],true]);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Bot::new("1:fixture".into()).unwrap();
     bot.root = format!("http://{}", listener.local_addr().unwrap());
@@ -91,14 +93,14 @@ async fn checked_bot_methods() {
                     .next()
                     .unwrap()
                     .unwrap();
-                assert_eq!(request, params(&row[2..]));
+                assert_eq!(request, params(row[0], &row[2..]));
                 reply(reader, result);
             }
         }
     });
     let mut methods = bot.methods();
     for row in rows {
-        let args = params(&row[2..]);
+        let args = params(row[0], &row[2..]);
         for key in &row[2..] {
             let mut partial = args.clone();
             partial.as_object_mut().unwrap().remove(*key);
@@ -186,6 +188,44 @@ async fn checked_bot_uploads() {
                 }
             );
         }
+    }
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn checked_sends() {
+    let rows: Vec<(Value, Value, bool)> =
+        serde_json::from_str(include_str!("../tests/send.json")).unwrap();
+    assert_eq!(rows.len(), 15);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut bot = Bot::new("1:fixture".into()).unwrap();
+    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let cases = rows.clone();
+    let server = thread::spawn(move || {
+        for (params, result, _) in cases {
+            let (mut reader, _) = receive(&listener, "sendMessage");
+            let request = serde_json::Deserializer::from_reader(&mut reader)
+                .into_iter::<Value>()
+                .next()
+                .unwrap()
+                .unwrap();
+            assert_eq!(request, params);
+            reply(reader, result);
+        }
+    });
+    assert_eq!(
+        bot.methods().send_message(json!({"text":"a"})).await,
+        Err(Error::Invalid)
+    );
+    for (params, result, valid) in rows {
+        assert_eq!(
+            bot.methods().send_message(params).await,
+            if valid {
+                Ok(result)
+            } else {
+                Err(Error::Response)
+            }
+        );
     }
     server.join().unwrap();
 }

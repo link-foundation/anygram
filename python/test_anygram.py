@@ -118,7 +118,14 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             True,
             0,
             "value",
-            {"id": 1, "is_bot": True, "opaque": 9007199254740993},
+            {
+                "id": 1,
+                "is_bot": True,
+                "chat": {"id": 1},
+                "message_id": 7,
+                "text": "🙂",
+                "opaque": 9007199254740993,
+            },
             [{}],
             True,
         ]
@@ -135,6 +142,8 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)
                 )
                 params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+                if name == "sendMessage":
+                    params["chat_id"] = "1"
                 response = replies[int(kind)]
                 for key in keys:
                     partial = dict(params)
@@ -157,6 +166,19 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             for response in [{}, *(row["result"] for row in wire[5:])]:
                 with self.assertRaises(TelegramError):
                     await bot.methods.get_me()
+            cases = json.loads(
+                (Path(__file__).parents[1] / "contracts/send.json").read_text()
+            )
+            self.assertEqual(len(cases), 15)
+            with self.assertRaises(ValueError):
+                await bot.methods.send_message(text="a")
+            for params, response, valid in cases:
+                if valid:
+                    self.assertEqual(await bot.methods.send_message(**params), response)
+                else:
+                    with self.assertRaises(TelegramError) as failure:
+                        await bot.methods.send_message(**params)
+                    self.assertTrue(failure.exception.ambiguous)
             for response in [[{}, None], 1.2, None]:
                 with self.assertRaises(TelegramError):
                     await bot.methods.get_updates()
