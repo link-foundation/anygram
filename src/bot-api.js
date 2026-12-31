@@ -1,5 +1,5 @@
 import { parseBotJson } from './bot-json.js';
-import { checkedBotMethods } from './bot-checked.js';
+import { checkedBotIdentity, checkedBotMethods } from './bot-checked.js';
 import { validProviderFailure } from './portable.js';
 import { journal } from './journal.js';
 import { joinBytes } from './bytes.js';
@@ -104,6 +104,10 @@ export class BotApi extends BotOperations {
     this.maxUploadBytes = maxUploadBytes;
     this.api = methodProxy(this.callApi.bind(this));
     this.methods = checkedBotMethods(this.callApi.bind(this));
+  }
+
+  async whoAmI(options) {
+    return checkedBotIdentity(await this.getMe(options));
   }
 
   async request(

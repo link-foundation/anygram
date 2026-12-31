@@ -12,8 +12,7 @@ import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { encodeRecord } from '../records.js';
 import { createClient, InputFile } from '../index.js';
-import { validBotId } from '../portable.js';
-import { TelegramError } from '../errors.js';
+import { checkedBotIdentity } from '../bot-checked.js';
 import { input } from '../input.js';
 import { readTextFile } from '../storage.js';
 import { CliSessionStore, sessionCommand, withLogin } from './session.js';
@@ -49,17 +48,7 @@ function act(client, o, signal) {
   const actions = {
     whoami: async () => {
       const me = await client.getMe({ signal });
-      if (
-        o.role === 'bot' &&
-        (me?.is_bot !== true ||
-          !Number.isSafeInteger(me.id) ||
-          !validBotId(me.id))
-      ) {
-        throw new TelegramError('Invalid bot identity', {
-          type: 'INVALID_RESPONSE',
-        });
-      }
-      return me;
+      return o.role === 'bot' ? checkedBotIdentity(me) : me;
     },
     'auth login': () => client.getMe({ signal }),
     lookup: () =>

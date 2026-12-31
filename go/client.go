@@ -176,6 +176,22 @@ func envelope(data []byte, status int) (json.RawMessage, error) {
 	return nil, &Error{Code: int(code), RetryAfterMs: RetryMilliseconds(wait), Stage: "response", Ambiguous: ServerFailure(code)}
 }
 
+// GetMe checks the bot role and ID while preserving unknown result fields.
+func (c *Client) GetMe(ctx context.Context) (json.RawMessage, error) {
+	data, err := c.Call(ctx, "getMe", nil)
+	if err != nil {
+		return nil, err
+	}
+	var me struct {
+		ID    int64 `json:"id"`
+		IsBot bool  `json:"is_bot"`
+	}
+	if json.Unmarshal(data, &me) != nil || !me.IsBot || !ValidBotId(me.ID) {
+		return nil, &Error{Stage: "response", Ambiguous: true}
+	}
+	return data, nil
+}
+
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {
 	data, err := c.Call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text})
 	if err != nil {

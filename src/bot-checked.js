@@ -1,9 +1,23 @@
 import { bindings } from './bot-bindings.js';
 import { TelegramError } from './errors.js';
-import { validBotResult } from './portable.js';
+import { validBotId, validBotResult } from './portable.js';
 
 const record = (item) =>
   item !== null && typeof item === 'object' && !Array.isArray(item);
+
+export function checkedBotIdentity(me) {
+  if (
+    !record(me) ||
+    me.is_bot !== true ||
+    !Number.isSafeInteger(me.id) ||
+    !validBotId(me.id)
+  ) {
+    throw new TelegramError('Invalid bot identity', {
+      type: 'INVALID_RESPONSE',
+    });
+  }
+  return me;
+}
 
 function resultKind(value) {
   if (value === true) {

@@ -19,6 +19,7 @@ from .portable import (
     server_failure,
     server_message_id,
     stale_poll_offset,
+    valid_bot_id,
     valid_provider_failure,
 )
 from .upload import Upload as Upload
@@ -87,6 +88,11 @@ def _result(data: bytes | bytearray, status: int) -> Any:
     ):
         raise TelegramError("response")
     raise TelegramError("response", code if status < 500 else status, wait)
+
+
+def _check_identity(bot_id: object, is_bot: object) -> None:
+    if type(bot_id) is not int or not valid_bot_id(bot_id) or is_bot is not True:
+        raise TelegramError("response")
 
 
 class Bot:
@@ -171,6 +177,13 @@ class Bot:
             raise TelegramError("transport") from None
         finally:
             self._active = False
+
+    async def get_me(self) -> dict[str, Any]:
+        me = await self.call("getMe")
+        if not isinstance(me, dict):
+            raise TelegramError("response")
+        _check_identity(me.get("id"), me.get("is_bot"))
+        return me
 
     async def send_message(self, chat_id: int | str, text: str, **options: Any) -> Any:
         item = await self.call("sendMessage", chat_id=chat_id, text=text, **options)

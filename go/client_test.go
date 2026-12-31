@@ -259,11 +259,16 @@ func TestSendDestination(t *testing.T) {
 	if err := send(); !errors.As(err, &failure) || !failure.Ambiguous || calls != 3 {
 		t.Fatal("accepted wrong peer", err)
 	}
-	if _, err := client.Call(context.Background(), "getMe", nil); err != nil {
+	if _, err := client.GetMe(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if err := send(); !errors.As(err, &failure) || !failure.Ambiguous || calls != 5 {
 		t.Fatal("accepted wrong text", err)
+	}
+	for range fixtures[5:] {
+		if _, err = client.GetMe(context.Background()); !errors.As(err, &failure) || failure.Stage != "response" {
+			t.Fatal("accepted invalid bot", err)
+		}
 	}
 }
 

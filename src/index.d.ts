@@ -703,6 +703,7 @@ export declare class BotApi {
   api: BotMethods;
   callApi: BotApiCall;
   getMe(options?: RequestOptions): Promise<Telegram.User>;
+  whoAmI(options?: RequestOptions): Promise<BotApiResult<'getMe'>>;
   getFileLink: BotFileLink;
   sendMessage(
     chat: string | number | bigint,

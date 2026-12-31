@@ -5,6 +5,24 @@ import { BotApi } from '../src/index.js';
 import { botApi } from '../src/bot-context.js';
 import { isolatedJournal } from './fixtures/durability.js';
 
+it('checks native bot identity without removing raw provider access', async () => {
+  const rows = JSON.parse(await readFile('contracts/bot-wire.json', 'utf8'));
+  let response = rows[3];
+  const api = new BotApi({
+    token: '1:fixture',
+    durability: isolatedJournal(),
+    fetch: async (url) => {
+      assert.equal(url, 'https://api.telegram.org/bot1:fixture/getMe');
+      return new Response(JSON.stringify(response));
+    },
+  });
+  assert.deepEqual(await api.whoAmI(), response.result);
+  for (response of rows.slice(5)) {
+    await assert.rejects(api.whoAmI(), /Invalid bot identity/);
+    assert.deepEqual(await api.getMe(), response.result);
+  }
+});
+
 it('dispatches every 10.5 binding and checks required fields before sending', async () => {
   const rows = (await readFile('contracts/bot-methods.lino', 'utf8'))
     .trim()

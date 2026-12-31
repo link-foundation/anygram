@@ -38,6 +38,29 @@ fn reply(reader: BufReader<std::net::TcpStream>, result: Value) {
 }
 
 #[tokio::test]
+async fn checked_identity() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../tests/bot-wire.json")).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut bot = Bot::new("1:fixture".into()).unwrap();
+    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let expected = rows[3]["result"].clone();
+    let server = thread::spawn(move || {
+        for index in [3, 5, 6, 7] {
+            let (mut reader, _) = receive(&listener, "getMe");
+            let mut params = [0; 2];
+            reader.read_exact(&mut params).unwrap();
+            assert_eq!(&params, b"{}");
+            reply(reader, rows[index]["result"].clone());
+        }
+    });
+    assert_eq!(bot.get_me().await.unwrap(), expected);
+    for _ in 0..3 {
+        assert_eq!(bot.get_me().await, Err(Error::Response));
+    }
+    server.join().unwrap();
+}
+
+#[tokio::test]
 async fn checked_bot_methods() {
     let rows: Vec<_> = include_str!("../tests/bot-methods.lino")
         .lines()
