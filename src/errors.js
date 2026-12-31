@@ -72,6 +72,19 @@ function errorText(error) {
 
 function botResponse(error) {
   const response = error?.response?.body ?? error?.response ?? error;
+  // node-telegram-bot-api 2.x keeps the Bot API status on TelegramApiError.
+  // Its code identifies the SDK error family, including for HTTP 429.
+  if (
+    response?.code === 'ETELEGRAM' &&
+    Number.isInteger(response.errorCode) &&
+    typeof response.description === 'string'
+  ) {
+    return {
+      error_code: response.errorCode,
+      description: response.description,
+      parameters: response.parameters,
+    };
+  }
   return response?.ok === false &&
     Number.isInteger(response.error_code) &&
     typeof response.description === 'string'
