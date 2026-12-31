@@ -1,4 +1,5 @@
 // Exercise the pinned command bodies verbatim with an isolated utils.mjs.
+import { cutover } from './telegram-cutover.mjs';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -154,3 +155,4 @@ for (const style of ['gramjs', 'teleproto']) {
   assert.equal(`${trace.join('\n')}\n`, expected);
   console.log(style, cases.length, 'telegram-bot command cases passed');
 }
+await cutover(source);

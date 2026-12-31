@@ -91,9 +91,14 @@ const responses = {
     users,
     messages,
   }),
-  'messages.getHistory': ({ peer: input }) => {
+  'messages.getHistory': ({ peer: input, offset_id }) => {
     assert.equal(input.channel_id, chat.id);
-    return { _: 'messages.messages', users, chats: [chat], messages };
+    return {
+      _: 'messages.messages',
+      users,
+      chats: [chat],
+      messages: messages.filter((row) => !offset_id || row.id < offset_id),
+    };
   },
   'messages.getOldFeaturedStickers': () => ({ sets: [] }),
   'messages.getRecentStickers': () => ({ stickers: [] }),
@@ -126,7 +131,7 @@ const responses = {
   },
 };
 
-function call(method, params) {
+export function call(method, params) {
   assert.ok(calls.length < 30 && Object.hasOwn(responses, method), method);
   codec.encode({ _: method, ...params });
   const result = responses[method](params);
