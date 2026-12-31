@@ -1,4 +1,9 @@
-import { revoked, flood, serverFailure } from './portable.js';
+import {
+  revoked,
+  flood,
+  serverFailure,
+  retryMilliseconds,
+} from './portable.js';
 import { renderStatus } from './status.js';
 import { peerId } from './evidence.js';
 export { evidence } from './evidence.js';
@@ -163,6 +168,18 @@ export function classify(error, writing = false) {
   }
   return transportReason(error, e, writing);
 }
+export function retryDelay(attempts, error, config) {
+  const backoff =
+    Math.min(60000, 500 * 2 ** Math.min(8, attempts)) *
+    (1 + (config.random ?? Math.random)());
+  const requested = Number(TelegramError.from(error).retryAfter);
+  const retryAfter =
+    Number.isFinite(requested) && requested > 0 ? requested : 0;
+  return {
+    retryAfter,
+    delay: Math.ceil(Math.max(backoff, retryMilliseconds(retryAfter))),
+  };
+}
 export function failure(item, error, now, config, writing = false) {
   const reason = classify(error, writing);
   item.reason = reason;
@@ -171,14 +188,9 @@ export function failure(item, error, now, config, writing = false) {
       ? 'exhausted'
       : 'pending'
     : reason;
-  const delay =
-    Math.min(60000, 500 * 2 ** Math.min(8, item.attempts)) *
-    (1 + (config.random ?? Math.random)());
-  const retryAfter = Number(TelegramError.from(error).retryAfter);
-  item.retryAfter =
-    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
-  item.due =
-    now + Math.max(Math.ceil(delay), Math.ceil(1000 * item.retryAfter));
+  const { delay, retryAfter } = retryDelay(item.attempts, error, config);
+  item.retryAfter = retryAfter;
+  item.due = now + delay;
   if (item.status === 'exhausted' && !item.rechecked) {
     item.reviewAt = Math.max(item.due, now + (config.recheckMs ?? 3600000));
   }

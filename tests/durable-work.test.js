@@ -683,3 +683,101 @@ it('expires the polling offset during slow non-durable processing', async () => 
   assert.deepEqual(offsets, [40, 0]);
   assert.equal(client.offset, 8);
 });
+
+scenario(
+  'stopping while a poll failure is recorded keeps the original controller aborted',
+  async ({ bot, calls }) => {
+    let controller;
+    const client = bot(
+      undefined,
+      () => {
+        controller = client.controller;
+        throw new Error('TLS');
+      },
+      {
+        alert() {
+          client.stop();
+        },
+      }
+    );
+    await client.start({ maxPolls: 2 });
+    assert.equal(calls.length, 1);
+    assert.equal(client.controller, controller);
+    assert.equal(controller.signal.aborted, true);
+    assert.equal(client.isRunning(), false);
+  }
+);
+
+scenario(
+  'stopping during polling backoff ends the wait without a restart or rejection',
+  async ({ bot, calls }) => {
+    let waits = 0;
+    const client = bot(
+      undefined,
+      () => {
+        throw new Error('TLS');
+      },
+      {
+        sleep(ms, signal) {
+          waits++;
+          assert.equal(ms, 1000);
+          client.stop();
+          signal.throwIfAborted();
+        },
+      }
+    );
+    await client.start({ maxPolls: 2 });
+    assert.equal(waits, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(client.isRunning(), false);
+  }
+);
+
+scenario(
+  'polling waits for retry_after once and preserves the cooldown if stopped',
+  async ({ bot, calls, advance }) => {
+    let refused = true;
+    const poll = () => {
+      if (refused) {
+        refused = false;
+        throw Object.assign(new Error('busy'), {
+          code: 429,
+          parameters: { retry_after: 20 },
+        });
+      }
+      return [];
+    };
+    const waits = [];
+    const client = bot(undefined, poll, {
+      sleep(ms, signal) {
+        waits.push(ms);
+        advance(1000);
+        client.stop();
+        signal.throwIfAborted();
+      },
+    });
+    await client.start({ maxPolls: 2 });
+    assert.deepEqual(waits, [20000]);
+    assert.equal(calls.length, 1);
+    await bot(undefined, poll).start({ maxPolls: 1 });
+    assert.deepEqual(
+      calls.map(({ time }) => time),
+      [0, 20000]
+    );
+  }
+);
+
+scenario('polling propagates an unrelated sleep error', async ({ bot }) => {
+  const client = bot(
+    undefined,
+    () => {
+      throw new Error('TLS');
+    },
+    {
+      sleep() {
+        throw new Error('clock unavailable');
+      },
+    }
+  );
+  await assert.rejects(client.start({ maxPolls: 2 }), /clock unavailable/);
+});

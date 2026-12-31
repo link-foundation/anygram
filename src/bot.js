@@ -1,7 +1,7 @@
 import { nextOffset, stalePollOffset } from './portable.js';
 import { recovery } from './recovery.js';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { classify, retryable } from './receipts.js';
+import { classify, retryable, retryDelay } from './receipts.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { BotApi } from './bot-api.js';
@@ -298,7 +298,7 @@ export class Bot extends Composer {
         ) {
           throw error;
         }
-        await this.#waitForRetry(attempts);
+        await this.#waitForRetry(attempts, error);
         continue;
       }
       if (!this.running && !batch.length) {
@@ -316,15 +316,29 @@ export class Bot extends Composer {
       }
     }
   }
-  async #waitForRetry(attempts) {
+  async #waitForRetry(attempts, error) {
+    if (!this.running) {
+      return;
+    }
+    // Only a poll deadline needs a fresh signal. stop() aborts the run.
     if (this.controller.signal.aborted) {
       this.controller = new globalThis.AbortController();
     }
-    await sleep(
-      Math.min(60000, 500 * 2 ** attempts) * (1 + Math.random()),
-      undefined,
-      { signal: this.controller.signal }
-    );
+    const { signal } = this.controller;
+    const { config } = this.recovery;
+    const { delay } = retryDelay(attempts, error, config);
+    const wait =
+      config.sleep ?? ((ms, s) => sleep(ms, undefined, { signal: s }));
+    try {
+      await wait(Math.min(delay, 2147483647), signal);
+    } catch (cause) {
+      if (
+        !signal.aborted ||
+        (cause !== signal.reason && cause?.name !== 'AbortError')
+      ) {
+        throw cause;
+      }
+    }
   }
   launch(options) {
     return this.start(options);
