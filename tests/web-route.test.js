@@ -92,6 +92,69 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} refreshes an inspection across mounts while keeping its target bound`, async () => {
+    const { request, options, item, run, trace } = fixture(client);
+    request.operation = 'inspect';
+    delete request.write;
+    delete request.text;
+    options.operations = ['inspect'];
+    const verified = { state: 'verified', key: request.key, message: '7' };
+    await run(async (invoke) =>
+      assert.deepEqual(await invoke(request), verified)
+    );
+    await run(async (invoke) => {
+      item.source = 'cache';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      item.source = 'server';
+      item.message = '8';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      await assert.rejects(invoke({ ...request, message: '8' }), {
+        reason: 'intent-conflict',
+      });
+      item.message = '7';
+      assert.deepEqual(await invoke(request), verified);
+    });
+    assert.deepEqual(trace, Array(4).fill('getMessages'));
+  });
+  it(`web ${client} respects revocation while persisting read intent`, async () => {
+    const { request, options, run, trace } = fixture(client);
+    request.operation = 'inspect';
+    delete request.write;
+    delete request.text;
+    options.operations = ['inspect'];
+    const transaction = options.store.transaction;
+    options.store.transaction = (key, change) =>
+      transaction(key, (state) => {
+        const result = change(state);
+        if (state.fingerprint) {
+          options.enabled = false;
+        }
+        return result;
+      });
+    options.driver.verify = () => trace.push('verify');
+    await run(async (invoke) =>
+      assert.equal((await invoke(request)).state, 'uncertain')
+    );
+    assert.deepEqual(trace, ['getMessages']);
+  });
+  it(`web ${client} rejects unpaired surrogates before opening a target`, async () => {
+    const { request, options, run, trace } = fixture(client);
+    options.driver.inspect = () => trace.push('inspect');
+    await run(async (invoke) => {
+      await assert.rejects(invoke({ ...request, key: 'x\ud800' }), {
+        reason: 'missing-intent',
+      });
+      for (const operation of ['edit', 'send', 'reply']) {
+        options.operations = [operation];
+        const message = operation === 'send' ? undefined : '7';
+        await assert.rejects(
+          invoke({ ...request, operation, message, text: '\udc00' }),
+          { reason: 'write-consent' }
+        );
+      }
+    });
+    assert.deepEqual(trace, []);
+  });
   it(`web ${client} resolves a unique exact search with fresh server and page evidence`, async () => {
     const { request, options, item, run, trace } = fixture(client);
     request.operation = 'search';

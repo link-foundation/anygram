@@ -25,6 +25,9 @@ export const isPin = (operation) =>
 export const isReaction = (operation) =>
   operation === 'reaction' || operation === 'unreact';
 
+const wellFormed = (value) =>
+  typeof value === 'string' && !/\p{Surrogate}/u.test(value);
+
 export function matchesMessage(request, item) {
   if (isReaction(request.operation)) {
     return (
@@ -59,7 +62,7 @@ export function webProblem(r) {
   ) {
     return 'invalid-target';
   }
-  if (typeof r.key !== 'string' || !validIntentSize(r.key.length)) {
+  if (!wellFormed(r.key) || !validIntentSize(r.key.length)) {
     return 'missing-intent';
   }
   return contentProblem(r);
@@ -87,9 +90,7 @@ function contentProblem(r) {
   if (
     r.operation === 'inspect'
       ? (r.write !== undefined && r.write !== false) || r.text !== undefined
-      : r.write !== true ||
-        typeof r.text !== 'string' ||
-        !validTextSize(r.text.length)
+      : r.write !== true || !wellFormed(r.text) || !validTextSize(r.text.length)
   ) {
     return 'write-consent';
   }
@@ -99,20 +100,15 @@ function reactionProblem({ text, write }) {
   if (write !== true) {
     return 'write-consent';
   }
-  if (
-    typeof text !== 'string' ||
-    !validReactionSize(text.length) ||
-    /\p{Surrogate}/u.test(text)
-  ) {
+  if (!wellFormed(text) || !validReactionSize(text.length)) {
     return 'invalid-reaction';
   }
 }
 
 function searchProblem(r) {
   return (r.write === undefined || r.write === false) &&
-    typeof r.text === 'string' &&
-    validTextSize(r.text.length) &&
-    !/\p{Surrogate}/u.test(r.text)
+    wellFormed(r.text) &&
+    validTextSize(r.text.length)
     ? undefined
     : 'invalid-search';
 }

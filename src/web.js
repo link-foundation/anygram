@@ -86,6 +86,7 @@ async function target(config, ctx, request, signal, found) {
       signal
     );
     allowed(count === 1, 'ambiguous-message');
+    validate(config, request);
   }
   signal.throwIfAborted();
   return facts;
@@ -239,6 +240,8 @@ async function run(config, ctx, request, store, signal) {
             state.fingerprint = fingerprint;
           });
         }
+        validate(config, request);
+        signal.throwIfAborted();
         return config.driver.verify(ctx, request, signal);
       }
     );
@@ -263,7 +266,9 @@ async function run(config, ctx, request, store, signal) {
       await config.driver.submit(ctx, request, signal);
     }
   };
-  const saved = await change((state) => state.result);
+  // Keep the key bound to the same target even for a read. Only writes
+  // have a durable receipt, including when opening an older journal.
+  const saved = await change((state) => write && state.result);
   if (saved) {
     return saved;
   }
@@ -285,9 +290,11 @@ async function run(config, ctx, request, store, signal) {
       trace(config, 'evidence-mismatch');
       return unknown;
     }
-    if (request.operation === 'search') {
+    if (!write) {
       const message = item.message;
-      await target(config, ctx, request, signal, message);
+      if (request.operation === 'search') {
+        await target(config, ctx, request, signal, message);
+      }
       return { key: request.key, state: 'verified', message };
     }
     return await change(
