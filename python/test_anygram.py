@@ -4,7 +4,7 @@ import os
 import unittest
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 from unittest import mock
 
 import httpx
@@ -84,6 +84,17 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 await web(helper, request)
             self.assertTrue(error.exception.ambiguous)
 
+            request["operation"] = "reply"
+            request["key"] = "reply"
+            self.assertEqual(
+                await web(helper, request), WebResult("reply", "verified", "8", "7")
+            )
+            for key in ("wrong-parent", "same-id"):
+                request["key"] = key
+                with self.assertRaises(TelegramError) as error:
+                    await web(helper, request)
+                self.assertTrue(error.exception.ambiguous)
+
     async def test_reject_before_start(self):
         helper = str(Path(__file__).resolve() / "missing")
         for patch in [
@@ -106,7 +117,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 "text": "🙂",
                 "write": True,
             }
-            request.update(patch)
+            request = cast(WebRequest, {**request, **cast(dict[str, object], patch)})
             with self.assertRaises(ValueError):
                 await web(helper, request)
 

@@ -24,6 +24,7 @@ pub enum Operation {
     Inspect,
     Edit,
     Send,
+    Reply,
 }
 
 #[derive(Serialize)]
@@ -44,8 +45,18 @@ pub struct WebRequest<'a> {
 
 #[derive(Debug, PartialEq)]
 pub enum WebResult {
-    Verified { key: String, message: i64 },
-    Uncertain { key: String },
+    Verified {
+        key: String,
+        message: i64,
+    },
+    Replied {
+        key: String,
+        message: i64,
+        reply_to: i64,
+    },
+    Uncertain {
+        key: String,
+    },
 }
 
 fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
@@ -60,12 +71,26 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     }
     let raw = result["message"].as_str().ok_or(Error::Response)?;
     let message = raw.parse::<i64>().map_err(|_| Error::Response)?;
-    if result["state"] != "verified"
-        || !server_message_id(message)
-        || message.to_string() != raw
-        || (request.operation != Operation::Send && Some(raw) != request.message)
-    {
+    if result["state"] != "verified" || !server_message_id(message) || message.to_string() != raw {
         return Err(Error::Response);
+    }
+    match request.operation {
+        Operation::Reply => {
+            let parent = request.message.ok_or(Error::Response)?;
+            if raw == parent || result["replyTo"] != parent {
+                return Err(Error::Response);
+            }
+            return Ok(WebResult::Replied {
+                key,
+                message,
+                reply_to: number(parent).ok_or(Error::Response)?,
+            });
+        }
+        Operation::Send if result.get("replyTo").is_some() => return Err(Error::Response),
+        Operation::Edit | Operation::Inspect if Some(raw) != request.message => {
+            return Err(Error::Response)
+        }
+        _ => {}
     }
     Ok(WebResult::Verified { key, message })
 }

@@ -2,12 +2,25 @@ import { serverMessageId, validIntentSize, validTextSize } from './portable.js';
 
 import { identifier, positive } from './telegram-id.js';
 
+export const webOperations = Object.freeze([
+  'inspect',
+  'edit',
+  'send',
+  'reply',
+]);
+
+export function matchesMessage(request, item) {
+  if (request.operation === 'reply') {
+    return item.replyTo === request.message && item.message !== request.message;
+  }
+  return request.operation === 'send'
+    ? item.replyTo === undefined
+    : item.message === request.message;
+}
+
 // Validate the same shape before starting a helper and at the mounted route.
 export function webProblem(r) {
-  if (
-    !['a', 'k'].includes(r?.client) ||
-    !['inspect', 'edit', 'send'].includes(r.operation)
-  ) {
+  if (!['a', 'k'].includes(r?.client) || !webOperations.includes(r.operation)) {
     return 'unsupported-operation';
   }
   if (

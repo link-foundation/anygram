@@ -15,7 +15,7 @@ class WebRequest(TypedDict):
     key: str
     account: str
     client: Literal["a", "k"]
-    operation: Literal["inspect", "edit", "send"]
+    operation: Literal["inspect", "edit", "send", "reply"]
     peer: str
     topic: NotRequired[str]
     message: NotRequired[str]
@@ -28,6 +28,7 @@ class WebResult:
     key: str
     state: Literal["verified", "uncertain"]
     message: str | None = None
+    reply_to: str | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -49,8 +50,17 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         or not message.isdecimal()
         or message.startswith("0")
         or not server_message_id(int(message))
-        or (request["operation"] != "send" and message != request.get("message"))
     ):
+        raise TelegramError("bridge")
+    if request["operation"] == "reply":
+        parent = request["message"]
+        if message == parent or result.get("replyTo") != parent:
+            raise TelegramError("bridge")
+        return WebResult(request["key"], "verified", message, parent)
+    if request["operation"] == "send":
+        if "replyTo" in result:
+            raise TelegramError("bridge")
+    elif message != request["message"]:
         raise TelegramError("bridge")
     return WebResult(request["key"], "verified", message)
 
@@ -88,7 +98,7 @@ def _valid(request: WebRequest) -> bool:
     if operation == "inspect":
         return request.get("write", False) is False and "text" not in request
     return (
-        operation in ("send", "edit")
+        operation in ("send", "edit", "reply")
         and request.get("write") is True
         and valid_text_size(_units(request.get("text")))
     )

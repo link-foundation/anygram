@@ -9,11 +9,16 @@ export type WebRequest = Readonly<
   } & (
     | { operation: 'inspect'; message: string }
     | { operation: 'send'; text: string; write: true }
-    | { operation: 'edit'; message: string; text: string; write: true }
+    | {
+        operation: 'edit' | 'reply';
+        message: string;
+        text: string;
+        write: true;
+      }
   )
 >;
 export type WebResult =
-  | { key: string; state: 'verified'; message: string }
+  | { key: string; state: 'verified'; message: string; replyTo?: string }
   | { key: string; state: 'uncertain' };
 type Invoke = (request: WebRequest, signal?: AbortSignal) => Promise<WebResult>;
 type Session = { account: string; profile: string; build: string };
@@ -69,6 +74,9 @@ export interface WebOptions<T> extends Session {
           topic?: string;
           text?: string;
           sender?: string;
+          replyTo?: string;
+          /** For reply, resolve the original message's peer from server evidence. */
+          replyPeer?: string;
         }
       | undefined
     >;

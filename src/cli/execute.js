@@ -1,3 +1,4 @@
+import { webOperations } from '../web-request.js';
 import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
@@ -281,7 +282,7 @@ function describe(o) {
     backend,
     commands: Object.fromEntries(
       Object.entries(commands).filter(([name]) =>
-        web ? ['inspect', 'send', 'edit'].includes(name) : name !== 'inspect'
+        web ? webOperations.includes(name) : name !== 'inspect'
       )
     ),
   };

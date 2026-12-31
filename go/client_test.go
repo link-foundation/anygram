@@ -130,6 +130,18 @@ func TestBridge(t *testing.T) {
 				t.Fatal(key, got, err)
 			}
 		}
+		request.Operation, request.Key = "reply", "reply"
+		got, err := Web(context.Background(), path, request)
+		if err != nil || got.State != "verified" || got.Message != "8" || got.ReplyTo != "7" {
+			t.Fatal(got, err)
+		}
+		for _, key := range []string{"same-id", "wrong-parent"} {
+			request.Key = key
+			var failure *Error
+			if _, err = Web(context.Background(), path, request); !errors.As(err, &failure) || !failure.Ambiguous {
+				t.Fatal(key, err)
+			}
+		}
 	}
 }
 

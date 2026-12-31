@@ -6,7 +6,7 @@ const path = fileURLToPath(
 );
 const signal = new globalThis.AbortController().signal;
 for (const client of ['a', 'k']) {
-  const run = (key) =>
+  const run = (key, operation = 'edit') =>
     runHelper(
       path,
       {
@@ -16,7 +16,7 @@ for (const client of ['a', 'k']) {
         peer: '-100',
         message: '7',
         text: '🙂',
-        operation: 'edit',
+        operation,
         write: true,
       },
       signal
@@ -31,4 +31,13 @@ for (const client of ['a', 'k']) {
     state: 'uncertain',
   });
   await assert.rejects(run('wrong'));
+  assert.deepEqual(await run('reply', 'reply'), {
+    key: 'reply',
+    state: 'verified',
+    message: '8',
+    replyTo: '7',
+  });
+  for (const key of ['wrong-parent', 'same-id']) {
+    await assert.rejects(run(key, 'reply'));
+  }
 }

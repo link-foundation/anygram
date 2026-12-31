@@ -1,5 +1,5 @@
 import { identifier, positive } from '../telegram-id.js';
-import { webProblem } from '../web-request.js';
+import { webProblem, matchesMessage, webOperations } from '../web-request.js';
 import { serverMessageId } from '../portable.js';
 import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
@@ -8,7 +8,7 @@ import { requireOption } from './options.js';
 export function webRequest(profile, o) {
   const client = profile.backend.slice(-1);
   requireOption(profile.role === 'user' && o.backend === profile.backend);
-  requireOption(['send', 'edit', 'inspect'].includes(o.command));
+  requireOption(webOperations.includes(o.command));
   requireOption(positive(profile.identity) && identifier(o.chat));
   requireOption(/^[a-zA-Z0-9_-]{1,128}$/.test(o.key ?? ''));
   requireOption(o.topic === undefined || /^[1-9]\d{0,9}$/.test(o.topic));
@@ -57,9 +57,16 @@ export function runHelper(path, request, signal) {
                 typeof message === 'string' &&
                 /^[1-9]\d{0,18}$/.test(message) &&
                 serverMessageId(Number(message)) &&
-                (request.operation === 'send' || message === request.message)
+                matchesMessage(request, result)
               ) {
-                resolve({ key, state, message });
+                resolve({
+                  key,
+                  state,
+                  message,
+                  ...(request.operation === 'reply' && {
+                    replyTo: request.message,
+                  }),
+                });
                 return;
               }
             }

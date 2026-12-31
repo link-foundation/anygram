@@ -13,7 +13,7 @@ action search member unknown messages.search searchChatMessages unknown unknown 
 action thread member unknown messages.getReplies getMessageThreadHistory unknown unknown open-thread exact-root close
 action inspect member unknown messages.getMessages getMessage fixture fixture select-message server-id close
 action send writer sendMessage messages.sendMessage sendMessage fixture fixture compose-text server-id remove-test-item
-action reply writer sendMessage messages.sendMessage sendMessage unknown unknown reply-to-item original-id remove-test-item
+action reply writer sendMessage messages.sendMessage sendMessage fixture fixture reply-to-item new-id-and-original-id remove-test-item
 action edit author editMessageText messages.editMessage editMessageText fixture fixture edit-text same-id-new-text restore-text
 action albums writer sendMediaGroup messages.sendMultiMedia sendMessageAlbum unknown unknown group-two-images ordered-group-ids remove-test-items
 action pin moderator pinChatMessage messages.updatePinnedMessage pinChatMessage unknown unknown pin-silently exact-id restore-pin

@@ -28,6 +28,7 @@ type WebResult struct {
 	Key     string `json:"key"`
 	State   string `json:"state"`
 	Message string `json:"message,omitempty"`
+	ReplyTo string `json:"replyTo,omitempty"`
 }
 
 func webNumber(s string, positive bool) bool {
@@ -65,7 +66,7 @@ func (r WebRequest) valid() bool {
 	switch r.Operation {
 	case "inspect":
 		return !r.Write && r.Text == ""
-	case "edit", "send":
+	case "edit", "send", "reply":
 		return r.Write && ValidTextSize(units(r.Text))
 	default:
 		return false
@@ -120,8 +121,23 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
 	id, err := strconv.ParseInt(result.Message, 10, 64)
-	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) || (request.Operation != "send" && request.Message != result.Message) {
+	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) {
 		return WebResult{}, unknown
+	}
+	switch request.Operation {
+	case "reply":
+		if result.ReplyTo != request.Message || result.Message == request.Message {
+			return WebResult{}, unknown
+		}
+	case "send":
+		if result.ReplyTo != "" {
+			return WebResult{}, unknown
+		}
+	default:
+		if request.Message != result.Message {
+			return WebResult{}, unknown
+		}
+		result.ReplyTo = ""
 	}
 	return result, nil
 }

@@ -35,6 +35,20 @@ async fn bridge() {
         );
         request.key = "wrong";
         assert!(web(path, &request).await.unwrap_err().ambiguous());
+        request.operation = Operation::Reply;
+        request.key = "reply";
+        assert_eq!(
+            web(path, &request).await.unwrap(),
+            WebResult::Replied {
+                key: "reply".into(),
+                message: 8,
+                reply_to: 7,
+            }
+        );
+        for key in ["wrong-parent", "same-id"] {
+            request.key = key;
+            assert!(web(path, &request).await.unwrap_err().ambiguous());
+        }
     }
 }
 

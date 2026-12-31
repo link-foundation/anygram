@@ -101,9 +101,54 @@ for (const client of ['a', 'k']) {
       item.sender = '2';
       assert.equal((await invoke(request)).state, 'uncertain');
       item.sender = '1';
+      item.replyTo = '6';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      delete item.replyTo;
       assert.equal((await invoke(request)).message, '7');
       assert.equal(trace.filter((step) => step === 'submit').length, 1);
     });
+  });
+  it(`web ${client} reconciles a lost reply only with its original parent and a new ID`, async () => {
+    const { request, item, options, trace, run } = fixture(client);
+    request.operation = 'reply';
+    options.operations = ['reply'];
+    options.driver.submit = () => {
+      trace.push('submit');
+      throw new Error('connection lost');
+    };
+    const uncertain = async (invoke) =>
+      assert.deepEqual(await invoke(request), {
+        state: 'uncertain',
+        key: request.key,
+      });
+    await run(uncertain);
+    item.replyTo = request.message;
+    item.replyPeer = request.peer;
+    await run(uncertain);
+    item.message = '8';
+    for (const parent of [undefined, '6']) {
+      item.replyTo = parent;
+      await run(uncertain);
+    }
+    item.replyTo = '7';
+    item.replyPeer = '-101';
+    await run(uncertain);
+    item.replyPeer = request.peer;
+    item.pending = true;
+    await run(uncertain);
+    item.pending = false;
+    const verified = async (invoke) =>
+      assert.deepEqual(await invoke(request), {
+        state: 'verified',
+        key: request.key,
+        message: '8',
+        replyTo: '7',
+      });
+    await run(verified);
+    item.replyTo = '6';
+    await run(verified);
+    assert.equal(trace.filter((step) => step === 'submit').length, 1);
+    assert.equal(trace[0], 'sendMessage');
   });
   it(`web ${client} holds an unverified edit across restart and reconciles once`, async () => {
     const { request, item, trace, run } = fixture(client);

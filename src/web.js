@@ -1,5 +1,5 @@
 import { identifier, positive } from './telegram-id.js';
-import { webProblem } from './web-request.js';
+import { webProblem, matchesMessage } from './web-request.js';
 import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
@@ -108,7 +108,10 @@ function confirm(r, item) {
   ) {
     return false;
   }
-  if (r.operation !== 'send' && item.message !== r.message) {
+  if (r.operation === 'reply' && item.replyPeer !== r.peer) {
+    return false;
+  }
+  if (!matchesMessage(r, item)) {
     return false;
   }
   return (
@@ -192,6 +195,7 @@ async function run(config, ctx, request, store, signal) {
           state: 'verified',
           key: request.key,
           message: item.message,
+          ...(request.operation === 'reply' && { replyTo: request.message }),
         })
     );
   } catch (error) {

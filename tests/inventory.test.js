@@ -164,7 +164,9 @@ it('ties each Web A and K comparison to real method names and explicit evidence 
     for (const evidence of fields.slice(6, 8)) {
       assert.equal(
         evidence,
-        ['send', 'edit', 'inspect'].includes(name) ? 'fixture' : 'unknown'
+        ['send', 'edit', 'inspect', 'reply'].includes(name)
+          ? 'fixture'
+          : 'unknown'
       );
     }
   }

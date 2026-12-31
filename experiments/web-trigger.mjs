@@ -58,7 +58,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
-  for (const operation of ['send', 'edit']) {
+  for (const operation of ['send', 'edit', 'reply']) {
     const key = `${request.key}-${operation}`;
     const input = {
       account,
@@ -69,12 +69,17 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
       text: `${text} 🙂`,
       write: true,
     };
-    if (operation === 'edit') {
+    if (operation !== 'send') {
       input.message = request.message;
     }
     const item = {
       ...input,
       message: input.message ?? '43',
+      ...(operation === 'reply' && {
+        message: '44',
+        replyTo: request.message,
+        replyPeer: peer,
+      }),
       source: 'server',
       sender: account,
     };
@@ -83,17 +88,22 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     assert.equal(await page.locator('output').textContent(), input.text);
     verified.set(key, { ...item, pending: false, peer: '-100124' });
     assert.equal((await invoke(input)).state, 'uncertain');
+    if (operation === 'reply') {
+      verified.set(key, { ...item, pending: false, replyTo: '41' });
+      assert.equal((await invoke(input)).state, 'uncertain');
+    }
     verified.set(key, { ...item, pending: false });
     assert.deepEqual(await invoke(input), {
       key,
       state: 'verified',
       message: item.message,
+      ...(operation === 'reply' && { replyTo: request.message }),
     });
     verified.clear();
     assert.equal((await invoke(input)).state, 'verified');
     assert.equal(submitted.filter((value) => value === key).length, 1);
   }
-  assert.equal(await page.locator('output').getAttribute('data-events'), '2');
+  assert.equal(await page.locator('output').getAttribute('data-events'), '3');
   return receipt;
 }
 
@@ -109,7 +119,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
-    <input aria-label="message"><button>send</button><button>edit</button>
+    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button>
     <script>
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
@@ -221,7 +231,7 @@ async function inspectFixture(browser, client, locale, mobile) {
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'send', 'edit'],
+      operations: ['inspect', 'send', 'edit', 'reply'],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

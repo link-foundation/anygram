@@ -94,10 +94,10 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       { mode: 0o600 }
     );
     const calls = [];
-    const run = (...args) =>
+    const command = (name, ...args) =>
       runCommand(
         [
-          'edit',
+          name,
           '--account',
           'alice',
           '--chat',
@@ -114,6 +114,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           helper: (path, request) => calls.push([path, request]),
         }
       );
+    const run = (...args) => command('edit', ...args);
     await assert.rejects(run('--write', '--key', 'change'));
     await assert.rejects(
       run('--write', '--key', 'change', '--backend', 'web-a')
@@ -146,6 +147,21 @@ it('requires an explicit matching Web route, intent and signed user profile', as
         },
       ],
     ]);
+    await command(
+      'reply',
+      '--write',
+      '--key',
+      'respond',
+      '--backend',
+      'web-k',
+      '--topic',
+      '5'
+    );
+    assert.deepEqual(calls[1][1], {
+      ...calls[0][1],
+      operation: 'reply',
+      key: 'respond',
+    });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
