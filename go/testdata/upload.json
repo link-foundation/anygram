@@ -19,6 +19,18 @@
     },
     "file0",
     "new.jpg",
-    [{ "message_id": 1 }, { "message_id": 2 }]
+    [
+      {
+        "chat": { "id": -1001234567890 },
+        "media_group_id": "a",
+        "message_id": 1,
+        "caption": "🙂"
+      },
+      {
+        "chat": { "id": -1001234567890 },
+        "media_group_id": "a",
+        "message_id": 2
+      }
+    ]
   ]
 ]

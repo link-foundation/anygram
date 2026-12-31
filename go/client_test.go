@@ -64,6 +64,8 @@ func TestContract(t *testing.T) {
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
 			got = RetryMilliseconds(v[0])
+		case "validAlbumSize":
+			got = ValidAlbumSize(v[0])
 		case "validEditTarget":
 			got = ValidEditTarget(v[0], v[1], v[2])
 		case "validBotResult":

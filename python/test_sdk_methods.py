@@ -97,7 +97,11 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             )
             with self.assertRaises(ValueError):
                 await methods.send_media_group(
-                    chat_id=1, media=[{"type": "photo", "media": "attach://file0"}]
+                    chat_id=1,
+                    media=[
+                        {"type": "photo", "media": "attach://file0"},
+                        {"type": "photo", "media": "second"},
+                    ],
                 )
         self.assertEqual(wire.sent, [])
 
@@ -139,11 +143,20 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             [{}],
             True,
         ]
+        samples = {
+            n: (args, reply)
+            for n, args, reply, status in json.loads(
+                (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
+            )
+            if status == "ok" and n in {"editMessageChecklist", "sendMediaGroup"}
+        }
         for row in rows:
             await asyncio.sleep(0)
             name, kind, *keys = row.split()
             call = operation(name)
             params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+            if name in samples:
+                params.update(samples[name][0])
             if kind == "6":
                 params["inline_message_id"] = "a"
             if kind == "7":
@@ -156,10 +169,19 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(ValueError):
                     await call(**missing, **{key: None})
             wire.result = results[4 if kind == "7" else int(kind)]
+            if name in samples:
+                wire.result = samples[name][1]
             if name == "sendChecklist":
                 wire.result = {**wire.result, "business_connection_id": "🙂"}
             self.assertEqual(await call(**params), wire.result, name)
-            self.assertEqual(wire.sent, [(name, {**params, "extension": "false"}, {})])
+            expected = {**params, "extension": "false"}
+            for key, value in params.items():
+                if isinstance(value, (dict, list)):
+                    self.assertEqual(json.loads(wire.sent[0][1][key]), value)
+                    expected[key] = wire.sent[0][1][key]
+                elif type(value) is int:
+                    expected[key] = str(value)
+            self.assertEqual(wire.sent, [(name, expected, {})])
             wire.result = False
             with self.assertRaises(TelegramError) as failure:
                 await call(**params)
@@ -192,7 +214,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         outgoing = json.loads(
             (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
         )
-        self.assertEqual(len(outgoing), 30)
+        self.assertEqual(len(outgoing), 42)
         edits.extend(outgoing)
         for name, params, wire.result, status in edits:
             call = operation(name)
@@ -207,8 +229,13 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(failure.exception.ambiguous)
             self.assertEqual(len(wire.sent), 0 if status == "invalid" else 1)
             wire.sent.clear()
-        wire.result = [{}]
-        media = [{"type": "photo", "media": "fixture"}]
+        wire.result = [
+            {"chat": {"id": 1}, "message_id": i, "media_group_id": "g"} for i in (1, 2)
+        ]
+        media = [
+            {"type": "photo", "media": "fixture"},
+            {"type": "photo", "media": "second"},
+        ]
         await methods.send_media_group(chat_id=1, media=media)
         self.assertEqual(json.loads(wire.sent.pop()[1]["media"]), media)
         data = bytes([0, 255, 13, 10])
@@ -219,6 +246,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             wire.result = result
             if name == "sendMediaGroup":
                 params["media"][0]["caption"] = "🙂 attach://file0"
+                result[0]["caption"] = params["media"][0]["caption"]
             for bad in (Upload("a\r\nb", data), Upload(filename, b"")):
                 with self.assertRaises(ValueError):
                     await call(**params, **{key: bad})

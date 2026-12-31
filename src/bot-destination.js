@@ -69,6 +69,33 @@ export function checkSentMessage(message, params, text = true) {
   }
 }
 
+export function checkAlbum(messages, params) {
+  const group = messages[0]?.media_group_id;
+  const ids = new Set();
+  if (
+    messages.length !== params.media.length ||
+    typeof group !== 'string' ||
+    !group
+  ) {
+    throw new TelegramError('Incomplete media group', {
+      type: 'INVALID_RESPONSE',
+    });
+  }
+  for (const [index, item] of messages.entries()) {
+    checkMessageRoute(item, params);
+    if (
+      ids.has(item.message_id) ||
+      item.media_group_id !== group ||
+      !matchesContent(item, botTextParams(params.media[index]), ['caption'])
+    ) {
+      throw new TelegramError('Unexpected media group item', {
+        type: 'INVALID_RESPONSE',
+      });
+    }
+    ids.add(item.message_id);
+  }
+}
+
 // A chat edit has a message ID. Inline edits carry only the opaque inline ID.
 export function editTarget(params) {
   const id = params.message_id;

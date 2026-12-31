@@ -36,6 +36,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "retryMilliseconds": portable.retry_milliseconds,
             "stalePollOffset": portable.stale_poll_offset,
             "validBotResult": portable.valid_bot_result,
+            "validAlbumSize": portable.valid_album_size,
             "validEditTarget": portable.valid_edit_target,
             "validProviderFailure": portable.valid_provider_failure,
             "nextOffset": portable.next_offset,
@@ -137,17 +138,28 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json={"ok": True, "result": response})
 
         async with Bot("1:fixture", transport=httpx.MockTransport(send)) as bot:
+            samples = {
+                n: (args, reply)
+                for n, args, reply, status in json.loads(
+                    (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
+                )
+                if status == "ok" and n in {"editMessageChecklist", "sendMediaGroup"}
+            }
             for line in rows:
                 name, kind, *keys = line.split()
                 operation = getattr(
                     bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)
                 )
                 params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+                if name in samples:
+                    params.update(samples[name][0])
                 if kind == "6":
                     params["inline_message_id"] = "a"
                 if kind == "7":
                     params["chat_id"] = "1"
                 response = replies[4 if kind == "7" else int(kind)]
+                if name in samples:
+                    response = samples[name][1]
                 if name == "sendChecklist":
                     response = {**response, "business_connection_id": "🙂"}
                 for key in keys:
@@ -191,7 +203,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             outgoing = json.loads(
                 (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
             )
-            self.assertEqual(len(outgoing), 30)
+            self.assertEqual(len(outgoing), 42)
             edits.extend(outgoing)
             for name, params, response, status in edits:
                 operation = getattr(

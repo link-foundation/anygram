@@ -79,6 +79,28 @@ fn edited(fields: &Value, item: Value) -> Result<Value, Error> {
     Ok(item)
 }
 
+fn album(fields: &Value, result: Value) -> Result<Value, Error> {
+    let media = fields["media"].as_array().ok_or(Error::Invalid)?;
+    let items = result.as_array().ok_or(Error::Response)?;
+    let group = result[0]["media_group_id"]
+        .as_str()
+        .filter(|g| !g.is_empty())
+        .ok_or(Error::Response)?;
+    if items.len() != media.len() {
+        return Err(Error::Response);
+    }
+    let mut seen = std::collections::HashSet::new();
+    for (item, spec) in items.iter().zip(media) {
+        crate::verify_sent(fields, item, spec, false)?;
+        if item["media_group_id"] != group
+            || !seen.insert(item["message_id"].as_i64().ok_or(Error::Response)?)
+        {
+            return Err(Error::Response);
+        }
+    }
+    Ok(result)
+}
+
 impl Methods<'_> {
     async fn invoke(
         &mut self,
@@ -90,12 +112,22 @@ impl Methods<'_> {
         if required.split_whitespace().any(|key| params.missing(key)) {
             return Err(Error::Invalid);
         }
-        let category = if expected == 6 {
+        let edit = expected == 6 || name == "editMessageChecklist";
+        let group = name == "sendMediaGroup";
+        if group
+            && !params.fields["media"].as_array().is_some_and(|items| {
+                crate::portable::valid_album_size(items.len() as i64)
+                    && items.iter().all(Value::is_object)
+            })
+        {
+            return Err(Error::Invalid);
+        }
+        let category = if edit {
             edit_kind(&params.fields)?
         } else {
             expected
         };
-        let destination = if expected == 6 && category == 4 {
+        let destination = if group || (edit && category == 4) {
             Some(params.fields.clone())
         } else if expected == 7 {
             let ephemeral = &params.fields["ephemeral_message_parameters"];
@@ -132,7 +164,8 @@ impl Methods<'_> {
             return Err(Error::Response);
         }
         match destination {
-            Some(fields) if expected == 6 => edited(&fields, result),
+            Some(fields) if group => album(&fields, result),
+            Some(fields) if edit => edited(&fields, result),
             Some(fields) => crate::sent(&fields, result, name == "sendMessage"),
             None => Ok(result),
         }

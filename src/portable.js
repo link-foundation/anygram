@@ -83,6 +83,10 @@ export function validBotResult(kind, id) {
   );
 }
 
+export function validAlbumSize(size) {
+  return size >= 2 && size <= 10;
+}
+
 export function validEditTarget(inline, chat, message) {
   return (
     (inline === 1 && chat === 0 && message === 0) ||

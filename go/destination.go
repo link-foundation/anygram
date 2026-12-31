@@ -56,11 +56,16 @@ func matchesChat(peer messageFields, target json.RawMessage) bool {
 }
 
 func validSent(data json.RawMessage, fields messageFields, requireText bool) bool {
-	var item, peer, topic messageFields
+	var item messageFields
+	return json.Unmarshal(data, &item) == nil && matchesSent(item, fields, fields, requireText)
+}
+
+func matchesSent(item, fields, content messageFields, requireText bool) bool {
+	var peer, topic messageFields
 	var id int64
 	var text *string
 	var mode string
-	if json.Unmarshal(data, &item) != nil || json.Unmarshal(item["chat"], &peer) != nil || !matchesChat(peer, fields["chat_id"]) ||
+	if json.Unmarshal(item["chat"], &peer) != nil || !matchesChat(peer, fields["chat_id"]) ||
 		json.Unmarshal(item["message_id"], &id) != nil || !ServerMessageId(id) ||
 		(requireText && (json.Unmarshal(item["text"], &text) != nil || text == nil)) {
 		return false
@@ -68,16 +73,38 @@ func validSent(data json.RawMessage, fields messageFields, requireText bool) boo
 	if direct := item["direct_messages_topic"]; direct != nil && json.Unmarshal(direct, &topic) != nil {
 		return false
 	}
-	formatted := json.Unmarshal(fields["parse_mode"], &mode) == nil && mode != ""
+	formatted := json.Unmarshal(content["parse_mode"], &mode) == nil && mode != ""
 	if !formatted && requireText && !sameField(item["text"], fields["text"]) {
 		return false
 	}
-	if !formatted && !requireText && !matchesContent(item, fields, "caption") {
+	if !formatted && !requireText && !matchesContent(item, content, "caption") {
 		return false
 	}
 	return sameField(item["business_connection_id"], fields["business_connection_id"]) &&
 		sameField(item["message_thread_id"], fields["message_thread_id"]) &&
 		sameField(topic["topic_id"], fields["direct_messages_topic_id"])
+}
+
+func validAlbum(raw json.RawMessage, fields messageFields, media []messageFields) bool {
+	var messages []messageFields
+	if json.Unmarshal(raw, &messages) != nil || len(messages) != len(media) {
+		return false
+	}
+	var group string
+	seen := make(map[int64]bool)
+	for i, item := range messages {
+		var id int64
+		var album string
+		if !matchesSent(item, fields, media[i], false) ||
+			json.Unmarshal(item["media_group_id"], &album) != nil ||
+			album == "" || (i > 0 && album != group) ||
+			json.Unmarshal(item["message_id"], &id) != nil || seen[id] {
+			return false
+		}
+		seen[id] = true
+		group = album
+	}
+	return true
 }
 
 func editKind(fields messageFields) (int64, error) {

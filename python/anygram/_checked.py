@@ -1,7 +1,12 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from .portable import server_message_id, valid_bot_result, valid_edit_target
+from .portable import (
+    server_message_id,
+    valid_album_size,
+    valid_bot_result,
+    valid_edit_target,
+)
 
 
 def _kind(value: Any) -> int:
@@ -106,6 +111,30 @@ def _matches(item: dict[str, Any], params: dict[str, Any], text: bool) -> bool:
     )
 
 
+def _album(items: list[dict[str, Any]], params: dict[str, Any]) -> bool:
+    media = params["media"]
+    if len(items) != len(media):
+        return False
+    group = items[0].get("media_group_id")
+    if not isinstance(group, str) or not group:
+        return False
+    seen = set()
+    for item, spec in zip(items, media, strict=True):
+        target = {
+            **params,
+            "caption": spec.get("caption"),
+            "parse_mode": spec.get("parse_mode"),
+        }
+        if (
+            not _matches(item, target, False)
+            or item.get("media_group_id") != group
+            or item["message_id"] in seen
+        ):
+            return False
+        seen.add(item["message_id"])
+    return True
+
+
 class Checked:
     def __init__(self, send: Callable[[str, dict[str, Any]], Awaitable[Any]]) -> None:
         self._send = send
@@ -116,11 +145,21 @@ class Checked:
         if any(params.get(key) is None for key in required.split()):
             raise ValueError("Missing Bot API parameter")
         addressed = kind == 7 and _addressed(params)
-        expected = _edit_kind(params) if kind == 6 else kind
+        edit = kind == 6 or name == "editMessageChecklist"
+        expected = _edit_kind(params) if edit else kind
+        album = name == "sendMediaGroup"
+        media = params.get("media")
+        if album and (
+            not isinstance(media, list)
+            or not valid_album_size(len(media))
+            or not all(isinstance(row, dict) for row in media)
+        ):
+            raise ValueError("Expected two to ten album items")
         result = await self._send(name, params)
         if (
             not valid_bot_result(expected, _kind(result))
-            or (kind == 6 and expected == 4 and not _edited(result, params))
+            or (album and not _album(result, params))
+            or (edit and expected == 4 and not _edited(result, params))
             or (addressed and not _matches(result, params, name == "sendMessage"))
         ):
             from . import TelegramError

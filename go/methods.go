@@ -76,7 +76,19 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		}
 	}
 	expected := kind
-	if kind == 6 {
+	var media []messageFields
+	if name == "sendMediaGroup" {
+		if json.Unmarshal(fields["media"], &media) != nil || !ValidAlbumSize(int64(len(media))) {
+			return nil, ErrInvalid
+		}
+		for _, item := range media {
+			if item == nil {
+				return nil, ErrInvalid
+			}
+		}
+	}
+	edit := kind == 6 || name == "editMessageChecklist"
+	if edit {
 		expected, err = editKind(fields)
 		if err != nil {
 			return nil, err
@@ -106,7 +118,8 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		return nil, err
 	}
 	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
-		(kind == 6 && expected == 4 && !validEdited(raw, fields)) ||
+		(media != nil && !validAlbum(raw, fields, media)) ||
+		(edit && expected == 4 && !validEdited(raw, fields)) ||
 		(name == "getMe" && !validIdentity(raw)) || (addressed && !validSent(raw, fields, name == "sendMessage")) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}

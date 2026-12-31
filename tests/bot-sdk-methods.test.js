@@ -57,6 +57,9 @@ async function dispatch(call) {
     extension: false,
   };
   const responses = [null, true, 0, 'value', message, [message], true, message];
+  const receipts = JSON.parse(
+    await readFile('contracts/outgoing.json', 'utf8')
+  );
   for (const line of rows) {
     const [name, kind, ...required] = line.trim().split(' ');
     const params = Object.fromEntries(required.map((key) => [key, '🙂']));
@@ -66,8 +69,15 @@ async function dispatch(call) {
     if (kind === '6') {
       params.inline_message_id = 'opaque';
     }
-    const result =
-      name === 'sendChecklist'
+    const sample = receipts.find(
+      ([method, , , status]) => name === method && status === 'ok'
+    );
+    if (sample) {
+      Object.assign(params, sample[1]);
+    }
+    const result = sample
+      ? sample[2]
+      : name === 'sendChecklist'
         ? { ...responses[kind], business_connection_id: '🙂' }
         : responses[kind];
     for (const key of required) {
@@ -94,7 +104,7 @@ async function receipts(call) {
     await call('sendMessage', params, result, valid ? 'ok' : 'uncertain');
   }
   const outgoing = await corpus('outgoing.json');
-  assert.equal(outgoing.length, 30);
+  assert.equal(outgoing.length, 42);
   for (const row of [...edits, ...outgoing]) {
     await call(...row);
   }

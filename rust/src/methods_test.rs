@@ -41,7 +41,7 @@ impl Client {
     }
 }
 
-fn params(kind: &str, keys: &[&str]) -> Value {
+fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
     if kind == "6" {
         args["inline_message_id"] = json!("a");
@@ -51,6 +51,13 @@ fn params(kind: &str, keys: &[&str]) -> Value {
     }
     if kind == "7" {
         args["chat_id"] = json!("1");
+    }
+    if name == "editMessageChecklist" {
+        args["chat_id"] = json!("1");
+        args["message_id"] = json!(7);
+    } else if name == "sendMediaGroup" {
+        args["chat_id"] = json!("1");
+        args["media"] = json!([{"type":"photo","media":"a"},{"type":"photo","media":"b"}]);
     }
     args
 }
@@ -144,7 +151,10 @@ async fn bot_methods(sdk: bool) {
         } else {
             replies[row[1].parse::<usize>().unwrap()].clone()
         };
-        if row[0] == "sendChecklist" {
+        if row[0] == "sendMediaGroup" {
+            return json!([{"chat":{"id":1},"message_id":1,"media_group_id":"g"},{"chat":{"id":1},"message_id":2,"media_group_id":"g"}]);
+        }
+        if row[0] == "sendChecklist" || row[0] == "editMessageChecklist" {
             result["business_connection_id"] = json!("🙂");
         }
         result
@@ -160,14 +170,14 @@ async fn bot_methods(sdk: bool) {
                     .next()
                     .unwrap()
                     .unwrap();
-                assert_eq!(request, params(row[1], &row[2..]));
+                assert_eq!(request, params(row[0], row[1], &row[2..]));
                 reply(reader, result);
             }
         }
     });
     let mut methods = bot.methods();
     for row in rows {
-        let args = params(row[1], &row[2..]);
+        let args = params(row[0], row[1], &row[2..]);
         for key in &row[2..] {
             let mut partial = args.clone();
             partial.as_object_mut().unwrap().remove(*key);
@@ -342,7 +352,7 @@ async fn edits(sdk: bool) {
     assert_eq!(rows.len(), 22);
     let outgoing: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/outgoing.json")).unwrap();
-    assert_eq!(outgoing.len(), 30);
+    assert_eq!(outgoing.len(), 42);
     let rows: Vec<_> = rows.into_iter().chain(outgoing).collect();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);

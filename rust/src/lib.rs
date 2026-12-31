@@ -141,17 +141,22 @@ fn check_chat(params: &Value, item: &Value) -> Result<(), Error> {
 }
 
 fn sent(params: &Value, item: Value, text: bool) -> Result<Value, Error> {
-    check_chat(params, &item)?;
-    let formatted = params["parse_mode"]
+    verify_sent(params, &item, params, text)?;
+    Ok(item)
+}
+
+fn verify_sent(params: &Value, item: &Value, content: &Value, text: bool) -> Result<(), Error> {
+    check_chat(params, item)?;
+    let formatted = content["parse_mode"]
         .as_str()
         .is_some_and(|mode| !mode.is_empty());
     let mismatch = if text {
         !item["text"].is_string() || (!formatted && item["text"] != params["text"])
     } else {
         !formatted
-            && !params["caption"].is_null()
-            && item["caption"] != params["caption"]
-            && !(params["caption"] == "" && item["caption"].is_null())
+            && !content["caption"].is_null()
+            && item["caption"] != content["caption"]
+            && !(content["caption"] == "" && item["caption"].is_null())
     };
     if mismatch
         || item["message_thread_id"] != params["message_thread_id"]
@@ -162,7 +167,7 @@ fn sent(params: &Value, item: Value, text: bool) -> Result<Value, Error> {
     {
         return Err(Error::Response);
     }
-    Ok(item)
+    Ok(())
 }
 
 pub struct Bot {

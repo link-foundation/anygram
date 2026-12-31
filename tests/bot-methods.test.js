@@ -55,6 +55,9 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
       return new Response(JSON.stringify({ ok: true, result: response }));
     },
   });
+  const receipts = JSON.parse(
+    await readFile('contracts/outgoing.json', 'utf8')
+  );
   for (const line of rows) {
     const [name, kind, ...required] = line.trim().split(' ');
     const payload = {
@@ -63,8 +66,15 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
       ...Object.fromEntries(required.map((key) => [key, '🙂'])),
       ...(kind === '7' ? { chat_id: '1' } : {}),
     };
-    const result =
-      name === 'sendChecklist'
+    const sample = receipts.find(
+      ([method, , , status]) => name === method && status === 'ok'
+    );
+    if (sample) {
+      Object.assign(payload, sample[1]);
+    }
+    const result = sample
+      ? sample[2]
+      : name === 'sendChecklist'
         ? { ...responses[kind], business_connection_id: '🙂' }
         : responses[kind];
     for (const key of required) {
@@ -199,7 +209,7 @@ it('binds edits and outgoing messages to the requested destination', async () =>
   const outgoing = JSON.parse(
     await readFile('contracts/outgoing.json', 'utf8')
   );
-  assert.equal(outgoing.length, 30);
+  assert.equal(outgoing.length, 42);
   for (const [name, params, result, status] of [...cases, ...outgoing]) {
     let calls = 0;
     const client = new BotApi({

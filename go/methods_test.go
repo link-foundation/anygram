@@ -92,11 +92,20 @@ func (b backend) checkMethods(t *testing.T) {
 			params["chat_id"] = "1"
 		}
 		response := replies[fields[1]]
-		if fields[1] == "7" {
+		if fields[1] == "7" || name == "editMessageChecklist" {
 			response = replies["4"]
-			if name == "sendChecklist" {
+			if name == "sendChecklist" || name == "editMessageChecklist" {
 				response = strings.Replace(response, "{", `{"business_connection_id":"🙂",`, 1)
 			}
+		}
+		if name == "editMessageChecklist" {
+			params["chat_id"] = "1"
+			params["message_id"] = float64(7)
+		}
+		if name == "sendMediaGroup" {
+			params["chat_id"] = "1"
+			params["media"] = []any{map[string]any{"type": "photo", "media": "a"}, map[string]any{"type": "photo", "media": "b"}}
+			response = `[{"chat":{"id":1},"message_id":1,"media_group_id":"g"},{"chat":{"id":1},"message_id":2,"media_group_id":"g"}]`
 		}
 		calls := 0
 		methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
@@ -116,7 +125,12 @@ func (b backend) checkMethods(t *testing.T) {
 					t.Fatal(name)
 				}
 				for _, key := range fields[2:] {
-					if req.FormValue(key) != params[key] {
+					want, ok := params[key].(string)
+					if !ok {
+						raw, _ := json.Marshal(params[key])
+						want = string(raw)
+					}
+					if req.FormValue(key) != want {
 						t.Fatal(name, key)
 					}
 				}
@@ -232,7 +246,7 @@ func TestNamedEdit(t *testing.T) {
 	}
 	data, err = os.ReadFile("testdata/outgoing.json")
 	var outgoing [][]json.RawMessage
-	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 30 {
+	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 42 {
 		t.Fatal(err, len(outgoing))
 	}
 	cases = append(cases, outgoing...)

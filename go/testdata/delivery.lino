@@ -89,6 +89,10 @@ contract 1
   validBotResult 7 5 false
   validBotResult 5 4 false
   validBotResult 1 0 false
+  validAlbumSize 1 false
+  validAlbumSize 2 true
+  validAlbumSize 10 true
+  validAlbumSize 11 false
   validEditTarget 1 0 0 true
   validEditTarget 0 1 7 true
   validEditTarget 0 1 2147483647 true

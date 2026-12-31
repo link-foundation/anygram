@@ -81,6 +81,10 @@ func ValidBotResult(kind int64, id int64) bool {
 	return ((kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4))) || (kind == 7 && id == 4)
 }
 
+func ValidAlbumSize(size int64) bool {
+	return size >= 2 && size <= 10
+}
+
 func ValidEditTarget(inline int64, chat int64, message int64) bool {
 	return (inline == 1 && chat == 0 && message == 0) || (inline == 0 && chat == 1 && message > 0 && message <= 2147483647)
 }
