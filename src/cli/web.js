@@ -55,6 +55,7 @@ export function runHelper(path, request, signal) {
                 state === 'verified' &&
                 typeof message === 'string' &&
                 /^[1-9]\d{0,18}$/.test(message) &&
+                BigInt(message) <= 9223372036854775807n &&
                 (request.operation === 'send' || message === request.message)
               ) {
                 resolve({ key, state, message });

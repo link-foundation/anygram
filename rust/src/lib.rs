@@ -1,6 +1,8 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
 pub mod portable;
+#[cfg(feature = "web")]
+pub mod web;
 use serde_json::{json, Value};
 use std::{collections::VecDeque, time::Duration};
 

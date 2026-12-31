@@ -22,10 +22,17 @@ function matches(url, client) {
 }
 
 function identifier(id) {
-  return typeof id === 'string' && /^-?[1-9]\d{0,18}$/.test(id);
+  return (
+    typeof id === 'string' &&
+    /^-?[1-9]\d{0,18}$/.test(id) &&
+    BigInt.asIntN(64, BigInt(id)) === BigInt(id)
+  );
+}
+function positive(id) {
+  return identifier(id) && !id.startsWith('-');
 }
 function selector(client, message) {
-  allowed(identifier(message) && !message.startsWith('-'), 'invalid-message');
+  allowed(positive(message), 'invalid-message');
   return client === 'a'
     ? `[data-testid="message"][data-message-id="${message}"]`
     : `.bubble[data-mid="${message}"]`;
@@ -66,7 +73,7 @@ function validate(config, request) {
   allowed(
     config.enabled === true &&
       config.role === 'user' &&
-      identifier(config.account),
+      positive(config.account),
     'disabled'
   );
   allowed(
@@ -84,7 +91,7 @@ function validate(config, request) {
   );
   allowed(
     identifier(request.peer) &&
-      (request.topic === undefined || identifier(request.topic)),
+      (request.topic === undefined || positive(request.topic)),
     'invalid-target'
   );
   allowed(
@@ -154,11 +161,7 @@ async function run(config, ctx, request, store, signal) {
   await target(config, ctx, request, signal);
   const write = request.operation !== 'inspect';
   const method =
-    request.operation === 'edit'
-      ? 'editMessageText'
-      : write
-        ? 'sendMessage'
-        : 'getMessages';
+    request.operation === 'edit' ? 'editMessageText' : 'sendMessage';
   const params = { chat_id: request.peer, message_thread_id: request.topic };
   const unknown = { state: 'uncertain', key: request.key };
   const submit = async () => {
@@ -170,7 +173,7 @@ async function run(config, ctx, request, store, signal) {
       state.fingerprint = fingerprint;
       return true;
     });
-    if (first && write) {
+    if (first) {
       await target(config, ctx, request, signal);
       await config.driver.submit(ctx, request, signal);
     }
@@ -180,11 +183,24 @@ async function run(config, ctx, request, store, signal) {
     return saved;
   }
   try {
-    if (!(await change((state) => state.fingerprint))) {
+    if (write && !(await change((state) => state.fingerprint))) {
       await config.pacing.run(method, params, { signal }, submit);
     }
     signal.throwIfAborted();
-    const item = await config.driver.verify(ctx, request, signal);
+    const item = await config.pacing.run(
+      'getMessages',
+      params,
+      { signal },
+      async () => {
+        await target(config, ctx, request, signal);
+        if (!write) {
+          await change((state) => {
+            state.fingerprint = fingerprint;
+          });
+        }
+        return config.driver.verify(ctx, request, signal);
+      }
+    );
     signal.throwIfAborted();
     if (!confirm(request, item)) {
       return unknown;

@@ -12,5 +12,18 @@ reqwest = {version = "0.12", default-features = false, features = ["native-tls",
 futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
+[features]
+web = ["dep:tokio", "dep:serde"]
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+optional = true
+
+[dependencies.tokio]
+version = "1"
+features = ["process", "io-util", "rt"]
+optional = true
+
 [dev-dependencies]
 tokio = {version = "1", features = ["macros", "rt"]}

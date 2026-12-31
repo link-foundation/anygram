@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -38,6 +39,7 @@ func Web(ctx context.Context, executable string, request WebRequest) (WebResult,
 		return empty, ErrInvalid
 	}
 	cmd := exec.CommandContext(ctx, executable)
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
 	cmd.Stdin = bytes.NewReader(payload)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -74,7 +76,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
 	id, err := strconv.ParseInt(result.Message, 10, 64)
-	if result.State != "verified" || err != nil || !ValidMessageId(id) || (request.Operation != "send" && request.Message != result.Message) {
+	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ValidMessageId(id) || (request.Operation != "send" && request.Message != result.Message) {
 		return WebResult{}, unknown
 	}
 	return result, nil

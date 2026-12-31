@@ -12,6 +12,9 @@ jobs:
   contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      ANYGRAM_TEST_HELPER: ${{ github.workspace }}/experiments/web-helper.mjs
+      ANYGRAM_TEST_SECRET: fixture
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -24,6 +27,7 @@ jobs:
       - run: |
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
+          node experiments/web-bridge.mjs
           node --test tests/archive.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
@@ -80,5 +84,5 @@ jobs:
           python -I python/test_anygram.py
       - run: go test ./...
         working-directory: go
-      - run: cargo test --locked -j 1
+      - run: cargo test --locked --all-features -j 1 -- --include-ignored
         working-directory: rust

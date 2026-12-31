@@ -1,22 +1,25 @@
 import asyncio
 import json
+import os
 import unittest
+from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 import httpx
-
 from anygram import Bot, TelegramError, portable
+from anygram.web import WebRequest, WebResult, web
 
 
 class Contracts(unittest.IsolatedAsyncioTestCase):
     def test_vectors(self):
-        methods = dict(
-            newer=portable.newer,
-            inWindow=portable.in_window,
-            validMessageId=portable.valid_message_id,
-            retryMilliseconds=portable.retry_milliseconds,
-            nextOffset=portable.next_offset,
-        )
+        methods: dict[str, Callable[..., int | bool]] = {
+            "newer": portable.newer,
+            "inWindow": portable.in_window,
+            "validMessageId": portable.valid_message_id,
+            "retryMilliseconds": portable.retry_milliseconds,
+            "nextOffset": portable.next_offset,
+        }
         for row in (
             (Path(__file__).parents[1] / "contracts/delivery.lino")
             .read_text()
@@ -24,6 +27,35 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    @unittest.skipUnless(
+        os.getenv("ANYGRAM_TEST_HELPER"), "workspace conformance helper"
+    )
+    async def test_bridge(self):
+        helper = os.environ["ANYGRAM_TEST_HELPER"]
+        clients: tuple[Literal["a", "k"], ...] = ("a", "k")
+        for client in clients:
+            request: WebRequest = {
+                "key": "ok",
+                "account": "1",
+                "client": client,
+                "peer": "-100",
+                "operation": "edit",
+                "message": "7",
+                "text": "🙂",
+                "write": True,
+            }
+            self.assertEqual(
+                await web(helper, request), WebResult("ok", "verified", "7")
+            )
+            request["key"] = "pending"
+            self.assertEqual(
+                await web(helper, request), WebResult("pending", "uncertain")
+            )
+            request["key"] = "wrong"
+            with self.assertRaises(TelegramError) as error:
+                await web(helper, request)
+            self.assertTrue(error.exception.ambiguous)
 
     async def test_client(self):
         async def handler(request):

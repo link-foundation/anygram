@@ -89,3 +89,21 @@ func TestWebEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The workspace CI sets this path. The standalone Go module needs no Node installation.
+func TestBridge(t *testing.T) {
+	path := os.Getenv("ANYGRAM_TEST_HELPER")
+	if path == "" {
+		t.Skip("workspace helper not configured")
+	}
+	for _, client := range []string{"a", "k"} {
+		request := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
+		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": ""} {
+			request.Key = key
+			got, err := Web(context.Background(), path, request)
+			if (err != nil) != (state == "") || got.State != state || (got.Message == "7") != (state == "verified") {
+				t.Fatal(key, got, err)
+			}
+		}
+	}
+}

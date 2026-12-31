@@ -8,6 +8,8 @@ Run from the checkout on a private machine. Use current Node 24 for the command 
 
 ```sh
 npm ci --ignore-scripts
+export ANYGRAM_TEST_HELPER="$PWD/experiments/web-helper.mjs" ANYGRAM_TEST_SECRET=fixture
+node experiments/web-bridge.mjs
 dest=$(mktemp -d)
 npm pack --ignore-scripts --pack-destination "$dest"
 (cd "$dest" && npm install --ignore-scripts ./link-foundation-anygram-*.tgz && node_modules/.bin/anygram doctor)
@@ -15,7 +17,7 @@ python3 -m venv "$dest/venv"
 "$dest/venv/bin/pip" install -r python/requirements.lock ./python
 "$dest/venv/bin/python" -I python/test_anygram.py
 (cd go && go test ./...)
-(cd rust && cargo test --locked -j 1)
+(cd rust && cargo test --locked --all-features -j 1 -- --include-ignored)
 ```
 
 For a separate Go project use `go mod edit -replace github.com/link-foundation/anygram/go=/absolute/path/to/anygram/go` and require the module locally. Rust consumers can add a path dependency with `cargo add --path /absolute/path/to/anygram/rust`. Python requires 3.11 or later and httpx. Go uses the standard library. Rust uses reqwest with native TLS, serde_json and futures. Linux build hosts need OpenSSL development headers and pkg-config. JS adapters remain optional. Browser Commander and a browser engine belong to the host. No SDK requires the Anygram CLI for ordinary requests.
@@ -94,7 +96,7 @@ Output is one Lino object, or JSON via `--format json`, with the same tagged rep
 
 An authorized host creates an isolated profile and mounts `mountTelegramWeb(options, ready)` from `@link-foundation/anygram/web` before navigation. See [the typed contract](../src/web.d.ts) and [offline fixture](../experiments/web-trigger.mjs). Supply a private WorkerJournal, a client with shared pacing, exact signed-in user ID, client a or k, known build, profile, explicit operations and an authenticated driver. `inspect` reports session, tab count and peer facts. `count` checks a unique stable message target. `submit` owns the client's UI interaction. `verify` must obtain server evidence correlated to the original key, independently of the rendered text. A DOM observation alone cannot establish that correlation. Disable unsupported operations and unknown builds. Treat page content as untrusted. Never substitute a bot credential, bypass a challenge, capture a private screen or retry a write on another route.
 
-In the action call `await serveWeb(invoke, signal)` for a single request. Await the unregister function on shutdown, destroy Commander and close the browser context in a finally block. The trusted executable must own its profile exclusively and clean up on disconnect. Version 1 reads a single JSON envelope from stdin to EOF (65536 bytes), ending with one JSON output (4096 bytes maximum). Go calls `anygram.Web(ctx, absoluteExecutable, request)`. For the CLI use a private user profile with `backend web-k` and `identity 123`, set `ANYGRAM_PERSONAL_WEB_HELPER` to the trusted absolute path and explicitly select the same backend. The helper receives PATH and no API credentials from the CLI. Configure its private storage independently.
+In the action call `await serveWeb(invoke, signal)` for a single request. Await the unregister function on shutdown, destroy Commander and close the browser context in a finally block. The trusted executable must own its profile exclusively and clean up on disconnect. Version 1 reads a single JSON envelope from stdin to EOF (65536 bytes), ending with one JSON output (4096 bytes maximum). Go calls `anygram.Web(ctx, absoluteExecutable, request)`. Python uses `await anygram.web.web(executable, request)` after importing the submodule. Rust enables the optional `web` feature and calls `anygram::web::web(path, &request).await` in a Tokio runtime with I/O enabled. Cancel with the Go context, Python task cancellation or dropping the Rust future. Each bridge runs one child process with only PATH inherited. The workspace conformance helper needs Node and accepts only synthetic fixtures. For the CLI use a private user profile with `backend web-k` and `identity 123`, set `ANYGRAM_PERSONAL_WEB_HELPER` to the trusted absolute path and explicitly select the same backend. Configure its private storage independently.
 
 ```sh
 anygram inspect --backend web-k --account personal --chat -100123 --message 42 --key read-42

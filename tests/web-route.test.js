@@ -103,7 +103,36 @@ for (const client of ['a', 'k']) {
         reason: 'intent-conflict',
       });
     });
-    assert.deepEqual(trace, ['editMessageText', 'submit']);
+    assert.deepEqual(trace, [
+      'editMessageText',
+      'submit',
+      'getMessages',
+      'getMessages',
+      'getMessages',
+    ]);
+  });
+  it(`web ${client} rechecks identity after admission and rejects cached evidence`, async () => {
+    const { request, options, session, item, trace, run } = fixture(client);
+    options.driver.submit = () => {
+      session.tabs = 2;
+    };
+    let reads = 0;
+    options.driver.verify = () => {
+      reads++;
+      return item;
+    };
+    await run(async (invoke) => {
+      assert.equal((await invoke(request)).state, 'uncertain');
+      assert.equal(reads, 0);
+      session.tabs = 1;
+      item.source = 'cache';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      item.source = 'server';
+      assert.equal((await invoke(request)).state, 'verified');
+      assert.equal((await invoke(request)).state, 'verified');
+      assert.equal(reads, 2);
+    });
+    assert.equal(trace.filter((m) => m === 'getMessages').length, 3);
   });
   it(`web ${client} refuses ambiguous and unauthorized targets`, async () => {
     const { request, options, session, trace, run } = fixture(client);
@@ -148,7 +177,7 @@ for (const client of ['a', 'k']) {
     await run(async (invoke) =>
       assert.equal((await invoke(request)).state, 'verified')
     );
-    assert.deepEqual(trace, ['editMessageText']);
+    assert.deepEqual(trace, ['editMessageText', 'getMessages']);
   });
 }
 it('accepts only versioned local bridge requests', async () => {

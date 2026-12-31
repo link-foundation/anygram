@@ -106,8 +106,8 @@ func envelope(data []byte, status int) (json.RawMessage, error) {
 	if value.OK && status == 200 && value.Result != nil {
 		return value.Result, nil
 	}
-	if value.Parameters.Wait < 0 || value.Parameters.Wait > 2147483647 {
-		return nil, ErrInvalid
+	if value.Code < 400 || value.Code >= 600 || value.Parameters.Wait < 0 || value.Parameters.Wait > 2147483647 {
+		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return nil, &Error{Code: value.Code, RetryAfterMs: RetryMilliseconds(value.Parameters.Wait), Stage: "response", Ambiguous: value.Code == 0 || status >= 500 || value.Code >= 500}
 }

@@ -2,7 +2,8 @@
 
 import json
 import re
-from typing import Any, AsyncIterator, Self
+from collections.abc import AsyncIterator
+from typing import Any, Self
 
 import httpx
 
@@ -17,7 +18,7 @@ class TelegramError(Exception):
         self.ambiguous = not code or code >= 500
 
 
-def _result(data: bytes, status: int) -> Any:
+def _result(data: bytes | bytearray, status: int) -> Any:
     value = json.loads(data)
     if not isinstance(value, dict):
         raise TelegramError("response")
@@ -25,7 +26,12 @@ def _result(data: bytes, status: int) -> Any:
         return value["result"]
     code = value.get("error_code", 0)
     wait = value.get("parameters", {}).get("retry_after", 0)
-    if type(code) is not int or type(wait) is not int or not 0 <= wait < 2**31:
+    if (
+        type(code) is not int
+        or not 400 <= code < 600
+        or type(wait) is not int
+        or not 0 <= wait < 2**31
+    ):
         raise TelegramError("response")
     raise TelegramError("response", code if status < 500 else status, wait)
 
@@ -45,7 +51,7 @@ class Bot:
     async def __aenter__(self) -> Self:
         return self
 
-    async def __aexit__(self, *args: Any) -> None:
+    async def __aexit__(self, *args: object) -> None:
         await self.close()
 
     async def close(self) -> None:
