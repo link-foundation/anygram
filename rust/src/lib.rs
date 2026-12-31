@@ -72,7 +72,7 @@ fn sent(chat_id: i64, item: Value) -> Result<Value, Error> {
     if item["chat"]["id"].as_i64() != Some(chat_id)
         || !item["message_id"]
             .as_i64()
-            .is_some_and(portable::valid_message_id)
+            .is_some_and(portable::server_message_id)
     {
         return Err(Error::Response);
     }

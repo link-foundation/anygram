@@ -17,3 +17,8 @@ contract 1
   flood 400 false
   serverFailure 499 false
   serverFailure 500 true
+  serverMessageId 0 false
+  serverMessageId 42 true
+  serverMessageId 2147483647 true
+  serverMessageId 2147483648 false
+  serverMessageId 4294967338 false

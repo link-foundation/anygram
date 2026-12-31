@@ -1,6 +1,6 @@
 //! Explicit Browser Commander v1 bridge. Dropping the future kills the helper.
 //! Treat an interrupted write as unresolved and reconcile with the same key.
-use super::{portable::valid_message_id, Error};
+use super::{portable::server_message_id, Error};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{path::Path, process::Stdio};
@@ -58,7 +58,7 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     let raw = result["message"].as_str().ok_or(Error::Response)?;
     let message = raw.parse::<i64>().map_err(|_| Error::Response)?;
     if result["state"] != "verified"
-        || !valid_message_id(message)
+        || !server_message_id(message)
         || message.to_string() != raw
         || (request.operation != Operation::Send && Some(raw) != request.message)
     {

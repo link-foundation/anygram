@@ -1,3 +1,4 @@
+import { serverMessageId } from '../portable.js';
 import { makeConfig } from 'lino-arguments';
 import { checkDocument, Parser } from 'links-notation';
 
@@ -124,7 +125,7 @@ function validate(o, required) {
 function validateValues(o, mutation) {
   if (o.message) {
     requireOption(
-      /^[1-9]\d*$/.test(o.message) && Number(o.message) <= 2147483647
+      /^[1-9]\d*$/.test(o.message) && serverMessageId(Number(o.message))
     );
   }
   if (o.chat) {

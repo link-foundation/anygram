@@ -32,3 +32,7 @@ func Flood(code int64) bool {
 func ServerFailure(code int64) bool {
 	return code >= 500
 }
+
+func ServerMessageId(id int64) bool {
+	return id > 0 && id <= 2147483647
+}

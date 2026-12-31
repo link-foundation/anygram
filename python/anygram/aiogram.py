@@ -14,7 +14,7 @@ from aiogram.exceptions import (
 from aiogram.types import BotFullInfo, Message
 
 from . import TelegramError
-from .portable import valid_message_id
+from .portable import server_message_id
 
 T = TypeVar("T")
 
@@ -51,7 +51,7 @@ class Aiogram:
         if (
             not isinstance(item, Message)
             or item.chat.id != chat_id
-            or not valid_message_id(item.message_id)
+            or not server_message_id(item.message_id)
         ):
             raise TelegramError("response")
         return item

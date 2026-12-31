@@ -13,7 +13,7 @@ from .portable import (
     retry_milliseconds,
     revoked,
     server_failure,
-    valid_message_id,
+    server_message_id,
 )
 
 
@@ -117,7 +117,7 @@ class Bot:
         if (
             type(peer.get("id")) is not int
             or type(item.get("message_id")) is not int
-            or not valid_message_id(item["message_id"])
+            or not server_message_id(item["message_id"])
         ):
             raise TelegramError("response")
         if isinstance(chat_id, str) and chat_id.startswith("@"):

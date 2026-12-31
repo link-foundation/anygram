@@ -43,6 +43,8 @@ func TestContract(t *testing.T) {
 			got = InWindow(v[0], v[1], v[2])
 		case "validMessageId":
 			got = ValidMessageId(v[0])
+		case "serverMessageId":
+			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
 			got = RetryMilliseconds(v[0])
 		case "nextOffset":

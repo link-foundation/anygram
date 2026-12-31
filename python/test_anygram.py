@@ -20,6 +20,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "serverFailure": portable.server_failure,
             "inWindow": portable.in_window,
             "validMessageId": portable.valid_message_id,
+            "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
             "nextOffset": portable.next_offset,
         }

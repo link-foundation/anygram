@@ -13,6 +13,7 @@ fn vectors() {
             "newer" => newer(v[0], v[1]).to_string(),
             "inWindow" => in_window(v[0], v[1], v[2]).to_string(),
             "validMessageId" => valid_message_id(v[0]).to_string(),
+            "serverMessageId" => server_message_id(v[0]).to_string(),
             "retryMilliseconds" => retry_milliseconds(v[0]).to_string(),
             "nextOffset" => next_offset(v[0]).to_string(),
             _ => panic!("unknown case"),

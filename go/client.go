@@ -149,7 +149,7 @@ func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json
 			ID *int64 `json:"id"`
 		} `json:"chat"`
 	}
-	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat || !ValidMessageId(item.ID) {
+	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat || !ServerMessageId(item.ID) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return data, nil

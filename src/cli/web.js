@@ -1,3 +1,4 @@
+import { serverMessageId } from '../portable.js';
 import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
 import { requireOption } from './options.js';
@@ -55,7 +56,7 @@ export function runHelper(path, request, signal) {
                 state === 'verified' &&
                 typeof message === 'string' &&
                 /^[1-9]\d{0,18}$/.test(message) &&
-                BigInt(message) <= 9223372036854775807n &&
+                serverMessageId(Number(message)) &&
                 (request.operation === 'send' || message === request.message)
               ) {
                 resolve({ key, state, message });

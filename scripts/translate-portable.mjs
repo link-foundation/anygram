@@ -14,7 +14,7 @@ const source = (await read('src/portable.js'))
   .slice(1)
   .join('\n');
 const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
-assert.equal(names.length, 8);
+assert.equal(names.length, 9);
 const rows = [
   `generation 1 npm-0.33.0 javascript src/portable.js ${digest(source)}`,
   `source 9fd92c08d2b88882d49e3c09527e6947b8697655 javascript`,

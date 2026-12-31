@@ -31,7 +31,7 @@ impl Teloxide {
             .send_message(ChatId(chat_id), text)
             .await
             .map_err(failure)?;
-        if item.chat.id.0 != chat_id || !portable::valid_message_id(item.id.0.into()) {
+        if item.chat.id.0 != chat_id || !portable::server_message_id(item.id.0.into()) {
             return Err(Error::Response);
         }
         Ok(item)

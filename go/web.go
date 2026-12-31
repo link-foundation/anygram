@@ -76,7 +76,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
 	id, err := strconv.ParseInt(result.Message, 10, 64)
-	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ValidMessageId(id) || (request.Operation != "send" && request.Message != result.Message) {
+	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) || (request.Operation != "send" && request.Message != result.Message) {
 		return WebResult{}, unknown
 	}
 	return result, nil

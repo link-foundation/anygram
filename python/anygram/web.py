@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
 
 from . import TelegramError
-from .portable import valid_message_id
+from .portable import server_message_id
 
 
 class WebRequest(TypedDict):
@@ -47,8 +47,7 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         or not message.isascii()
         or not message.isdecimal()
         or message.startswith("0")
-        or not valid_message_id(int(message))
-        or int(message) >= 2**63
+        or not server_message_id(int(message))
         or (request["operation"] != "send" and message != request.get("message"))
     ):
         raise TelegramError("bridge")

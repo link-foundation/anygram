@@ -48,7 +48,7 @@ for (const from of languages) {
   const input = translate(source, 'javascript', from);
   for (const to of languages) {
     const output = translate(input, from, to);
-    assert.equal(output.match(/\breturn\b/g)?.length, 8, `${from} -> ${to}`);
+    assert.equal(output.match(/\breturn\b/g)?.length, 9, `${from} -> ${to}`);
     assert.equal(
       output,
       translate(source, 'javascript', to),

@@ -29,3 +29,7 @@ def flood(code):
 
 def server_failure(code):
     return code >= 500
+
+
+def server_message_id(id):
+    return id > 0 and id <= 2147483647
