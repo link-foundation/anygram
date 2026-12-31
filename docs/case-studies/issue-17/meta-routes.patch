@@ -1,6 +1,15 @@
 --- a/js/src/server/routes-telegram.js
 +++ b/js/src/server/routes-telegram.js
-@@ -1412,4 +1412,21 @@
+@@ -537,4 +537,7 @@
+   draft: async (account, body) => {
+-    const text = typeof body.text === 'string' ? body.text : '';
++    if (typeof body?.text !== 'string') {
++      return [400, { error: 'draft text required', code: 'bad-request' }];
++    }
++    const { text } = body;
+     if (text.length > 20_000) {
+       return [400, { error: 'draft too long', code: 'too-long' }];
+@@ -1412,4 +1415,21 @@
  };
 
 +// Install authorization on the already scoped, per-request context.
@@ -22,7 +31,7 @@
 +  json(res, 403, { ok: false, code: 'not-authorized' }) ?? true;
  const dispatch = async (account, req, res, p, ctx) => {
    if (p === `${PREFIX}status` && req.method === 'GET') {
-@@ -1424,4 +1441,7 @@
+@@ -1424,4 +1444,7 @@
    }
 -  const body = await readBody(req);
 +  const body = globalThis.structuredClone(await readBody(req));
@@ -31,7 +40,7 @@
 +  }
    // `account` in the body picks an extra account; absent is account 1,
    // as always (R-Y198).
-@@ -1429,4 +1449,18 @@
+@@ -1429,4 +1452,18 @@
    if (target.error) {
      return json(res, target.error[0], target.error[1]) ?? true;
 +  }
@@ -50,7 +59,7 @@
 +    }
    }
    const [status, answer] = await POSTS[name](target.account, body, ctx);
-@@ -1474,4 +1508,11 @@
+@@ -1474,4 +1511,11 @@
      return false;
    }
 +  if (
@@ -62,7 +71,7 @@
 +  }
    const account = ctx.telegramAccount;
    if (!account) {
-@@ -1481,4 +1522,10 @@
+@@ -1481,4 +1525,10 @@
    }
    if (req.method === 'POST' && p === `${PREFIX}upload`) {
 +    if (

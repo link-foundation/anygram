@@ -5,6 +5,7 @@ import { EventEmitter } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Parser } from 'links-notation';
 import { handlers } from './meta-dependencies.mjs';
+import { verifyDrafts } from './meta-drafts.mjs';
 import { endpoints } from './meta-operations.mjs';
 import { root, repo, revision, workspace } from './meta-source.mjs';
 
@@ -240,6 +241,7 @@ const output = [
 const modes = ['allowed', 'missing', 'refused', 'flood', 'cross'];
 await workspace(async (install) => {
   const { original: api, migrated } = await handlers(install);
+  await verifyDrafts(api, migrated);
   for (const row of entries) {
     const results = [];
     for (const mode of modes) {

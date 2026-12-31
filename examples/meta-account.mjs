@@ -4,12 +4,12 @@ import { Api } from '../src/index.js';
 import { accountMessageId } from '../src/account-message-id.js';
 import { identifier, positive } from '../src/telegram-id.js';
 
-function requireMatch(ok) {
+export function requireMatch(ok) {
   if (!ok) {
     throw new TypeError('Unverified Meta Sovereign request or response');
   }
 }
-function exact(value) {
+export function exact(value) {
   requireMatch(
     typeof value === 'string' ||
       typeof value === 'bigint' ||
@@ -20,7 +20,7 @@ function exact(value) {
   return id;
 }
 
-function inputPeer(chat, peer) {
+export function inputPeer(chat, peer) {
   if (chat.startsWith('-100') && chat.length > 4) {
     requireMatch(
       peer.className === 'InputPeerChannel' &&
