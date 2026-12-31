@@ -7,7 +7,14 @@ from typing import Any, Self
 
 import httpx
 
-from .portable import flood, next_offset, retry_milliseconds, revoked, server_failure
+from .portable import (
+    flood,
+    next_offset,
+    retry_milliseconds,
+    revoked,
+    server_failure,
+    valid_message_id,
+)
 
 
 class TelegramError(Exception):
@@ -103,7 +110,26 @@ class Bot:
             self._active = False
 
     async def send_message(self, chat_id: int | str, text: str, **options: Any) -> Any:
-        return await self.call("sendMessage", chat_id=chat_id, text=text, **options)
+        item = await self.call("sendMessage", chat_id=chat_id, text=text, **options)
+        if not isinstance(item, dict) or not isinstance(item.get("chat"), dict):
+            raise TelegramError("response")
+        peer = item["chat"]
+        if (
+            type(peer.get("id")) is not int
+            or type(item.get("message_id")) is not int
+            or not valid_message_id(item["message_id"])
+        ):
+            raise TelegramError("response")
+        if isinstance(chat_id, str) and chat_id.startswith("@"):
+            username = peer.get("username")
+            matches = (
+                isinstance(username, str) and username.lower() == chat_id[1:].lower()
+            )
+        else:
+            matches = str(peer["id"]) == str(chat_id)
+        if not matches:
+            raise TelegramError("response")
+        return item
 
     async def updates(self, offset: int = 0) -> AsyncIterator[dict[str, Any]]:
         """Request the next item only after committing the previous one."""

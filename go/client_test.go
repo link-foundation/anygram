@@ -1,7 +1,9 @@
 package anygram
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -138,5 +140,40 @@ func TestProviderReasons(t *testing.T) {
 	}
 	if count != 7 {
 		t.Fatal(count)
+	}
+}
+
+func TestSendDestination(t *testing.T) {
+	data, err := os.ReadFile("testdata/bot-wire.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixtures []json.RawMessage
+	if err := json.Unmarshal(data, &fixtures); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	client, err := NewBot("1:fixture", responder(func(req *http.Request) (*http.Response, error) {
+		body := fixtures[calls]
+		calls++
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(body))}, nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	send := func() error {
+		_, err := client.SendMessage(context.Background(), -1001234567890, "🙂")
+		return err
+	}
+	if err := send(); err != nil {
+		t.Fatal(err)
+	}
+	var failure *Error
+	if err := send(); !errors.As(err, &failure) || failure.RetryAfterMs != 7000 {
+		t.Fatal(err)
+	}
+	if err := send(); !errors.As(err, &failure) || !failure.Ambiguous || calls != 3 {
+		t.Fatal("accepted wrong peer", err)
 	}
 }

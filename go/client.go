@@ -139,7 +139,20 @@ func envelope(data []byte, status int) (json.RawMessage, error) {
 }
 
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {
-	return c.Call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text})
+	data, err := c.Call(ctx, "sendMessage", map[string]any{"chat_id": chat, "text": text})
+	if err != nil {
+		return nil, err
+	}
+	var item struct {
+		ID   int64 `json:"message_id"`
+		Chat struct {
+			ID *int64 `json:"id"`
+		} `json:"chat"`
+	}
+	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat || !ValidMessageId(item.ID) {
+		return nil, &Error{Stage: "response", Ambiguous: true}
+	}
+	return data, nil
 }
 
 // Listen only advances the offset after the consumer commits each update.

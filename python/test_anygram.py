@@ -102,6 +102,27 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError):
             await bot.call("getMe")
 
+    async def test_send_destination(self):
+        wire = json.loads(
+            (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
+        )
+        responses = iter(wire)
+
+        async def handler(request):
+            return httpx.Response(200, json=next(responses))
+
+        async with Bot("1:fixture", transport=httpx.MockTransport(handler)) as bot:
+            self.assertEqual(
+                (await bot.send_message(-1001234567890, "🙂"))["message_id"], 7
+            )
+            with self.assertRaises(TelegramError) as flood:
+                await bot.send_message("-1001234567890", "🙂")
+            self.assertEqual(flood.exception.retry_after_ms, 7000)
+            with self.assertRaises(TelegramError) as wrong:
+                await bot.send_message(-1001234567890, "🙂")
+            self.assertTrue(wrong.exception.ambiguous)
+            self.assertEqual(next(responses), wire[3])
+
     async def test_cancellation(self):
         ready = asyncio.Event()
 
