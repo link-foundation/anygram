@@ -1,5 +1,6 @@
 // Each call consumes one host-approved recipient and effect. No recipient
 // discovery, credentials, billing, automatic retries or policy defaults.
+import { checkOwner } from './telegram-session.mjs';
 import { Api } from '../src/index.js';
 import { identifier, positive } from '../src/telegram-id.js';
 import { digest } from '../src/journal.js';
@@ -104,16 +105,6 @@ function claim(store, key, fingerprint, nonce, inspectOnly) {
     requireScope(['verified', 'uncertain'].includes(state.status));
     return { ...state, submit: false };
   });
-}
-
-function checkOwner(me, account) {
-  requireScope(me?.className === 'User' && me.self === true && !me.bot);
-  requireScope(
-    typeof me.id === 'bigint' ||
-      typeof me.id === 'string' ||
-      Number.isSafeInteger(me.id)
-  );
-  requireScope(String(me.id) === account);
 }
 
 // The host keeps a dedicated authenticated user slot for the whole invocation.

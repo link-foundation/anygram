@@ -1,37 +1,11 @@
 import { rm } from 'node:fs/promises';
 import { withReader, input } from '../input.js';
-import { Session } from '../session.js';
-import { FileSessionStore, loadSessionFile } from '../storage.js';
+import { authorized, maxBytes } from '../private-session.js';
 import { abortable } from '../cancellation.js';
 import { requireOption } from './options.js';
 import { publishPrivate } from './download.js';
 
-const maxBytes = 8192;
-
-function authorized(value) {
-  try {
-    const session = new Session(value.trim());
-    requireOption(session.options().authKey);
-    const saved = session.save();
-    requireOption(Buffer.byteLength(saved) <= maxBytes);
-    return saved;
-  } catch {
-    throw new TypeError('Invalid account session');
-  }
-}
-
-export class CliSessionStore extends FileSessionStore {
-  constructor(path) {
-    super(path, { maxBytes });
-  }
-  load({ signal } = {}) {
-    return loadSessionFile(
-      this.path,
-      { maxBytes, signal, privateFile: true },
-      authorized
-    );
-  }
-}
+export { PrivateSessionStore as CliSessionStore } from '../private-session.js';
 
 export async function sessionCommand(o, store, stdin, signal) {
   signal.throwIfAborted();
