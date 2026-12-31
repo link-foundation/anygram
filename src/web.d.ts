@@ -100,7 +100,7 @@ export interface WebOptions<T> extends Session {
           message: string;
           source: string;
           pending: boolean;
-          /** Independently read from the server for the exact message. */
+          /** Read from the server for the exact message before a pin change and on reconciliation. */
           pinned?: boolean;
           /** The signed-in user's individual reaction, independent of message author. */
           actor?: string;

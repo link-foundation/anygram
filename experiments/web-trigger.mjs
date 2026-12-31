@@ -214,6 +214,17 @@ function fixtureReader(page, text, account, verified, submitted) {
       return { ...input, source: 'server', pending: false };
     }
     if (
+      ['pin', 'unpin'].includes(input.operation) &&
+      !submitted.includes(input.key)
+    ) {
+      return {
+        ...input,
+        source: 'server',
+        pending: false,
+        pinned: input.operation === 'unpin',
+      };
+    }
+    if (
       ['reaction', 'unreact'].includes(input.operation) &&
       !submitted.includes(input.key)
     ) {

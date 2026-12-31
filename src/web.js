@@ -64,6 +64,21 @@ async function target(config, ctx, request, signal, found) {
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
     'unavailable'
   );
+  if (found || !['send', 'search'].includes(request.operation)) {
+    const count = await config.driver.count(
+      ctx,
+      selector(config.client, found ?? request.message, facts.channel),
+      signal
+    );
+    allowed(count === 1, 'ambiguous-message');
+    validate(config, request);
+  }
+  signal.throwIfAborted();
+  return facts;
+}
+
+// Reconciliation remains possible if the right to post has since expired.
+function authorizeChange(config, request, facts) {
   if (isReaction(request.operation)) {
     allowed(
       facts.sendAs === request.account &&
@@ -79,21 +94,7 @@ async function target(config, ctx, request, signal, found) {
       'silent-pin-unavailable'
     );
   }
-  if (found || !['send', 'search'].includes(request.operation)) {
-    const count = await config.driver.count(
-      ctx,
-      selector(config.client, found ?? request.message, facts.channel),
-      signal
-    );
-    allowed(count === 1, 'ambiguous-message');
-    validate(config, request);
-  }
-  signal.throwIfAborted();
-  return facts;
-}
 
-// Reconciliation remains possible if the right to post has since expired.
-function authorizeText(config, request, facts) {
   if (
     request.operation === 'edit'
       ? facts.editAuthor !== request.account ||
@@ -182,15 +183,22 @@ function confirm(r, item) {
 }
 
 async function needsSubmission(request, read) {
-  if (!isReaction(request.operation)) {
+  const operation = {
+    pin: 'unpin',
+    unpin: 'pin',
+    reaction: 'unreact',
+    unreact: 'reaction',
+  }[request.operation];
+  if (!operation) {
     return true;
   }
   const before = await read();
-  const operation = request.operation === 'reaction' ? 'unreact' : 'reaction';
   const needed = confirm({ ...request, operation }, before);
+  const pin = isPin(request.operation);
   allowed(
-    before?.availableFree === true && (needed || confirm(request, before)),
-    'reaction-unavailable'
+    (pin || before?.availableFree === true) &&
+      (needed || confirm(request, before)),
+    pin ? 'pin-state-unavailable' : 'reaction-unavailable'
   );
   return needed;
 }
@@ -216,7 +224,7 @@ async function run(config, ctx, request, store, signal) {
       );
       return fn(state);
     });
-  await target(config, ctx, request, signal);
+  const initial = await target(config, ctx, request, signal);
   const write = !['inspect', 'search'].includes(request.operation);
   const method =
     {
@@ -246,7 +254,11 @@ async function run(config, ctx, request, store, signal) {
       }
     );
   const submit = async () => {
-    authorizeText(config, request, await target(config, ctx, request, signal));
+    authorizeChange(
+      config,
+      request,
+      await target(config, ctx, request, signal)
+    );
     const first = await change((state) => {
       if (state.fingerprint) {
         return false;
@@ -255,7 +267,7 @@ async function run(config, ctx, request, store, signal) {
       return true;
     });
     if (first) {
-      authorizeText(
+      authorizeChange(
         config,
         request,
         await target(config, ctx, request, signal)
@@ -274,6 +286,7 @@ async function run(config, ctx, request, store, signal) {
   }
   try {
     if (write && !(await change((state) => state.fingerprint))) {
+      authorizeChange(config, request, initial);
       if (await needsSubmission(request, read)) {
         await config.pacing.run(method, params, { signal }, submit);
       } else {

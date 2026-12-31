@@ -497,10 +497,32 @@ for (const client of ['a', 'k']) {
       item.sender = 'other-author';
       const uncertain = async (invoke) =>
         assert.equal((await invoke(request)).state, 'uncertain');
-      await run(uncertain);
+      await run((invoke) =>
+        assert.rejects(invoke(request), { reason: 'pin-state-unavailable' })
+      );
       item.pinned = !pinned;
+      item.source = 'cache';
+      await run((invoke) =>
+        assert.rejects(invoke(request), { reason: 'pin-state-unavailable' })
+      );
+      assert(!trace.includes('submit'));
+      item.source = 'server';
+      const paced = options.pacing.run;
+      options.pacing.run = (method, ...args) => {
+        if (method === `${operation}ChatMessage`) {
+          session.canPin = false;
+        }
+        return paced(method, ...args);
+      };
+      await run((invoke) =>
+        assert.rejects(invoke(request), { reason: 'pin-denied' })
+      );
+      assert(!trace.includes('submit'));
+      options.pacing.run = paced;
+      session.canPin = true;
       await run(uncertain);
       item.pinned = pinned;
+      session.canPin = false;
       item.message = '8';
       await run(uncertain);
       item.message = '7';
@@ -519,7 +541,15 @@ for (const client of ['a', 'k']) {
         });
       await run(verified);
       await run(verified);
-      assert.equal(trace[0], `${operation}ChatMessage`);
+      assert.equal(trace[0], 'getMessages');
+      assert(trace.includes(`${operation}ChatMessage`));
+      session.canPin = true;
+      item.key = 'already';
+      await run(async (invoke) => {
+        const receipt = await invoke({ ...request, key: 'already' });
+        assert.equal(receipt.state, 'verified');
+        assert.equal(receipt.pinned, pinned);
+      });
       assert.equal(trace.filter((s) => s === 'submit').length, 1);
     });
   }
@@ -592,6 +622,7 @@ for (const client of ['a', 'k']) {
         assert.equal((await invoke(request)).state, 'uncertain');
       await run(uncertain);
       item.chosen = chosen;
+      session.freeReactions = [];
       for (const [field, bad] of [
         ['actor', '2'],
         ['message', '8'],
@@ -617,6 +648,7 @@ for (const client of ['a', 'k']) {
         await assert.rejects(invoke({ ...request, text: '👍' }), {
           reason: 'intent-conflict',
         });
+        session.freeReactions = ['🙂'];
         item.key = 'already';
         assert.deepEqual(await invoke({ ...request, key: 'already' }), {
           ...receipt,
