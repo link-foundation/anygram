@@ -28,7 +28,7 @@ jobs:
     env:
       ANYGRAM_TEST_HELPER: ${{ github.workspace }}/experiments/web-helper.mjs
       ANYGRAM_TEST_SECRET: fixture
-      ANYGRAM_TEST_BROWSER: ${{ github.workspace }}/experiments/web-engine.mjs
+      ANYGRAM_TEST_BROWSER: ${{ github.workspace }}/experiments/web-container.sh
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -96,9 +96,8 @@ jobs:
           cd "$RUNNER_TEMP"
           npm pack --ignore-scripts browser-commander@0.37.2
           tar xzf browser-commander-0.37.2.tgz package/src/core/{page-trigger-manager,subscriptions}.js package/package.json
-          ln -s "$RUNNER_TEMP/package" "$runtime/browser-commander"
-          "$runtime/.bin/playwright" install --with-deps --only-shell chromium firefox webkit
-          node "$GITHUB_WORKSPACE/experiments/web-trigger.mjs" "$RUNNER_TEMP/package/src/core" "$runtime/playwright/index.mjs"
+          mv "$RUNNER_TEMP/package" "$runtime/browser-commander"
+          "$GITHUB_WORKSPACE/experiments/web-container.sh" lifecycle
           node "$GITHUB_WORKSPACE/experiments/web-bridge.mjs"
       - uses: actions/checkout@v7.0.1
         with:
