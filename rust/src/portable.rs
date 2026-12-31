@@ -46,3 +46,15 @@ pub fn valid_text_size(units: i64) -> bool {
 pub fn fits_chunk(used: i64, size: i64, limit: i64) -> bool {
     return used >= 0 && limit >= used && size >= 0 && size <= limit - used;
 }
+
+pub fn valid_record_size(size: i64) -> bool {
+    return size > 0 && size <= 4194304;
+}
+
+pub fn valid_record_shape(depth: i64, nodes: i64) -> bool {
+    return depth >= 0 && depth <= 128 && nodes >= 0 && nodes <= 65536;
+}
+
+pub fn valid_record_depth(depth: i64) -> bool {
+    return depth >= 0 && depth <= 48;
+}

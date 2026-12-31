@@ -1,3 +1,8 @@
+import {
+  validRecordSize,
+  validRecordShape,
+  validRecordDepth,
+} from './portable.js';
 import { Parser } from 'links-notation';
 import { encodeCompact } from 'lino-objects-codec';
 import { InputFile } from './input-file.js';
@@ -40,7 +45,7 @@ function entries(input, output, visit) {
 // Memoize before descending. Journal snapshots keep their existing tree
 // encoding and never acquire the record-only definition or reference tags.
 function snapshot(value, shared, memo = new Map(), depth = 0) {
-  if (depth > 48) {
+  if (!validRecordDepth(depth)) {
     invalid();
   }
   if (!value || typeof value !== 'object') {
@@ -110,7 +115,7 @@ function checkWire(text, format) {
   if (typeof text !== 'string' || !['json', 'lino'].includes(format)) {
     invalid();
   }
-  if (Buffer.byteLength(text) > 4 * 1024 * 1024) {
+  if (!validRecordSize(Buffer.byteLength(text))) {
     invalid();
   }
   if (format === 'lino' && /[^a-zA-Z0-9_+/:=() .{}~-]/.test(text)) {
@@ -130,7 +135,7 @@ function checkDepth(text) {
     } else if (c === '"') {
       quoted = !quoted;
     } else if (!quoted && '([{'.includes(c)) {
-      if (++depth > 128 || ++nodes > 65536) {
+      if (!validRecordShape(++depth, ++nodes)) {
         invalid();
       }
     } else if (!quoted && ')]}'.includes(c) && --depth < 0) {

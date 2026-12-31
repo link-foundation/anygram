@@ -38,3 +38,17 @@ contract 1
   fitsChunk 1 -1 4 false
   fitsChunk -1 1 4 false
   fitsChunk 9007199254740990 2 9007199254740991 false
+  validRecordSize 0 false
+  validRecordSize 1 true
+  validRecordSize 4194304 true
+  validRecordSize 4194305 false
+  validRecordShape 0 0 true
+  validRecordShape 128 65536 true
+  validRecordShape -1 10 false
+  validRecordShape 129 1 false
+  validRecordShape 1 65537 false
+  validRecordShape 1 -1 false
+  validRecordDepth 0 true
+  validRecordDepth 48 true
+  validRecordDepth 49 false
+  validRecordDepth -1 false

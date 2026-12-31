@@ -26,7 +26,7 @@ var decimalTag = regexp.MustCompile("^(0|-?[1-9][0-9]{0,127})$")
 var compactAlphabet = regexp.MustCompile("^[a-zA-Z0-9_+/:=() .{}~-]+$")
 
 func checkRecord(text, format string) bool {
-	if len(text) > 4<<20 || !utf8.ValidString(text) || (format != "json" && (format != "lino" || !compactAlphabet.MatchString(text))) {
+	if !ValidRecordSize(int64(len(text))) || !utf8.ValidString(text) || (format != "json" && (format != "lino" || !compactAlphabet.MatchString(text))) {
 		return false
 	}
 	quoted, escape := false, false
@@ -47,7 +47,7 @@ func checkRecord(text, format string) bool {
 		case strings.ContainsRune("]})", r):
 			depth--
 		}
-		if depth < 0 || depth > 128 || nodes > 65536 {
+		if !ValidRecordShape(int64(depth), int64(nodes)) {
 			return false
 		}
 	}
@@ -177,7 +177,7 @@ func fieldOrder(key string) uint64 {
 }
 
 func (g recordGraph) validate(v any, depth int) (string, error) {
-	if depth > 48 {
+	if !ValidRecordDepth(int64(depth)) {
 		return "", ErrInvalid
 	}
 	switch x := v.(type) {

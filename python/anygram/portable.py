@@ -45,3 +45,15 @@ def valid_text_size(units):
 
 def fits_chunk(used, size, limit):
     return used >= 0 and limit >= used and size >= 0 and size <= limit - used
+
+
+def valid_record_size(size):
+    return size > 0 and size <= 4194304
+
+
+def valid_record_shape(depth, nodes):
+    return depth >= 0 and depth <= 128 and nodes >= 0 and nodes <= 65536
+
+
+def valid_record_depth(depth):
+    return depth >= 0 and depth <= 48

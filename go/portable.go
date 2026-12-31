@@ -48,3 +48,15 @@ func ValidTextSize(units int64) bool {
 func FitsChunk(used int64, size int64, limit int64) bool {
 	return used >= 0 && limit >= used && size >= 0 && size <= limit - used
 }
+
+func ValidRecordSize(size int64) bool {
+	return size > 0 && size <= 4194304
+}
+
+func ValidRecordShape(depth int64, nodes int64) bool {
+	return depth >= 0 && depth <= 128 && nodes >= 0 && nodes <= 65536
+}
+
+func ValidRecordDepth(depth int64) bool {
+	return depth >= 0 && depth <= 48
+}

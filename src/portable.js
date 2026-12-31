@@ -46,3 +46,15 @@ export function validTextSize(units) {
 export function fitsChunk(used, size, limit) {
   return used >= 0 && limit >= used && size >= 0 && size <= limit - used;
 }
+
+export function validRecordSize(size) {
+  return size > 0 && size <= 4194304;
+}
+
+export function validRecordShape(depth, nodes) {
+  return depth >= 0 && depth <= 128 && nodes >= 0 && nodes <= 65536;
+}
+
+export function validRecordDepth(depth) {
+  return depth >= 0 && depth <= 48;
+}

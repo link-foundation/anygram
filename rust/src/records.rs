@@ -1,6 +1,6 @@
 //! Ordered, tagged record trees. References stay explicit, so cyclic messages
 //! never require reference-counting cycles or recursive expansion.
-use crate::Error;
+use crate::{portable, Error};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use links_notation::{parse_lino_to_links, LiNo};
 use serde_json::{json, Map, Value};
@@ -17,10 +17,10 @@ pub enum Format {
 }
 
 fn check(text: &str, fmt: Format) -> Result<()> {
-    if text.len() > 4 * 1024 * 1024 {
+    if !portable::valid_record_size(text.len() as i64) {
         return Err(Invalid);
     }
-    let (mut depth, mut nodes) = (0i32, 0);
+    let (mut depth, mut nodes) = (0i64, 0);
     let (mut quoted, mut escaped) = (false, false);
     for c in text.bytes() {
         if fmt == Format::Lino && !c.is_ascii_alphanumeric() && !b"_+/:=() .{}~-".contains(&c) {
@@ -38,7 +38,7 @@ fn check(text: &str, fmt: Format) -> Result<()> {
             b']' | b'}' | b')' => depth -= 1,
             _ => (),
         }
-        if !(0..=128).contains(&depth) || nodes > 65536 {
+        if !portable::valid_record_shape(depth, nodes) {
             return Err(Invalid);
         }
     }
@@ -135,8 +135,8 @@ struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
-    fn validate(&mut self, v: &'a Value, depth: usize) -> Result<&'static str> {
-        if depth > 48 {
+    fn validate(&mut self, v: &'a Value, depth: i64) -> Result<&'static str> {
+        if !portable::valid_record_depth(depth) {
             return Err(Invalid);
         }
         match v {

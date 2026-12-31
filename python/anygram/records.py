@@ -10,6 +10,8 @@ from typing import Any, Literal
 from links_notation import Parser
 from links_notation.parser import ParseError
 
+from .portable import valid_record_depth, valid_record_shape, valid_record_size
+
 Format = Literal["lino", "json"]
 UNDEFINED = object()
 _SAFE = 2**53 - 1
@@ -27,7 +29,7 @@ class File:
 
 
 def _check(text: str, fmt: Format) -> None:
-    if fmt not in ("json", "lino") or len(text.encode()) > 4194304:
+    if fmt not in ("json", "lino") or not valid_record_size(len(text.encode())):
         raise ValueError
     if fmt == "lino" and re.search(r"[^a-zA-Z0-9_+/:=() .{}~-]", text):
         raise ValueError
@@ -43,7 +45,7 @@ def _check(text: str, fmt: Format) -> None:
         elif not quoted and c in "([{":
             nodes += 1
             depth += 1
-            if depth > 128 or nodes > 65536:
+            if not valid_record_shape(depth, nodes):
                 raise ValueError
         elif not quoted and c in ")]}":
             depth -= 1
@@ -73,7 +75,7 @@ def _pack(root: Any) -> Any:
     names: dict[int, str] = {}
 
     def walk(v: Any, scan: bool, depth: int = 0) -> Any:
-        if depth > 48:
+        if not valid_record_depth(depth):
             raise ValueError
         if v is UNDEFINED:
             return ["undefined"]

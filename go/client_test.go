@@ -45,6 +45,12 @@ func TestContract(t *testing.T) {
 			got = ValidMessageId(v[0])
 		case "validIntentSize":
 			got = ValidIntentSize(v[0])
+		case "validRecordSize":
+			got = ValidRecordSize(v[0])
+		case "validRecordShape":
+			got = ValidRecordShape(v[0], v[1])
+		case "validRecordDepth":
+			got = ValidRecordDepth(v[0])
 		case "fitsChunk":
 			got = FitsChunk(v[0], v[1], v[2])
 		case "validTextSize":
