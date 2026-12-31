@@ -50,10 +50,14 @@ function addRoute(state, syntax, features, test) {
   );
 }
 
-async function named(state, test) {
+async function named(state, test, dispatch = test) {
   const evidence = await read(test);
+  const suite = dispatch === test ? evidence : await read(dispatch);
+  assert.ok(suite.includes('bot-methods.lino'), dispatch);
+  if (dispatch !== test) {
+    assert.ok(evidence.includes(`"${state.repository.split('/')[0]}"`), test);
+  }
   for (const fixture of [
-    'bot-methods.lino',
     'bot-wire.json',
     'send.json',
     'edit.json',
@@ -61,7 +65,7 @@ async function named(state, test) {
   ]) {
     assert.ok(evidence.includes(fixture), test);
   }
-  addRoute(state, 'named', state.methods, test);
+  addRoute(state, 'named', state.methods, dispatch);
   for (const name of state.receipts) {
     state.checked.add(name);
   }
@@ -95,7 +99,7 @@ async function record(state, route, packages, dependencies) {
   assert.ok((await read(test)).includes('bot-wire.json'), test);
   addRoute(state, style, ['getMe', 'sendMessage'], test);
   if (file !== 'missing') {
-    await named(state, file);
+    await named(state, file, route[5]);
   }
 }
 

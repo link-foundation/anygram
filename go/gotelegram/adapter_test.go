@@ -2,6 +2,10 @@ package gotelegram
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -55,4 +59,33 @@ func compare(t *testing.T, guarded bool) {
 
 func TestEnvelope(t *testing.T) {
 	sdktest.Envelope(t, New, func(a *Adapter) error { _, err := a.GetMe(context.Background()); return err })
+}
+
+// Compare the pinned request with the Anygram binding without making a write.
+func TestStickerDeletionForm(t *testing.T) {
+	var forms []url.Values
+	transport := sdktest.Transport(func(req *http.Request) (*http.Response, error) {
+		defer req.Body.Close()
+		defer sdktest.ParseFields(t, req)()
+		forms = append(forms, req.PostForm)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"result":true}`))}, nil
+	})
+	direct, err := bot.New("1:fixture", bot.WithSkipGetMe(), bot.WithHTTPClient(time.Second, transport))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = direct.DeleteChatStickerSet(t.Context(), &bot.DeleteChatStickerSetParams{ChatID: 1}); err != nil {
+		t.Fatal(err)
+	}
+	checked, err := NewMethods("1:fixture", transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = checked.DeleteChatStickerSet(t.Context(), map[string]any{"chat_id": 1}); err != nil {
+		t.Fatal(err)
+	}
+	if len(forms) != 2 || forms[1].Encode() != "chat_id=1" {
+		t.Fatal(forms)
+	}
+	t.Logf("direct %q, checked %q", forms[0].Encode(), forms[1].Encode())
 }

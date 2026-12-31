@@ -18,7 +18,8 @@ route go mymmrac/telego github.com/mymmrac/telego v1.14.0 context delegated simu
 route go mymmrac/telego github.com/mymmrac/telego v1.14.0 named delegated simulated named-suite checked-named go/methods_test.go
 coverage go mymmrac/telego simulated 194 194 0 36 158 0 partial
 route go go-telegram/bot github.com/go-telegram/bot v1.33.0 context delegated simulated getMe sendMessage checked-pair go/gotelegram/adapter_test.go
-coverage go go-telegram/bot simulated 2 194 192 2 192 0 partial
+route go go-telegram/bot github.com/go-telegram/bot v1.33.0 named delegated simulated named-suite checked-named go/gotelegram/methods_test.go
+coverage go go-telegram/bot simulated 194 194 0 36 158 0 partial
 coverage go enetx/tg unassessed 0 194 194 0 194 0 unknown
 coverage go meinside/telegram-bot-go unassessed 0 194 194 0 194 0 unknown
 coverage go zzisler/gogrammy unassessed 0 194 194 0 194 0 unknown

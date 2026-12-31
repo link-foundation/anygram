@@ -5,7 +5,7 @@ named python native native python/test_anygram.py
 named rust native native rust/src/methods_test.rs
 sdk python aiogram/aiogram aiogram python/test_sdk_methods.py
 sdk python python-telegram-bot/python-telegram-bot python-telegram-bot python/test_sdk_methods.py
-sdk go go-telegram/bot github.com/go-telegram/bot missing
+sdk go go-telegram/bot github.com/go-telegram/bot go/methods_test.go go/gotelegram/methods_test.go
 sdk go paulsonoflars/gotgbot github.com/PaulSonOfLars/gotgbot/v2 go/methods_test.go
 sdk go mr-linch/go-tg github.com/mr-linch/go-tg go/methods_test.go
 sdk go mymmrac/telego github.com/mymmrac/telego go/methods_test.go
