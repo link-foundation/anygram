@@ -92,6 +92,12 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     if result["state"] == "uncertain" {
         return Ok(WebResult::Uncertain { key });
     }
+    let sent = serde_json::to_value(request).map_err(|_| Error::Invalid)?;
+    for field in ["account", "peer", "topic", "client", "operation"] {
+        if result.get(field).is_some() && result.get(field) != sent.get(field) {
+            return Err(Error::Response);
+        }
+    }
     if matches!(request.operation, Operation::Archive | Operation::Unarchive) {
         let archived = request.operation == Operation::Archive;
         if result["state"] != "verified"
@@ -176,7 +182,7 @@ impl WebRequest<'_> {
             || number(self.peer).is_none()
             || self
                 .topic
-                .is_some_and(|s| !number(s).is_some_and(|id| id > 0))
+                .is_some_and(|s| !number(s).is_some_and(server_message_id))
         {
             return false;
         }

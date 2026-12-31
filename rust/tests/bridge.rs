@@ -65,8 +65,10 @@ async fn bridge() {
                 key: "pending".into()
             }
         );
-        request.key = "wrong";
-        assert!(web(path, &request).await.unwrap_err().ambiguous());
+        for key in ["wrong", "account", "client", "peer", "topic", "operation"] {
+            request.key = key;
+            assert!(web(path, &request).await.unwrap_err().ambiguous());
+        }
         request.operation = Operation::Reply;
         request.key = "reply";
         assert_eq!(
@@ -156,6 +158,9 @@ async fn reject_before_start() {
     req.peer = "-9223372036854775809";
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.peer = "-100";
+    req.topic = Some("2147483648");
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.topic = None;
     req.message = Some("2147483648");
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.message = Some("7");

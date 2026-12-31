@@ -72,7 +72,29 @@ function mutation(r) {
       state: 'verified',
     };
   }
+  return edit(r);
+}
+
+function edit(r) {
+  const scope = {
+    account: r.account,
+    client: r.client,
+    peer: r.peer,
+    topic: r.topic,
+    operation: r.operation,
+  };
+  const other = {
+    account: '2',
+    client: r.client === 'a' ? 'k' : 'a',
+    peer: '-101',
+    topic: '8',
+    operation: 'send',
+  };
+  if (Object.hasOwn(other, r.key)) {
+    scope[r.key] = other[r.key];
+  }
   return {
+    ...scope,
     key: r.key,
     message: r.key === 'wrong' ? '8' : '7',
     state: r.key === 'pending' ? 'uncertain' : 'verified',

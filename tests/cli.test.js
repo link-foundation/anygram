@@ -345,6 +345,7 @@ it('rejects invalid browser targets and missing consent before starting a helper
     { message: '2147483648' },
     { account: '01' },
     { topic: '-1' },
+    { topic: '2147483648' },
     { text: '🙂'.repeat(2049) },
     { key: '🙂'.repeat(65) },
     { operation: 'delete' },

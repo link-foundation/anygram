@@ -459,6 +459,9 @@ it('selects a Web K channel message by its local ID and checks server IDs', asyn
     delete session.channel;
     await assert.rejects(invoke(request), { reason: 'unknown-peer-kind' });
     session.channel = true;
+    await assert.rejects(invoke({ ...request, topic: '2147483648' }), {
+      reason: 'invalid-target',
+    });
     await assert.rejects(invoke({ ...request, message: '4294967303' }), {
       reason: 'invalid-message',
     });

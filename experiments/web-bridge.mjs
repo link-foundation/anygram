@@ -46,7 +46,16 @@ for (const client of ['a', 'k']) {
     key: 'pending',
     state: 'uncertain',
   });
-  await assert.rejects(run('wrong'));
+  for (const key of [
+    'wrong',
+    'account',
+    'client',
+    'peer',
+    'topic',
+    'operation',
+  ]) {
+    await assert.rejects(run(key), /Unknown browser result/);
+  }
   assert.deepEqual(await run('reply', 'reply'), {
     key: 'reply',
     state: 'verified',

@@ -21,6 +21,9 @@ export const webOperations = Object.freeze([
   'unreact',
 ]);
 
+export const validWebTopic = (topic) =>
+  topic === undefined || (positive(topic) && serverMessageId(Number(topic)));
+
 export const isArchive = (operation) =>
   operation === 'archive' || operation === 'unarchive';
 
@@ -66,11 +69,7 @@ export function webProblem(r) {
   if (!['a', 'k'].includes(r?.client) || !webOperations.includes(r.operation)) {
     return 'unsupported-operation';
   }
-  if (
-    !positive(r.account) ||
-    !identifier(r.peer) ||
-    (r.topic !== undefined && !positive(r.topic))
-  ) {
+  if (!positive(r.account) || !identifier(r.peer) || !validWebTopic(r.topic)) {
     return 'invalid-target';
   }
   if (!wellFormed(r.key) || !validIntentSize(r.key.length)) {

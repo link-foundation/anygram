@@ -1,6 +1,7 @@
 import { identifier, positive } from '../telegram-id.js';
 import {
   webProblem,
+  validWebTopic,
   matchesMessage,
   isArchive,
   matchesArchive,
@@ -27,7 +28,7 @@ export function webRequest(profile, o) {
   requireOption(!isPin(o.command) || o.text === undefined);
   requireOption(positive(profile.identity) && identifier(o.chat));
   requireOption(/^[a-zA-Z0-9_-]{1,128}$/.test(o.key ?? ''));
-  requireOption(o.topic === undefined || /^[1-9]\d{0,9}$/.test(o.topic));
+  requireOption(validWebTopic(o.topic));
   return {
     client,
     account: profile.identity,
@@ -43,7 +44,8 @@ export function webRequest(profile, o) {
 
 // No shell, arguments or inherited Telegram API credentials. A lost child
 // response leaves the intent unresolved and must never select a second route.
-export function runHelper(path, request, signal) {
+export function runHelper(path, input, signal) {
+  const request = { ...input };
   requireOption(!webProblem(request));
   requireOption(typeof path === 'string' && isAbsolute(path));
   const body = JSON.stringify({ version: 1, request });
@@ -89,7 +91,13 @@ function verifiedResult(request, result) {
   if (state === 'uncertain') {
     return { key, state };
   }
-  if (state !== 'verified') {
+  if (
+    state !== 'verified' ||
+    ['account', 'peer', 'topic', 'client', 'operation'].some(
+      (field) =>
+        Object.hasOwn(result, field) && result[field] !== request[field]
+    )
+  ) {
     return;
   }
   if (isArchive(request.operation)) {

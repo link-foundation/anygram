@@ -273,10 +273,7 @@ export async function readWebEvidence(client, input, signal, hints = {}) {
     availableFree: hints.availableFree,
   };
   signal.throwIfAborted();
-  if (
-    webProblem(request) ||
-    (request.topic && !serverMessageId(Number(request.topic)))
-  ) {
+  if (webProblem(request)) {
     return;
   }
   const me = await client.getMe({ signal });

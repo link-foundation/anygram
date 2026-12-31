@@ -64,6 +64,11 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         raise TelegramError("bridge")
     if result["state"] == "uncertain":
         return WebResult(request["key"], "uncertain")
+    for field in ("account", "peer", "topic", "client", "operation"):
+        if field in result and (
+            field not in request or result[field] != request.get(field)
+        ):
+            raise TelegramError("bridge")
     if request["operation"] in ("archive", "unarchive"):
         archived = request["operation"] == "archive"
         if (
@@ -134,7 +139,13 @@ def _valid(request: WebRequest) -> bool:
         or not valid_intent_size(_units(request.get("key")))
         or not _id(request.get("account"))
         or not _id(request.get("peer"), False)
-        or ("topic" in request and not _id(request["topic"]))
+        or (
+            "topic" in request
+            and (
+                not _id(request["topic"])
+                or not server_message_id(int(request["topic"]))
+            )
+        )
     ):
         return False
     operation = request.get("operation")

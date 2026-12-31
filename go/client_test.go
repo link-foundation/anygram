@@ -154,7 +154,7 @@ func TestBridge(t *testing.T) {
 				t.Fatal(client, receipt, err)
 			}
 		}
-		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": ""} {
+		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": "", "account": "", "client": "", "peer": "", "topic": "", "operation": ""} {
 			request.Key = key
 			got, err := Web(context.Background(), path, request)
 			if (err != nil) != (state == "") || got.State != state || (got.Message == "7") != (state == "verified") {
@@ -306,6 +306,7 @@ func TestRejectBeforeHelperStart(t *testing.T) {
 		func(r *WebRequest) { r.Peer = "-9223372036854775809" },
 		func(r *WebRequest) { r.Account = "01" },
 		func(r *WebRequest) { r.Topic = "-1" },
+		func(r *WebRequest) { r.Topic = "2147483648" },
 		func(r *WebRequest) { r.Text = strings.Repeat("🙂", 2049) },
 		func(r *WebRequest) { r.Key = strings.Repeat("🙂", 65) },
 		func(r *WebRequest) { r.Operation = "delete" },

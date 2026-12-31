@@ -52,10 +52,15 @@ func units(s string) int64 {
 	return count
 }
 
+func webMessageID(raw string) bool {
+	id, err := strconv.ParseInt(raw, 10, 64)
+	return err == nil && strconv.FormatInt(id, 10) == raw && ServerMessageId(id)
+}
+
 func (r WebRequest) valid() bool {
 	if (r.Client != "a" && r.Client != "k") || !ValidIntentSize(units(r.Key)) ||
 		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
-		(r.Topic != "" && !webNumber(r.Topic, true)) {
+		(r.Topic != "" && !webMessageID(r.Topic)) {
 		return false
 	}
 	if r.Operation == "archive" || r.Operation == "unarchive" {
@@ -65,11 +70,8 @@ func (r WebRequest) valid() bool {
 		if r.Message != "" {
 			return false
 		}
-	} else {
-		id, err := strconv.ParseInt(r.Message, 10, 64)
-		if err != nil || strconv.FormatInt(id, 10) != r.Message || !ServerMessageId(id) {
-			return false
-		}
+	} else if !webMessageID(r.Message) {
+		return false
 	}
 	switch r.Operation {
 	case "reaction", "unreact":
@@ -134,19 +136,29 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	if result.State == "uncertain" {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
+	var fields struct{ Result map[string]json.RawMessage }
+	if json.Unmarshal(data, &fields) != nil {
+		return WebResult{}, unknown
+	}
+	for field, want := range map[string]string{"account": request.Account, "peer": request.Peer, "topic": request.Topic, "client": request.Client, "operation": request.Operation} {
+		if raw, present := fields.Result[field]; present {
+			var got string
+			if want == "" || json.Unmarshal(raw, &got) != nil || got != want {
+				return WebResult{}, unknown
+			}
+		}
+	}
 	if request.Operation == "archive" || request.Operation == "unarchive" {
 		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || *result.Archived != (request.Operation == "archive") {
 			return WebResult{}, unknown
 		}
-		var fields struct{ Result map[string]json.RawMessage }
-		if json.Unmarshal(data, &fields) != nil || fields.Result["message"] != nil || fields.Result["topic"] != nil {
+		if fields.Result["message"] != nil {
 			return WebResult{}, unknown
 		}
 		return WebResult{Key: request.Key, State: result.State, Peer: result.Peer, Archived: result.Archived}, nil
 	}
 	result.Peer, result.Archived = "", nil
-	id, err := strconv.ParseInt(result.Message, 10, 64)
-	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) {
+	if result.State != "verified" || !webMessageID(result.Message) {
 		return WebResult{}, unknown
 	}
 	if request.Operation == "reaction" || request.Operation == "unreact" {
@@ -169,7 +181,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 			return WebResult{}, unknown
 		}
 	case "send", "search":
-		if result.ReplyTo != "" {
+		if fields.Result["replyTo"] != nil {
 			return WebResult{}, unknown
 		}
 	default:

@@ -331,10 +331,11 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 await web(helper, request), WebResult("pending", "uncertain")
             )
-            request["key"] = "wrong"
-            with self.assertRaises(TelegramError) as error:
-                await web(helper, request)
-            self.assertTrue(error.exception.ambiguous)
+            for key in ("wrong", "account", "client", "peer", "topic", "operation"):
+                request["key"] = key
+                with self.assertRaises(TelegramError) as error:
+                    await web(helper, request)
+                self.assertTrue(error.exception.ambiguous)
 
             request["operation"] = "reply"
             request["key"] = "reply"
@@ -413,6 +414,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             {"peer": "-9223372036854775809"},
             {"text": "🙂" * 2049},
             {"topic": "-1"},
+            {"topic": "2147483648"},
             {"key": "🙂" * 65},
             {"operation": "delete"},
             {"operation": "archive"},
