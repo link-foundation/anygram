@@ -16,7 +16,7 @@ import (
 )
 
 func TestUploads(t *testing.T) {
-	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
+	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		t.Run(string(b), b.checkUploads)
 	}
 }

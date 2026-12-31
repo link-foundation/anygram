@@ -109,7 +109,7 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
 
 it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
   const source = await read('contracts/sdk.lino');
-  assert.equal(new Parser().parse(source).length, 17);
+  assert.equal(new Parser().parse(source).length, 18);
   const [header, ...records] = source
     .trim()
     .split('\n')
@@ -150,6 +150,7 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
       'github.com/PaulSonOfLars/gotgbot/v2',
       'github.com/mr-linch/go-tg',
       'github.com/mymmrac/telego',
+      'github.com/go-telegram-bot-api/telegram-bot-api/v5',
     ]
   );
   for (const [, lang, sdk, version, , test] of adapters) {
@@ -512,8 +513,8 @@ it('counts each bot method once and keeps unassessed competitors visible', async
   }
   assert.equal(sources.size + native.size, 0);
   assert.deepEqual(Object.fromEntries(counts), {
-    'simulated 194 87': 15,
-    'unassessed 0 0': 68,
+    'simulated 194 87': 16,
+    'unassessed 0 0': 67,
   });
   assert.equal(rows.at(-1), 'union simulated 194 194 0 87 107 0 partial');
 });

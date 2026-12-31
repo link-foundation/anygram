@@ -31,7 +31,9 @@ coverage go mr-linch/go-tg simulated 194 194 0 87 107 0 partial
 coverage go temoon/telegram-bots-api unassessed 0 194 194 0 194 0 unknown
 coverage go NicoNex/echotron unassessed 0 194 194 0 194 0 unknown
 coverage go tucnak/telebot unassessed 0 194 194 0 194 0 unknown
-coverage go go-telegram-bot-api/telegram-bot-api unassessed 0 194 194 0 194 0 unknown
+route go go-telegram-bot-api/telegram-bot-api github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1 context delegated simulated getMe sendMessage checked-pair go/tgbotapi/adapter_test.go
+route go go-telegram-bot-api/telegram-bot-api github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1 named delegated simulated named-suite checked-named go/methods_test.go
+coverage go go-telegram-bot-api/telegram-bot-api simulated 194 194 0 87 107 0 partial
 coverage go gotd/td unassessed 0 194 194 0 194 0 unknown
 coverage go xelaj/mtproto unassessed 0 194 194 0 194 0 unknown
 coverage go celestix/gotgproto unassessed 0 194 194 0 194 0 unknown

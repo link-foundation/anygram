@@ -4,6 +4,7 @@ go 1.26.11
 
 require (
 	github.com/PaulSonOfLars/gotgbot/v2 v2.0.0-rc.37
+	github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1
 	github.com/go-telegram/bot v1.33.0
 	github.com/link-foundation/links-notation/go v0.36.0
 	github.com/mr-linch/go-tg v0.18.0

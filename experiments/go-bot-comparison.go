@@ -20,6 +20,7 @@ import (
 	"time"
 
 	paul "github.com/PaulSonOfLars/gotgbot/v2"
+	v5 "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/link-foundation/anygram/go"
@@ -27,6 +28,7 @@ import (
 	"github.com/link-foundation/anygram/go/gotg"
 	"github.com/link-foundation/anygram/go/gotgbot"
 	"github.com/link-foundation/anygram/go/telego"
+	"github.com/link-foundation/anygram/go/tgbotapi"
 	tg "github.com/mr-linch/go-tg"
 	mm "github.com/mymmrac/telego"
 	ta "github.com/mymmrac/telego/telegoapi"
@@ -116,6 +118,16 @@ func open(name, mode string, transport http.RoundTripper) call {
 		a, err := gotg.New(token, transport)
 		check(err)
 		return typed(a.GetMe, id)
+	case "tgbotapi":
+		id := func(me v5.User) int64 { return me.ID }
+		if original {
+			c := &v5.BotAPI{Token: token, Client: client}
+			c.SetAPIEndpoint(v5.APIEndpoint)
+			return typed(func(context.Context) (v5.User, error) { return c.GetMe() }, id)
+		}
+		a, err := tgbotapi.New(token, transport)
+		check(err)
+		return typed(a.GetMe, id)
 	case "telego":
 		id := func(me *mm.BotFullInfo) int64 { return me.ID }
 		if original {
@@ -183,7 +195,7 @@ func main() {
 	check(err)
 	fmt.Println("  comparison getMe synthetic-http", runtime.Version(), samples)
 	fmt.Println("  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs accepted502")
-	for _, name := range []string{"native", "go-telegram", "gotgbot", "go-tg", "telego"} {
+	for _, name := range []string{"native", "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		for _, mode := range []string{"original", "anygram"} {
 			if name == "native" && mode == "original" {
 				continue

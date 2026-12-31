@@ -17,6 +17,7 @@ import (
 	"github.com/link-foundation/anygram/go/gotgbot"
 	"github.com/link-foundation/anygram/go/internal/sdktest"
 	"github.com/link-foundation/anygram/go/telego"
+	"github.com/link-foundation/anygram/go/tgbotapi"
 )
 
 type backend string
@@ -53,6 +54,13 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 		}
 		return client.Methods(), func() {}
 	}
+	if b == "tgbotapi" {
+		client, err := tgbotapi.New(b.token(), transport)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client.Methods(), func() {}
+	}
 	if b == "go-tg" {
 		client, err := gotg.New("1:fixture", transport)
 		if err != nil {
@@ -71,7 +79,7 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 }
 
 func TestMethods(t *testing.T) {
-	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		t.Run(string(b), b.checkMethods)
 	}
 }
@@ -203,7 +211,7 @@ func TestNamedIdentity(t *testing.T) {
 	if err = json.Unmarshal(data, &rows); err != nil {
 		t.Fatal(err)
 	}
-	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
+	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response json.RawMessage
 			methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
@@ -230,7 +238,7 @@ func TestNamedSend(t *testing.T) {
 	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 15 {
 		t.Fatal(err, len(rows))
 	}
-	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
+	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response string
 			methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
@@ -283,7 +291,7 @@ func TestNamedEdit(t *testing.T) {
 	}
 	cases = append(cases, lookups...)
 	cases = append(cases, sdktest.Mutations(t, "testdata/mutations.json")...)
-	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
+	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response string
 			calls := 0
