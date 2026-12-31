@@ -37,3 +37,32 @@ async fn bridge() {
         assert!(web(path, &request).await.unwrap_err().ambiguous());
     }
 }
+
+#[tokio::test]
+async fn reject_before_start() {
+    let missing = std::env::temp_dir()
+        .join("anygram-absent-directory")
+        .join("missing");
+    let mut req = WebRequest {
+        key: "ok",
+        client: Client::K,
+        account: "1",
+        peer: "-100",
+        operation: Operation::Edit,
+        message: Some("7"),
+        text: Some("🙂"),
+        topic: None,
+        write: false,
+    };
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.write = true;
+    req.peer = "-9223372036854775809";
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.peer = "-100";
+    req.message = Some("2147483648");
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.message = Some("7");
+    let long = "🙂".repeat(2049);
+    req.text = Some(&long);
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+}

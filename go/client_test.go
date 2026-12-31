@@ -43,6 +43,10 @@ func TestContract(t *testing.T) {
 			got = InWindow(v[0], v[1], v[2])
 		case "validMessageId":
 			got = ValidMessageId(v[0])
+		case "validIntentSize":
+			got = ValidIntentSize(v[0])
+		case "validTextSize":
+			got = ValidTextSize(v[0])
 		case "serverMessageId":
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
@@ -183,5 +187,25 @@ func TestSendDestination(t *testing.T) {
 	}
 	if err := send(); !errors.As(err, &failure) || !failure.Ambiguous || calls != 5 {
 		t.Fatal("accepted wrong text", err)
+	}
+}
+
+func TestRejectBeforeHelperStart(t *testing.T) {
+	missing := t.TempDir() + "/missing"
+	for _, change := range []func(*WebRequest){
+		func(r *WebRequest) { r.Write = false },
+		func(r *WebRequest) { r.Message = "2147483648" },
+		func(r *WebRequest) { r.Peer = "-9223372036854775809" },
+		func(r *WebRequest) { r.Account = "01" },
+		func(r *WebRequest) { r.Topic = "-1" },
+		func(r *WebRequest) { r.Text = strings.Repeat("🙂", 2049) },
+		func(r *WebRequest) { r.Key = strings.Repeat("🙂", 65) },
+		func(r *WebRequest) { r.Operation = "delete" },
+	} {
+		request := WebRequest{Key: "ok", Account: "1", Client: "a", Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
+		change(&request)
+		if _, err := Web(context.Background(), missing, request); !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
 	}
 }

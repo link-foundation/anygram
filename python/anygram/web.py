@@ -3,11 +3,12 @@
 import asyncio
 import json
 import os
+import re
 from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
 
 from . import TelegramError
-from .portable import server_message_id
+from .portable import server_message_id, valid_intent_size, valid_text_size
 
 
 class WebRequest(TypedDict):
@@ -54,11 +55,52 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
     return WebResult(request["key"], "verified", message)
 
 
+def _id(value: object, positive: bool = True) -> bool:
+    return (
+        isinstance(value, str)
+        and re.fullmatch(r"-?[1-9][0-9]{0,18}", value) is not None
+        and (not positive or int(value) > 0)
+        and -(2**63) <= int(value) < 2**63
+    )
+
+
+def _units(value: object) -> int:
+    return len(value.encode("utf-16-le")) // 2 if isinstance(value, str) else 0
+
+
+def _valid(request: WebRequest) -> bool:
+    if (
+        request.get("client") not in ("a", "k")
+        or not valid_intent_size(_units(request.get("key")))
+        or not _id(request.get("account"))
+        or not _id(request.get("peer"), False)
+        or ("topic" in request and not _id(request["topic"]))
+    ):
+        return False
+    operation = request.get("operation")
+    if operation == "send":
+        if "message" in request:
+            return False
+    elif not _id(request.get("message")) or not server_message_id(
+        int(request["message"])
+    ):
+        return False
+    if operation == "inspect":
+        return request.get("write", False) is False and "text" not in request
+    return (
+        operation in ("send", "edit")
+        and request.get("write") is True
+        and valid_text_size(_units(request.get("text")))
+    )
+
+
 async def web(executable: str, request: WebRequest) -> WebResult:
     # Snapshot before yielding so the result cannot be rebound by the caller.
     request = request.copy()
+    if not _valid(request):
+        raise ValueError("Invalid bridge request")
     body = json.dumps({"version": 1, "request": request}, ensure_ascii=False).encode()
-    if not os.path.isabs(executable) or not request.get("key") or len(body) > 65536:
+    if not os.path.isabs(executable) or len(body) > 65536:
         raise ValueError("Invalid bridge request")
     pipe = asyncio.subprocess.PIPE
     child = await asyncio.create_subprocess_exec(

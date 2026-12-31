@@ -1,0 +1,43 @@
+import { serverMessageId, validIntentSize, validTextSize } from './portable.js';
+
+import { identifier, positive } from './telegram-id.js';
+
+// Validate the same shape before starting a helper and at the mounted route.
+export function webProblem(r) {
+  if (
+    !['a', 'k'].includes(r?.client) ||
+    !['inspect', 'edit', 'send'].includes(r.operation)
+  ) {
+    return 'unsupported-operation';
+  }
+  if (
+    !positive(r.account) ||
+    !identifier(r.peer) ||
+    (r.topic !== undefined && !positive(r.topic))
+  ) {
+    return 'invalid-target';
+  }
+  if (typeof r.key !== 'string' || !validIntentSize(r.key.length)) {
+    return 'missing-intent';
+  }
+  return contentProblem(r);
+}
+
+function contentProblem(r) {
+  if (
+    r.operation === 'send'
+      ? r.message !== undefined
+      : !positive(r.message) || !serverMessageId(Number(r.message))
+  ) {
+    return 'invalid-message';
+  }
+  if (
+    r.operation === 'inspect'
+      ? (r.write !== undefined && r.write !== false) || r.text !== undefined
+      : r.write !== true ||
+        typeof r.text !== 'string' ||
+        !validTextSize(r.text.length)
+  ) {
+    return 'write-consent';
+  }
+}

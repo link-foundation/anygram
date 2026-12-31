@@ -33,3 +33,11 @@ def server_failure(code):
 
 def server_message_id(id):
     return id > 0 and id <= 2147483647
+
+
+def valid_intent_size(units):
+    return units > 0 and units <= 128
+
+
+def valid_text_size(units):
+    return units > 0 and units <= 4096

@@ -1,16 +1,14 @@
 // A read-only migration boundary for history-to-markdown and chat-users.
 // The host resolves an authorized peer and owns the protected output directory.
 import { encodeCompact } from 'lino-objects-codec';
+import { positive } from '../src/telegram-id.js';
 import { digest } from '../src/journal.js';
 
 function exact(id) {
   if (typeof id === 'number' && !Number.isSafeInteger(id)) {
     throw new RangeError('Imprecise identifier');
   }
-  if (
-    !/^[1-9]\d{0,18}$/.test(String(id)) ||
-    BigInt(id) > 9223372036854775807n
-  ) {
+  if (!positive(String(id))) {
     throw new RangeError('Invalid identifier');
   }
   return String(id);

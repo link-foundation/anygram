@@ -34,3 +34,11 @@ export function serverFailure(code) {
 export function serverMessageId(id) {
   return id > 0 && id <= 2147483647;
 }
+
+export function validIntentSize(units) {
+  return units > 0 && units <= 128;
+}
+
+export function validTextSize(units) {
+  return units > 0 && units <= 4096;
+}

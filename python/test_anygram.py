@@ -20,6 +20,8 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "serverFailure": portable.server_failure,
             "inWindow": portable.in_window,
             "validMessageId": portable.valid_message_id,
+            "validIntentSize": portable.valid_intent_size,
+            "validTextSize": portable.valid_text_size,
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
             "nextOffset": portable.next_offset,
@@ -75,6 +77,32 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(TelegramError) as error:
                 await web(helper, request)
             self.assertTrue(error.exception.ambiguous)
+
+    async def test_reject_before_start(self):
+        helper = str(Path(__file__).resolve() / "missing")
+        for patch in [
+            {"write": False},
+            {"account": "01"},
+            {"message": "2147483648"},
+            {"peer": "-9223372036854775809"},
+            {"text": "🙂" * 2049},
+            {"topic": "-1"},
+            {"key": "🙂" * 65},
+            {"operation": "delete"},
+        ]:
+            request: WebRequest = {
+                "key": "ok",
+                "client": "a",
+                "account": "1",
+                "peer": "-100",
+                "operation": "edit",
+                "message": "7",
+                "text": "🙂",
+                "write": True,
+            }
+            request.update(patch)
+            with self.assertRaises(ValueError):
+                await web(helper, request)
 
     async def test_client(self):
         async def handler(request):

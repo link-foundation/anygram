@@ -1,3 +1,4 @@
+import { identifier } from '../telegram-id.js';
 import { serverMessageId } from '../portable.js';
 import { makeConfig } from 'lino-arguments';
 import { checkDocument, Parser } from 'links-notation';
@@ -129,7 +130,7 @@ function validateValues(o, mutation) {
     );
   }
   if (o.chat) {
-    requireOption(/^(?:@[a-zA-Z0-9_]+|-?[1-9]\d{0,18})$/.test(o.chat));
+    requireOption(/^@[a-zA-Z0-9_]+$/.test(o.chat) || identifier(o.chat));
   }
   const limit = Number(o.limit ?? 20);
   requireOption(Number.isInteger(limit) && limit >= 1 && limit <= 100);

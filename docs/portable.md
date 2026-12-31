@@ -117,4 +117,6 @@ anygram inspect --backend web-k --account personal --chat -100123 --message 42 -
 anygram edit --backend web-k --account personal --chat -100123 --topic 5 --message 42 --key edit-42 --text revised --dry-run
 ```
 
+The bridge rejects malformed targets and absent write consent before launching any executable. Account and topic are positive signed 64-bit decimal strings. Peer is a nonzero signed 64-bit decimal string. Inspect and edit require a positive server message ID up to 2147483647. Send has no prior message. For edit or send, supply explicit write consent and 1–4096 UTF-16 units of plain text. The intent key must have 1–128 UTF-16 units. Inspect takes neither text nor write consent.
+
 Use the same intent key to reconcile uncertainty. New keys represent new operations. A helper failure or cancellation proves no absence. The fixtures use synthetic identities and server observations. No authenticated Telegram driver or browser account is bundled.

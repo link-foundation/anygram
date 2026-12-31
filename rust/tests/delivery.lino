@@ -22,3 +22,11 @@ contract 1
   serverMessageId 2147483647 true
   serverMessageId 2147483648 false
   serverMessageId 4294967338 false
+  validIntentSize 0 false
+  validIntentSize 1 true
+  validIntentSize 128 true
+  validIntentSize 129 false
+  validTextSize 0 false
+  validTextSize 1 true
+  validTextSize 4096 true
+  validTextSize 4097 false

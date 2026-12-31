@@ -34,3 +34,11 @@ pub fn server_failure(code: i64) -> bool {
 pub fn server_message_id(id: i64) -> bool {
     return id > 0 && id <= 2147483647;
 }
+
+pub fn valid_intent_size(units: i64) -> bool {
+    return units > 0 && units <= 128;
+}
+
+pub fn valid_text_size(units: i64) -> bool {
+    return units > 0 && units <= 4096;
+}

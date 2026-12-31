@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 type WebRequest struct {
@@ -28,10 +30,52 @@ type WebResult struct {
 	Message string `json:"message,omitempty"`
 }
 
+func webNumber(s string, positive bool) bool {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return err == nil && id != 0 && (!positive || id > 0) && strconv.FormatInt(id, 10) == s
+}
+
+func units(s string) int64 {
+	if !utf8.ValidString(s) {
+		return -1
+	}
+	var count int64
+	for _, r := range s {
+		count += int64(utf16.RuneLen(r))
+	}
+	return count
+}
+
+func (r WebRequest) valid() bool {
+	if (r.Client != "a" && r.Client != "k") || !ValidIntentSize(units(r.Key)) ||
+		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
+		(r.Topic != "" && !webNumber(r.Topic, true)) {
+		return false
+	}
+	if r.Operation == "send" {
+		if r.Message != "" {
+			return false
+		}
+	} else {
+		id, err := strconv.ParseInt(r.Message, 10, 64)
+		if err != nil || strconv.FormatInt(id, 10) != r.Message || !ServerMessageId(id) {
+			return false
+		}
+	}
+	switch r.Operation {
+	case "inspect":
+		return !r.Write && r.Text == ""
+	case "edit", "send":
+		return r.Write && ValidTextSize(units(r.Text))
+	default:
+		return false
+	}
+}
+
 // Web uses one trusted local helper per operation. Never retry on process exit.
 func Web(ctx context.Context, executable string, request WebRequest) (WebResult, error) {
 	var empty WebResult
-	if !filepath.IsAbs(executable) || request.Key == "" {
+	if !filepath.IsAbs(executable) || !request.valid() {
 		return empty, ErrInvalid
 	}
 	payload, err := json.Marshal(map[string]any{"version": 1, "request": request})

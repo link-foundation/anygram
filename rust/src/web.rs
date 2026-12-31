@@ -1,6 +1,9 @@
 //! Explicit Browser Commander v1 bridge. Dropping the future kills the helper.
 //! Treat an interrupted write as unresolved and reconcile with the same key.
-use super::{portable::server_message_id, Error};
+use super::{
+    portable::{server_message_id, valid_intent_size, valid_text_size},
+    Error,
+};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::{path::Path, process::Stdio};
@@ -67,10 +70,47 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     Ok(WebResult::Verified { key, message })
 }
 
+fn number(raw: &str) -> Option<i64> {
+    raw.parse::<i64>()
+        .ok()
+        .filter(|n| *n != 0 && n.to_string() == raw)
+}
+
+impl WebRequest<'_> {
+    fn valid(&self) -> bool {
+        if !valid_intent_size(self.key.encode_utf16().count() as i64)
+            || !number(self.account).is_some_and(|id| id > 0)
+            || number(self.peer).is_none()
+            || self
+                .topic
+                .is_some_and(|s| !number(s).is_some_and(|id| id > 0))
+        {
+            return false;
+        }
+        if self.operation == Operation::Send {
+            if self.message.is_some() {
+                return false;
+            }
+        } else if !self.message.and_then(number).is_some_and(server_message_id) {
+            return false;
+        }
+        if self.operation == Operation::Inspect {
+            return !self.write && self.text.is_none();
+        }
+        self.write
+            && self
+                .text
+                .is_some_and(|s| valid_text_size(s.encode_utf16().count() as i64))
+    }
+}
+
 pub async fn web(executable: &Path, request: &WebRequest<'_>) -> Result<WebResult, Error> {
+    if !request.valid() {
+        return Err(Error::Invalid);
+    }
     let body =
         serde_json::to_vec(&json!({"version":1, "request":request})).map_err(|_| Error::Invalid)?;
-    if !executable.is_absolute() || request.key.is_empty() || body.len() > 65536 {
+    if !executable.is_absolute() || body.len() > 65536 {
         return Err(Error::Invalid);
     }
     let mut child = Command::new(executable)

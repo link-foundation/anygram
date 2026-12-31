@@ -1,3 +1,5 @@
+import { identifier, positive } from './telegram-id.js';
+import { webProblem } from './web-request.js';
 import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
@@ -22,16 +24,6 @@ function matches(url, client) {
   );
 }
 
-function identifier(id) {
-  return (
-    typeof id === 'string' &&
-    /^-?[1-9]\d{0,18}$/.test(id) &&
-    BigInt.asIntN(64, BigInt(id)) === BigInt(id)
-  );
-}
-function positive(id) {
-  return identifier(id) && !id.startsWith('-');
-}
 function selector(client, message, channel) {
   allowed(
     positive(message) && serverMessageId(Number(message)),
@@ -87,35 +79,16 @@ function validate(config, request) {
     config.profile && config.build && ['a', 'k'].includes(config.client),
     'unbound-profile'
   );
+  const problem = webProblem(request);
+  allowed(!problem, problem);
   allowed(
-    ['inspect', 'send', 'edit'].includes(request.operation) &&
-      config.operations.includes(request.operation),
+    config.operations.includes(request.operation),
     'unsupported-operation'
   );
   allowed(
     request.account === config.account && request.client === config.client,
     'route-mismatch'
   );
-  allowed(
-    identifier(request.peer) &&
-      (request.topic === undefined || positive(request.topic)),
-    'invalid-target'
-  );
-  allowed(
-    typeof request.key === 'string' &&
-      request.key.length > 0 &&
-      request.key.length <= 128,
-    'missing-intent'
-  );
-  if (request.operation !== 'inspect') {
-    allowed(
-      request.write === true &&
-        typeof request.text === 'string' &&
-        request.text.length > 0 &&
-        request.text.length <= 4096,
-      'write-consent'
-    );
-  }
 }
 
 function confirm(r, item) {
@@ -333,6 +306,8 @@ export async function serveWeb(
   }
   const envelope = JSON.parse(Buffer.concat(parts).toString('utf8'));
   allowed(envelope.version === 1, 'bridge-version');
+  const problem = webProblem(envelope.request);
+  allowed(!problem, problem);
   const result = await invoke(envelope.request, signal);
   output.write(`${JSON.stringify({ version: 1, result })}\n`);
 }

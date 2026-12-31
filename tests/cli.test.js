@@ -201,3 +201,38 @@ it('reads login input split inside a UTF-8 sequence without echoing it', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it('rejects invalid browser targets and missing consent before starting a helper', async () => {
+  const { runHelper } = await import('../src/cli/web.js');
+  const signal = new globalThis.AbortController().signal;
+  const req = {
+    key: 'ok',
+    account: '1',
+    peer: '-100',
+    client: 'k',
+    operation: 'edit',
+    message: '7',
+    text: '🙂',
+    write: true,
+  };
+  for (const patch of [
+    { write: false },
+    { peer: '-9223372036854775809' },
+    { message: '2147483648' },
+    { account: '01' },
+    { topic: '-1' },
+    { text: '🙂'.repeat(2049) },
+    { key: '🙂'.repeat(65) },
+    { operation: 'delete' },
+  ]) {
+    await assert.rejects(
+      async () =>
+        runHelper(
+          join(tmpdir(), 'missing', 'helper'),
+          { ...req, ...patch },
+          signal
+        ),
+      TypeError
+    );
+  }
+});

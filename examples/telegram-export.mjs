@@ -2,6 +2,7 @@
 // whether to reveal a completed folder on the machine running the export.
 import { mkdir, realpath, writeFile, link, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, basename, join, relative, sep } from 'node:path';
+import { identifier } from '../src/telegram-id.js';
 import { parseTelegramLink } from '../src/chat-links.js';
 import { archive, renderArchive } from './telegram-archive.mjs';
 
@@ -13,8 +14,7 @@ function check(ok) {
 
 function target(chat) {
   check(typeof chat === 'string');
-  if (/^-?[1-9]\d{0,18}$/.test(chat)) {
-    check(BigInt.asIntN(64, BigInt(chat)) === BigInt(chat));
+  if (identifier(chat)) {
     return chat;
   }
   check(/^(@\w+|(?:https:\/\/)?t\.me\/(?:\w+|c\/\d+)(?:\/\d+)?)$/.test(chat));

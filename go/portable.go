@@ -36,3 +36,11 @@ func ServerFailure(code int64) bool {
 func ServerMessageId(id int64) bool {
 	return id > 0 && id <= 2147483647
 }
+
+func ValidIntentSize(units int64) bool {
+	return units > 0 && units <= 128
+}
+
+func ValidTextSize(units int64) bool {
+	return units > 0 && units <= 4096
+}
