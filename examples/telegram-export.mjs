@@ -2,7 +2,8 @@
 // whether to reveal a completed folder on the machine running the export.
 import { mkdir, realpath, writeFile, link, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, basename, join, relative, sep } from 'node:path';
-import { identifier } from '../src/telegram-id.js';
+import { samePeerId } from '../src/account-message-id.js';
+import { identifier, positive } from '../src/telegram-id.js';
 import { parseTelegramLink } from '../src/chat-links.js';
 import { archive, renderArchive } from './telegram-archive.mjs';
 
@@ -195,7 +196,7 @@ export function telegramExports({
     folder = await destination(request.folder, store);
     signal.throwIfAborted();
     const me = await client.getMe({ signal });
-    check(/^[1-9]\d*$/.test(account) && !me?.bot && String(me?.id) === account);
+    check(positive(account) && !me?.bot && samePeerId(me?.id, account));
     const save = (name, body) => savePrivate(folder, name, body, signal);
     job.phase = 'reading';
     const data = await archive(client, request.peer, {

@@ -1,5 +1,10 @@
 import { participantMethods } from './account-participants.js';
-import { RpcOperations, iterateHistory, normalize } from './operations.js';
+import {
+  RpcOperations,
+  historyRows,
+  iterateHistory,
+  normalize,
+} from './operations.js';
 import { camel, gramClassName } from './requests.js';
 import { bindAccountMessage } from './account-message.js';
 import { draftMethods } from './account-drafts.js';
@@ -206,7 +211,7 @@ export function createGramStyle(client, kind = 'gramjs') {
         : collectionCount(result, 'messages');
       const messages = countOnly
         ? []
-        : wrap(result.messages ?? [], input).map((message) =>
+        : wrap(historyRows(result, options), input).map((message) =>
             message._ === 'messageEmpty' ? undefined : message
           );
       return accountCollection(messages, total);
@@ -217,7 +222,7 @@ export function createGramStyle(client, kind = 'gramjs') {
       const input = await operations.resolvePeer(peer, options);
       return wrap(await operations.getRichMessage(input, id, options), input);
     },
-    async *iterMessages(peer, options) {
+    async *iterMessages(peer, { includeEmpty = false, ...options } = {}) {
       let input;
       const getPage = async (page) => {
         input ??= await operations.resolvePeer(peer, page);
@@ -226,6 +231,8 @@ export function createGramStyle(client, kind = 'gramjs') {
       for await (const message of iterateHistory(getPage, options)) {
         if (message._ !== 'messageEmpty') {
           yield wrap(message, input);
+        } else if (includeEmpty) {
+          yield undefined;
         }
       }
     },

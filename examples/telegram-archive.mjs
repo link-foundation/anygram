@@ -2,6 +2,7 @@
 // The host resolves an authorized peer and owns the protected output directory.
 import { encodeCompact } from 'lino-objects-codec';
 import { positive } from '../src/telegram-id.js';
+import { archivePeer } from './telegram-peer.mjs';
 import { digest } from '../src/journal.js';
 
 function exact(id) {
@@ -15,10 +16,11 @@ function exact(id) {
 }
 
 function usersOf(message) {
-  const users = [];
+  const users = new Map();
   const track = (id, source) => {
     if (id !== undefined) {
-      users.push({ id: exact(id), source });
+      const key = exact(id);
+      users.set(source + key, { id: key, source });
     }
   };
   track(message.from_id?.user_id, 'author');
@@ -32,6 +34,11 @@ function usersOf(message) {
   ) {
     track(message.media.user_id, 'contact');
   }
+  membership(message, track);
+  return [...users.values()];
+}
+
+function membership(message, track) {
   const action = message.action;
   if (action?._ === 'messageActionChatAddUser') {
     for (const id of action.users) {
@@ -41,7 +48,14 @@ function usersOf(message) {
   if (action?._ === 'messageActionChatDeleteUser') {
     track(action.user_id, 'left');
   }
-  return users;
+  if (
+    [
+      'messageActionChatJoinedByLink',
+      'messageActionChatJoinedByRequest',
+    ].includes(action?._)
+  ) {
+    track(message.from_id?.user_id, 'joined');
+  }
 }
 
 function project(message) {
@@ -104,6 +118,10 @@ function inRange(item, from, to) {
   return (!from || day >= from) && (!to || day <= to);
 }
 
+function deleted(row) {
+  return row === undefined || row._ === 'messageEmpty';
+}
+
 function separated(previous, date, full, gapHours) {
   if (previous === undefined) {
     return false;
@@ -134,7 +152,11 @@ export async function archive(
   let boundary = 'visible-end';
   const seen = new Set();
   let scanned = 0;
-  for await (const message of client.iterMessages(peer, {
+  signal?.throwIfAborted();
+  const target = await archivePeer(client, peer, signal);
+  for await (const row of client.iterMessages(target.input, {
+    untilEmpty: true,
+    includeEmpty: true,
     limit: limit + 1,
     signal,
   })) {
@@ -143,9 +165,10 @@ export async function archive(
       boundary = 'limit';
       break;
     }
-    if (message._ === 'messageEmpty') {
+    if (deleted(row)) {
       continue;
     }
+    const message = target.view(row);
     const item = project(message);
     if (seen.has(item.id)) {
       continue;
@@ -159,7 +182,7 @@ export async function archive(
     if (!inRange(item, from, to)) {
       continue;
     }
-    item.source_chat = String(peer);
+    item.source_chat = target.source;
     await attachMedia(item, message, media);
     rows.push(item);
     await progress?.(rows.length);

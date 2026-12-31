@@ -429,6 +429,13 @@ export interface GramStyleDialog {
   isChannel: boolean;
   isGroup: boolean;
 }
+export interface HistoryOptions extends RequestOptions {
+  limit?: number;
+  pageSize?: number;
+  offsetId?: number;
+  /** Continue through short pages and reject stalled or out-of-order history. */
+  untilEmpty?: boolean;
+}
 export interface ParticipantOptions extends RequestOptions {
   limit?: number;
   offset?: number;
@@ -465,7 +472,11 @@ export interface GramStyleClient
   ): Promise<AccountCollection<AccountMessage | undefined>>;
   iterMessages(
     peer: unknown,
-    options?: Parameters
+    options: HistoryOptions & { includeEmpty: true }
+  ): AsyncIterable<AccountMessage | undefined>;
+  iterMessages(
+    peer: unknown,
+    options?: HistoryOptions
   ): AsyncIterable<AccountMessage>;
   getDialogs(
     options?: DialogOptions
@@ -612,7 +623,10 @@ export declare class Anygram {
     options?: RequestOptions
   ): Promise<unknown>;
   forwardMessages(peer: unknown, options: Parameters): Promise<unknown>;
-  iterMessages(peer: unknown, options?: Parameters): AsyncIterable<Parameters>;
+  iterMessages(
+    peer: unknown,
+    options?: HistoryOptions
+  ): AsyncIterable<Parameters>;
   searchMessages(
     peer: unknown,
     query: string,
