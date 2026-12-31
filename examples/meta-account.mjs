@@ -20,6 +20,26 @@ export function exact(value) {
   return id;
 }
 
+// Telegram usernames change owners. Bypass any entity cache and match the
+// resolved peer, type and current username in the same server answer.
+export async function resolveUsername(transport, name) {
+  const username = name.slice(1).toLowerCase();
+  const { peer, users, chats } = await transport.invoke(
+    new Api.contacts.ResolveUsername({ username })
+  );
+  const user = peer.className === 'PeerUser';
+  requireMatch(user || peer.className === 'PeerChannel');
+  const id = exact(user ? peer.userId : peer.channelId);
+  const matches = (user ? users : chats).filter((e) => exact(e.id) === id);
+  requireMatch(positive(id) && matches.length === 1);
+  const [entity] = matches;
+  requireMatch(
+    entity.className === (user ? 'User' : 'Channel') &&
+      entity.username?.toLowerCase() === username
+  );
+  return entity;
+}
+
 export function inputPeer(chat, peer) {
   if (chat.startsWith('-100') && chat.length > 4) {
     requireMatch(

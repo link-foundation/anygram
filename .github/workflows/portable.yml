@@ -55,6 +55,7 @@ jobs:
           run_migration experiments/meta-actions.mjs
           run_migration experiments/meta-login.mjs
           run_migration experiments/meta-export.mjs
+          run_migration experiments/meta-users.mjs
           run_migration experiments/telegram-commands.mjs
           run_migration experiments/follow-links.mjs
           run_migration experiments/follow-cutover.mjs

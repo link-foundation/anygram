@@ -33,6 +33,22 @@ export const routes = [...modules].filter(([path]) =>
   path.startsWith('server/routes-telegram-')
 );
 modules.set('storage/durable.js', 'f606ddc7862f4708021290544f185b2a057b7e5a');
+// The original contact controller uses the application-wide outbox.
+modules.set('automation/outbox.js', 'a277dcfa75f01b14128fd7258eb1797342128c78');
+modules.set('automation/safety.js', 'df4f06e2701ab5586dc687efc6c8692ed1fdac73');
+modules.set(
+  'automation/send-consent.js',
+  '7130f6286b4925243fe09e4951096393688ffc4c'
+);
+modules.set(
+  'automation/vk-sequence-receipt.js',
+  '4ab3207e85b1f4201316550adf3037002efb6ee1'
+);
+modules.set('server/redact.js', 'ec5998b62e01ad75712027bd58f8de85ebf76d3d');
+modules.set(
+  'storage/serialized.js',
+  '9463ffaba656fc90ba73e9afe22fe096e2b2ca5f'
+);
 const archive = JSON.parse(
   await readFile(
     'docs/case-studies/issue-1/data/meta-telegram-source.json',

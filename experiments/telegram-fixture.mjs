@@ -131,6 +131,20 @@ const responses = {
   },
 };
 
+// Stateless read fixtures shared with Meta Sovereign's original user scanner.
+export function scanReply(method, params) {
+  assert.ok(
+    [
+      'channels.getParticipants',
+      'contacts.resolveUsername',
+      'messages.getDialogs',
+      'messages.getHistory',
+    ].includes(method),
+    method
+  );
+  return responses[method](params);
+}
+
 export function call(method, params) {
   assert.ok(calls.length < 30 && Object.hasOwn(responses, method), method);
   codec.encode({ _: method, ...params });

@@ -6,7 +6,12 @@ import { Api } from '../src/index.js';
 import { normalize } from '../src/operations.js';
 import { accountMessageId, samePeer } from '../src/account-message-id.js';
 import { positive } from '../src/telegram-id.js';
-import { exact, inputPeer, requireMatch } from './meta-account.mjs';
+import {
+  exact,
+  inputPeer,
+  requireMatch,
+  resolveUsername,
+} from './meta-account.mjs';
 import { destination } from './telegram-export.mjs';
 
 function checkPage(request, page) {
@@ -117,25 +122,11 @@ function exportClient(host, transport, job, permit) {
   };
 }
 
-// Telegram usernames change owners. Bypass any entity cache and match the
-// resolved peer, type and current username in the same server answer.
 async function resolveChat(transport, value) {
-  const username = value.chat.slice(1).toLowerCase();
-  const { peer, users, chats } = await transport.invoke(
-    new Api.contacts.ResolveUsername({ username })
-  );
-  const user = peer.className === 'PeerUser';
-  requireMatch(user || peer.className === 'PeerChannel');
-  const id = exact(user ? peer.userId : peer.channelId);
-  const matches = (user ? users : chats).filter((e) => exact(e.id) === id);
-  requireMatch(
-    positive(id) && Number.isSafeInteger(Number(id)) && matches.length === 1
-  );
-  const [entity] = matches;
-  requireMatch(
-    entity.className === (user ? 'User' : 'Channel') &&
-      entity.username?.toLowerCase() === username
-  );
+  const entity = await resolveUsername(transport, value.chat);
+  const user = entity.className === 'User';
+  const id = exact(entity.id);
+  requireMatch(Number.isSafeInteger(Number(id)));
   return {
     ...value,
     chat: user ? id : `-100${id}`,

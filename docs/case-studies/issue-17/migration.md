@@ -272,3 +272,11 @@ known external bot IDs for the current group. Throw on an unavailable list.
 The [restart tests](../../../tests/durable-hive.test.js) verify mismatched
 member IDs, partial restricted status, membership changes and addressed
 commands. Do not infer the full roster from administrator enumeration.
+
+### Meta Sovereign contact plans
+
+Run `node --import ./experiments/migration-warnings.mjs experiments/meta-users.mjs`. The [fixture](../../../experiments/meta-users.mjs) loads the pinned HTTP routes for start, status, cancel, preview and apply. It runs the original scanner, plan controller, consent and outbox with Anygram's GramJS and teleproto interfaces. The RPC provider, store, clock and unrelated services are fixtures. No Telegram account or contact list is touched.
+
+Use [metaUsers](../../../examples/meta-users.mjs) in a single authenticated account slot with an exclusive queue, durable store, user ID, fixed client, clock, sleep and the original `createChatUsers`. Authorize each action against the slot, signed chat ID and reviewed limits. Approve each addition separately against the frozen recipient ID, names and phone-sharing decision. Deny by default. A changed username or user profile can invalidate consent. Stop the controller with `close()` before switching accounts. On restart recover the outbox before accepting new work. Keep the old outbox and contact intents together during rollback.
+
+The checks cover paginated status, combined participant and author evidence above the safe JS integer range, partial history, cancellation, stale username resolution, account changes, changed eligibility, opt-out, revoked consent, preview mutation, five-minute expiry and one-shot confirmation. A success requires both the application's Updates receipt and a fresh contact read for the exact recipient. A lost response, missing receipt, unchanged contact or crash snapshot at the sending reservation is reopened from Lino and JSON. Even with a new scan and confirmed plan, the fixture observes zero repeat writes. An operator must reconcile unknown outcomes. These snapshots exercise recovery logic, leaving real storage failures, cross-host locking and live behavior unverified.
