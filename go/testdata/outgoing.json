@@ -67,17 +67,17 @@
   ],
   [
     "sendPaidMedia",
-    { "chat_id": -1001234567890, "star_count": "fixture", "media": "fixture" },
+    {
+      "chat_id": -1001234567890,
+      "star_count": 1,
+      "media": [{ "type": "photo", "media": "file" }]
+    },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
   ],
   [
     "sendLocation",
-    {
-      "chat_id": -1001234567890,
-      "latitude": "fixture",
-      "longitude": "fixture"
-    },
+    { "chat_id": -1001234567890, "latitude": 0, "longitude": 0 },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
   ],
@@ -85,8 +85,8 @@
     "sendVenue",
     {
       "chat_id": -1001234567890,
-      "latitude": "fixture",
-      "longitude": "fixture",
+      "latitude": 0,
+      "longitude": 0,
       "title": "fixture",
       "address": "fixture"
     },
@@ -105,7 +105,11 @@
   ],
   [
     "sendPoll",
-    { "chat_id": -1001234567890, "question": "fixture", "options": "fixture" },
+    {
+      "chat_id": -1001234567890,
+      "question": "fixture",
+      "options": [{ "text": "one" }, { "text": "two" }]
+    },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
   ],
@@ -114,7 +118,7 @@
     {
       "chat_id": -1001234567890,
       "business_connection_id": "fixture",
-      "checklist": "fixture"
+      "checklist": { "title": "tasks", "tasks": [{ "id": 1, "text": "work" }] }
     },
     {
       "chat": { "id": 1 },
@@ -137,7 +141,7 @@
   ],
   [
     "sendRichMessage",
-    { "chat_id": -1001234567890, "rich_message": "fixture" },
+    { "chat_id": -1001234567890, "rich_message": { "html": "text" } },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
   ],
@@ -148,8 +152,8 @@
       "title": "fixture",
       "description": "fixture",
       "payload": "fixture",
-      "currency": "fixture",
-      "prices": "fixture"
+      "currency": "XTR",
+      "prices": [{ "label": "item", "amount": 1 }]
     },
     { "chat": { "id": 1 }, "message_id": 7 },
     "uncertain"
