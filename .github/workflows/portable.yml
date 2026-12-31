@@ -24,7 +24,7 @@ jobs:
       - run: |
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
-          node --test tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
+          node --test tests/archive.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
           npm install --ignore-scripts ./link-foundation-anygram-*.tgz
@@ -52,7 +52,9 @@ jobs:
           cd "$RUNNER_TEMP"
           npm pack --ignore-scripts browser-commander@0.37.2
           tar xzf browser-commander-0.37.2.tgz package/src/core/{page-trigger-manager,subscriptions}.js package/package.json
-          node "$GITHUB_WORKSPACE/experiments/web-trigger.mjs" "$RUNNER_TEMP/package/src/core"
+          npm install --ignore-scripts --no-save playwright@1.65.2
+          node_modules/.bin/playwright install chromium --only-shell
+          node "$GITHUB_WORKSPACE/experiments/web-trigger.mjs" "$RUNNER_TEMP/package/src/core" "$RUNNER_TEMP/node_modules/playwright/index.mjs"
       - uses: actions/checkout@v7.0.1
         with:
           repository: link-foundation/universal-translator

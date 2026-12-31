@@ -42,3 +42,114 @@ for (const client of ['a', 'k']) {
   assert.deepEqual(navigationManager.eventNames(), []);
   assert.deepEqual(page.eventNames(), []);
 }
+
+async function inspectFixture(browser, client, locale, mobile) {
+  const context = await browser.newContext({
+    locale,
+    viewport: mobile
+      ? { width: 390, height: 800 }
+      : { width: 1280, height: 768 },
+    serviceWorkers: 'block',
+    offline: true,
+  });
+  const url = `https://web.telegram.org/${client}/`;
+  const marker =
+    client === 'a'
+      ? 'data-testid="message" data-message-id="42"'
+      : 'class="bubble" data-mid="42"';
+  const text = locale === 'en' ? 'Hello' : 'Привет';
+  const navigationManager = new EventEmitter();
+  const commander = createPageTriggerManager({
+    navigationManager,
+    log: { debug() {} },
+  });
+  const page = await context.newPage();
+  commander.initialize({ page });
+  const account = '11';
+  const profile = 'offline';
+  const build = 'fixture';
+  const peer = '-100123';
+  const request = {
+    account,
+    client,
+    peer,
+    message: '42',
+    operation: 'inspect',
+    key: `${client}-${locale}-${mobile}`,
+  };
+  const driver = {
+    inspect: () => ({
+      account,
+      profile,
+      build,
+      peer,
+      url: page.url(),
+      tabs: context.pages().length,
+      authorized: true,
+      online: true,
+    }),
+    count: (_, selector) => page.locator(selector).count(),
+    verify: () => ({ ...request, source: 'server', pending: false }),
+  };
+  const result = Promise.withResolvers();
+  const close = mountTelegramWeb(
+    {
+      client,
+      commander,
+      account,
+      profile,
+      build,
+      role: 'user',
+      enabled: true,
+      operations: ['inspect'],
+      driver,
+      pacing: { run: (_m, _p, _o, fn) => fn() },
+      store: { transaction: (_k, fn) => fn({}) },
+    },
+    async (invoke) => {
+      try {
+        await assert.rejects(invoke(request), { reason: 'ambiguous-message' });
+        await page
+          .locator('article')
+          .last()
+          .evaluate((element) => element.remove());
+        result.resolve(await invoke(request));
+      } catch (error) {
+        result.reject(error);
+      }
+    }
+  );
+  try {
+    await context.route('**/*', (route) =>
+      route.request().url() === url
+        ? route.fulfill({
+            contentType: 'text/html',
+            body: `<meta charset="utf-8"><article ${marker}>${text}</article><article ${marker}>${text}</article>`,
+          })
+        : route.abort()
+    );
+    await page.goto(url);
+    navigationManager.emit('onPageReady', { url });
+    assert.equal((await result.promise).state, 'verified');
+  } finally {
+    await close();
+    await commander.destroy();
+    await context.close();
+  }
+}
+if (process.argv[3]) {
+  const { chromium } = await import(process.argv[3]);
+  const browser = await chromium.launch();
+  try {
+    for (const client of ['a', 'k']) {
+      for (const locale of ['en', 'ru']) {
+        for (const mobile of [false, true]) {
+          await inspectFixture(browser, client, locale, mobile);
+        }
+      }
+    }
+    assert.equal(browser.contexts().length, 0);
+  } finally {
+    await browser.close();
+  }
+}

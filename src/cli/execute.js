@@ -1,3 +1,4 @@
+import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { lstat, writeFile, rm } from 'node:fs/promises';
@@ -161,16 +162,13 @@ export async function runCommand(
     stdin = process.stdin,
     signal = new globalThis.AbortController().signal,
     create = createClient,
+    helper = runHelper,
   } = {}
 ) {
   const o = argumentsOf(args);
   signal.throwIfAborted();
   if (o.role === 'any') {
-    const info =
-      o.command === 'doctor'
-        ? { node: process.version, backend: 'native' }
-        : { version: 1, commands };
-    return { format: o.format, value: info };
+    return { format: o.format, value: describe(o) };
   }
   const home = env.ANYGRAM_HOME ?? join(homedir(), '.anygram', 'profiles');
   const profile = await readProfile(home, o, signal);
@@ -178,6 +176,7 @@ export async function runCommand(
   if (!o.explicitFormat) {
     o.format = profile.format ?? 'lino';
   }
+  const web = checkRoute(profile, o);
   if (o.dryRun) {
     return {
       format: o.format,
@@ -185,7 +184,7 @@ export async function runCommand(
         account: o.account,
         role: o.role,
         command: o.command,
-        backend: 'native',
+        backend: profile.backend,
         dryRun: true,
       },
     };
@@ -193,16 +192,34 @@ export async function runCommand(
   if (o.stdin) {
     o.text = await input(stdin, 16384, signal);
   }
+  const key = `ANYGRAM_${o.account.toUpperCase().replaceAll('-', '_')}_`;
+  if (web) {
+    return {
+      format: o.format,
+      value: await helper(
+        env[`${key}WEB_HELPER`],
+        webRequest(profile, o),
+        signal
+      ),
+    };
+  }
   const sessionStore = new FileSessionStore(
     join(home, `${o.account}.session`),
     { maxBytes: 8192 }
   );
-  const value = await execute({ o, env, stdin, signal, sessionStore, create });
+  const value = await execute({
+    o,
+    env,
+    stdin,
+    signal,
+    sessionStore,
+    create,
+    key,
+  });
   return { format: o.format, value };
 }
 
-async function execute({ o, env, stdin, signal, sessionStore, create }) {
-  const key = `ANYGRAM_${o.account.toUpperCase().replaceAll('-', '_')}_`;
+async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
   const token = env[`${key}TOKEN`];
   if (o.command === 'auth status') {
     return {
@@ -241,4 +258,35 @@ async function execute({ o, env, stdin, signal, sessionStore, create }) {
 export function render({ format, value }) {
   const obj = pack(value);
   return format === 'json' ? JSON.stringify(obj) : encodeCompact({ obj });
+}
+
+function checkRoute(profile, o) {
+  requireOption((o.backend ?? 'native') === profile.backend);
+  if (profile.backend === 'native') {
+    requireOption(
+      o.topic === undefined && o.key === undefined && o.command !== 'inspect'
+    );
+    return false;
+  }
+  webRequest(profile, o);
+  return true;
+}
+function describe(o) {
+  const backend = o.backend ?? 'native';
+  if (o.command === 'doctor') {
+    return { node: process.version, backend };
+  }
+  if (o.command === 'help') {
+    return { version: 1, commands };
+  }
+  const web = backend !== 'native';
+  return {
+    version: 1,
+    backend,
+    commands: Object.fromEntries(
+      Object.entries(commands).filter(([name]) =>
+        web ? ['inspect', 'send', 'edit'].includes(name) : name !== 'inspect'
+      )
+    ),
+  };
 }

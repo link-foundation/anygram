@@ -84,3 +84,69 @@ it('checks role, write intent and account before constructing a client', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+it('requires an explicit matching Web route, intent and signed user profile', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'anygram-web-'));
+  try {
+    await chmod(dir, 0o700);
+    await writeFile(
+      join(dir, 'alice.lino'),
+      'anygram\n  account alice\n  role user\n  backend web-k\n  identity 123\n',
+      { mode: 0o600 }
+    );
+    const calls = [];
+    const run = (...args) =>
+      runCommand(
+        [
+          'edit',
+          '--account',
+          'alice',
+          '--chat',
+          '-100',
+          '--message',
+          '7',
+          '--text',
+          'test',
+          ...args,
+        ],
+        {
+          env: { ANYGRAM_HOME: dir, ANYGRAM_ALICE_WEB_HELPER: '/trusted' },
+          create: () => assert.fail('wrong route'),
+          helper: (path, request) => calls.push([path, request]),
+        }
+      );
+    await assert.rejects(run('--write', '--key', 'change'));
+    await assert.rejects(
+      run('--write', '--key', 'change', '--backend', 'web-a')
+    );
+    await assert.rejects(run('--write', '--backend', 'web-k'));
+    await run('--dry-run', '--backend', 'web-k', '--key', 'change');
+    assert.equal(calls.length, 0);
+    await run(
+      '--write',
+      '--key',
+      'change',
+      '--backend',
+      'web-k',
+      '--topic',
+      '5'
+    );
+    assert.deepEqual(calls, [
+      [
+        '/trusted',
+        {
+          client: 'k',
+          operation: 'edit',
+          peer: '-100',
+          text: 'test',
+          write: true,
+          message: '7',
+          topic: '5',
+          key: 'change',
+          account: '123',
+        },
+      ],
+    ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

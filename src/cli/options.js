@@ -12,6 +12,8 @@ const strings = [
   'output',
   'url',
   'limit',
+  'key',
+  'topic',
 ];
 const flags = ['once', 'dry-run', 'write', 'confirm', 'help', 'stdin'];
 const options = new Set([...strings, ...flags]);
@@ -25,6 +27,7 @@ export const commands = {
   'auth import': ['user', 'confirm'],
   'auth export': ['user', 'confirm'],
   whoami: ['both'],
+  inspect: ['user', 'chat', 'message'],
   lookup: ['both', 'chat'],
   dialogs: ['user'],
   history: ['user', 'chat'],
@@ -86,7 +89,9 @@ export function argumentsOf(args) {
   const format = parsed.format ?? 'lino';
   requireOption(['lino', 'json'].includes(format));
   requireOption(!parsed.write || !parsed.dryRun);
-  requireOption(!parsed.backend || parsed.backend === 'native');
+  requireOption(
+    ['native', 'web-a', 'web-k'].includes(parsed.backend ?? 'native')
+  );
   if (role !== 'any') {
     requireOption(/^[a-z][a-z0-9-]{0,62}$/.test(parsed.account ?? ''));
   }
@@ -141,13 +146,13 @@ export function profileTree(text) {
   for (const link of links) {
     const [key, value] = link.values[1].values.map((v) => v.id);
     requireOption(
-      ['account', 'role', 'backend', 'format'].includes(key) &&
+      ['account', 'role', 'backend', 'format', 'identity'].includes(key) &&
         !Object.hasOwn(profile, key)
     );
     profile[key] = value;
   }
   requireOption(
-    profile.backend === 'native' &&
+    ['native', 'web-a', 'web-k'].includes(profile.backend) &&
       ['json', 'lino'].includes(profile.format ?? 'lino')
   );
   return profile;
