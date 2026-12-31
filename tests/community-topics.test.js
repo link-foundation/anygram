@@ -105,7 +105,9 @@ for (const ownerOf of [undefined, () => 2]) {
 }
 
 for (const [name, override] of Object.entries({
-  channel: { chat: { type: 'channel', username: 'elsewhere' } },
+  channel: {
+    chat: { id: -1000000000007, type: 'channel', username: 'elsewhere' },
+  },
   original: { message_id: 5 },
   body: { text: 'wrong' },
   missing: { chat: undefined },
@@ -113,9 +115,13 @@ for (const [name, override] of Object.entries({
   it(`holds the original on mismatched replacement evidence (${name})`, async () => {
     const f = await communityFixture({
       onCall(method, params) {
-        if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+        if (method === 'sendMessage' && params.chat_id === -1000000000007) {
           return {
-            chat: { type: 'channel', username: 'community_posts' },
+            chat: {
+              id: -1000000000007,
+              type: 'channel',
+              username: 'community_posts',
+            },
             message_id: 101,
             text: params.text,
             ...override,
@@ -153,7 +159,7 @@ it('retains cleanup on false deletion', async () => {
 it('keeps an ambiguous 5xx send pending when its envelope says 400', async () => {
   const f = await communityFixture({
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         throw Object.assign(new Error('bad gateway'), {
           error_code: 400,
           httpStatus: 502,
@@ -177,7 +183,7 @@ it('leaves multiple exact recovery matches unresolved without deleting the origi
   let sent = false;
   const f = await communityFixture({
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         sent = true;
         throw new Error('lost');
       }

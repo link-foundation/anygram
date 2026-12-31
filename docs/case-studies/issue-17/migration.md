@@ -168,10 +168,22 @@ The [service](../../../examples/community-posts.js) now checks the channel,
 permission, exact replacement text and ownership. It keeps uncertain sends
 and incomplete cleanup separate, including after restart.
 
+At 864475c a reassigned handle could redirect cleanup after restart. Run
+`node --test tests/community-channel.test.js` with the [new tests](../../../tests/community-channel.test.js).
+The bot now binds the channel ID in the version 1 journal and uses it for
+membership checks, publication and deletion. It checks the numeric receipt
+and converts each MTProto search peer using [Telegram’s dialog ID formula](https://core.telegram.org/api/bots/ids).
+For instance, channel 7 has Bot API ID -1000000000007. A different channel
+or missing history peer stops the operation. A changed author username
+cancels an outstanding prompt. Commands for another bot leave it intact.
+
 1. Stop the original poller. Save a private copy of its offset and the
    [version 1 journal](../issue-1/community-posts.md) if present. Verify the
    account, bot and channel before using any legacy file without a channel
-   binding. Never reuse it after transferring a channel username.
+   binding. Supply `--channel-id=-1001234567890` with the independently
+   verified Bot API ID (or numeric `channelId` in the SDK). A populated
+   legacy journal requires this option until the next successful save.
+   Never reuse it after transferring a channel username.
 2. Reconcile prior receipts. Populate `users["1"].postId` and
    `users["1"].postUsername` only from the verified channel post and the
    numeric author, replacing 1 with the real author ID. Keep prior quota

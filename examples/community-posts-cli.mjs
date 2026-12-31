@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { broadcastId } from '../src/telegram-id.js';
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +13,7 @@ const help = `Usage: community-posts-cli [options]
   --account-backend native|gramjs|teleproto
   --token-file token             Original bot token file
   --channel community_posts     Public channel username
+  --channel-id ID               Verified numeric channel ID (required for legacy journals)
   --state-file .community-posts.json
   --session-file .community-account.session
   --env-file .env               Account API credentials
@@ -27,6 +29,7 @@ export async function runCommunityCli(args, io = {}) {
       'bot-backend': { type: 'string', default: 'native' },
       'account-backend': { type: 'string', default: 'native' },
       'token-file': { type: 'string', default: 'token' },
+      'channel-id': { type: 'string' },
       channel: { type: 'string', default: 'community_posts' },
       'state-file': { type: 'string', default: '.community-posts.json' },
       'session-file': { type: 'string', default: '.community-account.session' },
@@ -52,6 +55,13 @@ export async function runCommunityCli(args, io = {}) {
       value,
     ])
   );
+  if (options.channelId !== undefined) {
+    const id = Number(options.channelId);
+    if (String(id) !== options.channelId || !broadcastId(id)) {
+      throw new TypeError('Invalid community channel ID');
+    }
+    options.channelId = id;
+  }
   return await runCommunityPosts(options, {
     ...io,
     store:

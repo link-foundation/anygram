@@ -1,3 +1,4 @@
+import { broadcastId } from '../src/telegram-id.js';
 const phases = ['prompt', 'publishing', 'cleanup'];
 export const usernamePattern = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
 export const messageId = (id) =>
@@ -152,7 +153,7 @@ function validRecord(record) {
 export class CommunityState {
   constructor(
     store,
-    { channel, maxUsers = 10000, maxBytes = 4 * 1024 * 1024 } = {}
+    { channel, channelId, maxUsers = 10000, maxBytes = 4 * 1024 * 1024 } = {}
   ) {
     if (!Number.isInteger(maxUsers) || maxUsers < 1 || maxUsers > 10000) {
       throw new RangeError('Community user limit must be between 1 and 10000');
@@ -164,6 +165,10 @@ export class CommunityState {
     ) {
       throw new RangeError('Invalid community journal byte limit');
     }
+    if (channelId !== undefined && !broadcastId(channelId)) {
+      throw new TypeError('Invalid community channel ID');
+    }
+    this.channelId = channelId;
     this.channel = channel;
     this.store = store;
     this.maxUsers = maxUsers;
@@ -194,7 +199,32 @@ export class CommunityState {
         throw new TypeError('Invalid community journal user');
       }
     }
+    this.restoreChannel(state);
     this.users = state.users;
+  }
+
+  restoreChannel(state) {
+    if (state.channelId !== undefined) {
+      this.bind(state.channelId);
+    } else if (
+      this.channel &&
+      this.channelId === undefined &&
+      Object.keys(state.users).length
+    ) {
+      throw new TypeError(
+        'Legacy community journal requires a verified channel ID'
+      );
+    }
+  }
+
+  bind(id) {
+    if (
+      !broadcastId(id) ||
+      (this.channelId !== undefined && this.channelId !== id)
+    ) {
+      throw new TypeError('Unexpected community channel ID');
+    }
+    this.channelId = id;
   }
 
   async write(id, record, retirement = {}) {
@@ -212,7 +242,12 @@ export class CommunityState {
     if (Object.keys(users).length > this.maxUsers) {
       throw new RangeError('Community user limit exceeded');
     }
-    const raw = JSON.stringify({ version: 1, channel: this.channel, users });
+    const raw = JSON.stringify({
+      version: 1,
+      channel: this.channel,
+      channelId: this.channelId,
+      users,
+    });
     if (Buffer.byteLength(raw) > this.maxBytes) {
       throw new RangeError('Community journal byte limit exceeded');
     }

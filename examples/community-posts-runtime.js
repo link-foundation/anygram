@@ -103,6 +103,8 @@ export async function runCommunityPosts(options, io = {}) {
         bot,
         account: client,
         channelUsername: options.channel,
+        channelId: options.channelId,
+        ownerOf: io.ownerOf,
         store: io.store,
         signal: io.signal,
         onError: (error) => updateError(error, io),

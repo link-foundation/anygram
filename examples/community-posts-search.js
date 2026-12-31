@@ -1,8 +1,15 @@
+import { channelDialogId } from '../src/telegram-id.js';
 import { messageId } from './community-posts-state.js';
 
-function searchPage(messages) {
+function searchPage(messages, channelId) {
   if (!Array.isArray(messages) || messages.length > 100) {
     throw new RangeError('Invalid community search page');
+  }
+  if (
+    channelId !== undefined &&
+    messages.some((row) => channelDialogId(row.peer_id) !== channelId)
+  ) {
+    throw new TypeError('Unexpected community search channel');
   }
   return messages
     .map((message) => ({
@@ -38,6 +45,7 @@ export async function findCommunityPost(
   options = {}
 ) {
   const {
+    channelId,
     maxPages = 10,
     unique = false,
     matches = () => true,
@@ -56,7 +64,7 @@ export async function findCommunityPost(
       limit: 100,
       offset_id: offset,
     });
-    const valid = searchPage(messages);
+    const valid = searchPage(messages, channelId);
     const matching = valid
       .filter(
         (message) =>

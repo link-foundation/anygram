@@ -182,27 +182,38 @@ export class CommunityPosts {
     );
   }
 
+  async identity() {
+    const me = await this.request('getMe', {});
+    if (me?.is_bot !== true || !userId(me.id)) {
+      throw new Error('Unexpected community bot');
+    }
+    return me;
+  }
+
+  async verifyChannel() {
+    const me = await this.identity();
+    const channel = await this.request('getChat', { chat_id: this.channel });
+    if (!this.matchesChannel(channel)) {
+      throw new Error('Unexpected community channel');
+    }
+    this.state.bind(channel.id);
+    const member = await this.request('getChatMember', {
+      chat_id: this.state.channelId,
+      user_id: me.id,
+    });
+    if (
+      (member?.user !== undefined && member.user?.id !== me.id) ||
+      (member?.status !== 'creator' &&
+        (member?.status !== 'administrator' ||
+          member.can_post_messages !== true))
+    ) {
+      throw new Error('Channel posting permission is missing');
+    }
+  }
+
   async start(chat) {
     try {
-      const me = await this.request('getMe', {});
-      const channel = await this.request('getChat', { chat_id: this.channel });
-      if (
-        !this.matchesChannel(channel) ||
-        !Number.isSafeInteger(channel.id) ||
-        channel.id >= 0
-      ) {
-        throw new Error('Unexpected community channel');
-      }
-      const member = await this.request('getChatMember', {
-        chat_id: this.channel,
-        user_id: me.id,
-      });
-      if (
-        member.status !== 'creator' &&
-        (member.status !== 'administrator' || member.can_post_messages !== true)
-      ) {
-        throw new Error('Channel posting permission is missing');
-      }
+      await this.verifyChannel();
     } catch (error) {
       this.controller.signal.throwIfAborted();
       await this.tell(
@@ -222,6 +233,7 @@ export class CommunityPosts {
     if (
       !action ||
       !userId(query.from?.id) ||
+      query.from.is_bot ||
       !callbackId(query.id) ||
       !destination(query.message)
     ) {
@@ -258,6 +270,7 @@ export class CommunityPosts {
           : 'Вы можете поднять своё сообщение только раз в день.'
       );
     }
+    await this.verifyChannel();
     const original =
       action === 'lift' ? await this.original(record, query.from) : undefined;
     if (action === 'lift' && !original) {
@@ -287,7 +300,10 @@ export class CommunityPosts {
     if (
       this.ownerOf &&
       (await this.scoped((options) =>
-        this.ownerOf(this.channel, post.id, options)
+        this.ownerOf(this.channel, post.id, {
+          ...options,
+          channelId: this.state.channelId,
+        })
       )) === from.id
     ) {
       return post;
@@ -331,18 +347,34 @@ export class CommunityPosts {
       findCommunityPost(this.account, this.channel, username, {
         ...options,
         ...request,
+        channelId: this.state.channelId,
       })
     );
   }
 
   async message(message) {
     const chat = destination(message);
-    if (!userId(message.from?.id) || !chat) {
+    if (
+      !userId(message.from?.id) ||
+      message.sender_chat ||
+      message.from.is_bot ||
+      !chat
+    ) {
       return;
     }
-    const command = /^\/(start|cancel|status)(?:@\w+)?(?:\s|$)/.exec(
-      message.text ?? ''
-    )?.[1];
+    const [, command, target] =
+      /^\/(start|cancel|status)(?:@(\w+))?(?:\s|$)/.exec(message.text ?? '') ??
+      [];
+    if (
+      target &&
+      (await this.identity()).username?.toLowerCase() !== target.toLowerCase()
+    ) {
+      return;
+    }
+    return this.handleMessage(message, chat, command);
+  }
+
+  async handleMessage(message, chat, command) {
     if (command === 'start') {
       return this.start(chat);
     }
@@ -358,6 +390,7 @@ export class CommunityPosts {
     }
     if (
       command === 'cancel' ||
+      message.from.username !== pending.username ||
       this.now() - pending.createdAt >= this.promptLifetime
     ) {
       await this.save(
@@ -387,6 +420,7 @@ export class CommunityPosts {
         'Сообщение пустое или превышает 4096 символов.'
       );
     }
+    await this.verifyChannel();
     const publishing = {
       ...pending,
       phase: 'publishing',
@@ -399,6 +433,7 @@ export class CommunityPosts {
       !messageId(sent?.message_id) ||
       sent.message_id === pending.oldId ||
       sent.text !== text ||
+      sent.chat?.id !== this.state.channelId ||
       !this.matchesChannel(sent.chat)
     ) {
       throw new Error('Community publication is unconfirmed');
@@ -414,7 +449,7 @@ export class CommunityPosts {
         return this.bot.api.callApi(
           'sendMessage',
           {
-            chat_id: this.channel,
+            chat_id: this.state.channelId,
             text: publishing.text,
           },
           options
@@ -454,7 +489,7 @@ export class CommunityPosts {
       pending = record.pending;
     try {
       const deleted = await this.request('deleteMessage', {
-        chat_id: this.channel,
+        chat_id: this.state.channelId,
         message_id: pending.oldId,
       });
       if (deleted !== true) {
@@ -478,6 +513,7 @@ export class CommunityPosts {
     if (!sameTopic(pending, chat)) {
       return;
     }
+    await this.verifyChannel();
     if (pending.phase === 'cleanup') {
       return this.cleanup(id);
     }

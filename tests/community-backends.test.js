@@ -117,16 +117,21 @@ function botResult(request) {
     return { id: 99, username: 'fixture_bot', is_bot: true };
   }
   if (method === 'getChat') {
-    return { id: -1007, type: 'channel', username: 'community_posts' };
+    return { id: -1000000000007, type: 'channel', username: 'community_posts' };
   }
   if (method === 'getChatMember') {
     return { status: 'administrator', can_post_messages: true };
   }
   if (method === 'sendMessage') {
     return {
-      chat: { type: 'channel', username: 'community_posts' },
+      chat: {
+        id: -1000000000007,
+        type: 'channel',
+        username: 'community_posts',
+      },
       text: fields(request).text,
-      message_id: fields(request).chat_id === '@community_posts' ? 102 : 103,
+      message_id:
+        Number(fields(request).chat_id) === -1000000000007 ? 102 : 103,
     };
   }
   return true;
@@ -200,12 +205,25 @@ for (const backend of [
         method: request.url.split('/').at(-1),
         params: fields(request),
       }));
-      assert.equal(operations.length, 9);
+      assert.equal(operations.length, 15);
       assert.deepEqual(
         operations
-          .filter((r) => r.params.chat_id === '@community_posts')
+          .filter(
+            (r) =>
+              r.params.chat_id === '@community_posts' ||
+              Number(r.params.chat_id) === -1000000000007
+          )
           .map((r) => r.method),
-        ['getChat', 'getChatMember', 'sendMessage', 'deleteMessage']
+        [
+          'getChat',
+          'getChatMember',
+          'getChat',
+          'getChatMember',
+          'getChat',
+          'getChatMember',
+          'sendMessage',
+          'deleteMessage',
+        ]
       );
       assert.equal(
         Number(

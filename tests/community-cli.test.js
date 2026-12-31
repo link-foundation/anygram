@@ -56,6 +56,16 @@ function harness({ updates = [], blocked = false } = {}) {
               if (method === 'getMe') {
                 return { id: 99, is_bot: true, username: 'fixture_bot' };
               }
+              if (method === 'getChat') {
+                return {
+                  id: -1000000000007,
+                  type: 'channel',
+                  username: 'community_posts',
+                };
+              }
+              if (method === 'getChatMember') {
+                return { status: 'creator' };
+              }
               if (method === 'getUpdates') {
                 entered();
                 if (blocked) {
@@ -90,6 +100,8 @@ it('validates community CLI arguments and help before reading tokens or accounts
     ['--bot-backend', 'gramjs'],
     ['--account-backend', 'telegraf'],
     ['--channel', '../bad'],
+    ['--channel-id', '-1007'],
+    ['--channel-id=-1e12'],
   ]) {
     await assert.rejects(runCommunityCli(args, state.io));
   }
