@@ -16,7 +16,7 @@ const source = (await read('src/portable.js'))
   .slice(1)
   .join('\n');
 const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
-assert.equal(names.length, 15);
+assert.equal(names.length, 16);
 const dependency = '@link-foundation/universal-translator';
 const version = JSON.parse(await read('package.json')).devDependencies[
   dependency
@@ -104,7 +104,7 @@ for (const format of ['lino', 'json']) {
 for (const path of ['go/testdata', 'rust/tests']) {
   await publish(`${path}/bot-wire.json`, await read('contracts/bot-wire.json'));
   await publish(`${path}/download.json`, await read('contracts/download.json'));
-  for (const name of ['delivery', 'errors']) {
+  for (const name of ['delivery', 'errors', 'polling']) {
     await publish(`${path}/${name}.lino`, await read(`contracts/${name}.lino`));
   }
 }

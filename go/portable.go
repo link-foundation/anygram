@@ -60,3 +60,7 @@ func ValidRecordShape(depth int64, nodes int64) bool {
 func ValidRecordDepth(depth int64) bool {
 	return depth >= 0 && depth <= 48
 }
+
+func StalePollOffset(elapsed int64) bool {
+	return elapsed >= 86400000
+}

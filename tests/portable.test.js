@@ -9,7 +9,7 @@ it('replays all portable integers without IEEE-754 rounding', async () => {
     .trim()
     .split('\n')
     .slice(1);
-  assert.equal(rows.length, 53);
+  assert.equal(rows.length, 57);
   for (const line of rows) {
     const [name, ...items] = line.trim().split(/\s+/);
     const expected = items.pop();

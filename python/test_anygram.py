@@ -5,6 +5,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
+from unittest import mock
 
 import httpx
 from anygram import Bot, TelegramError, portable
@@ -28,6 +29,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "validTextSize": portable.valid_text_size,
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
+            "stalePollOffset": portable.stale_poll_offset,
             "nextOffset": portable.next_offset,
         }
         for row in (
@@ -134,6 +136,32 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await anext(bot.updates()), {"update_id": 2})
         with self.assertRaises(RuntimeError):
             await bot.call("getMe")
+
+    async def test_poll_offset_expiry(self):
+        rows = [
+            list(map(int, line.split()[1:]))
+            for line in (Path(__file__).parents[1] / "contracts/polling.lino")
+            .read_text()
+            .splitlines()[1:]
+        ]
+        clock = 0
+
+        async def handler(request):
+            nonlocal clock
+            now, expected, *ids = rows.pop(0)
+            self.assertEqual(json.loads(request.content)["offset"], expected)
+            clock = now if ids else rows[0][0]
+            return httpx.Response(
+                200, json={"ok": True, "result": [{"update_id": key} for key in ids]}
+            )
+
+        with mock.patch("anygram.monotonic_ns", lambda: clock * 1_000_000):
+            async with Bot("1:fixture", transport=httpx.MockTransport(handler)) as bot:
+                stream = bot.updates()
+                for key in [727334707, 117314199, 117314200]:
+                    clock = rows[0][0]
+                    self.assertEqual(await anext(stream), {"update_id": key})
+                self.assertFalse(rows)
 
     async def test_send_destination(self):
         wire = json.loads(

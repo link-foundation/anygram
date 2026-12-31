@@ -1,6 +1,7 @@
 import { message } from './durable-fixtures.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -624,4 +625,61 @@ scenario('rejects inherited keys when replaying a receipt', async ({ bot }) => {
     async () => bot().recovery.replay('constructor'),
     /Unavailable receipt/
   );
+});
+
+scenario(
+  'expires the polling offset across empty polls and process restarts before a lower ID arrives',
+  async ({ bot, advance }) => {
+    const rows = (await readFile('contracts/polling.lino', 'utf8'))
+      .trim()
+      .split('\n')
+      .slice(1);
+    let previous = 0;
+    let client;
+    const offsets = [];
+    for (const row of rows) {
+      const [time, expected, ...ids] = row
+        .trim()
+        .split(/\s+/)
+        .slice(1)
+        .map(Number);
+      advance(time - previous);
+      previous = time;
+      client = bot(
+        undefined,
+        (method, { offset }) => {
+          assert.equal(method, 'getUpdates');
+          offsets.push(offset);
+          return offset === expected ? ids.map((id) => update(id)) : [];
+        },
+        { captureOnly: true }
+      );
+      await client.start({ maxPolls: 1, timeout: 1 });
+    }
+    assert.deepEqual(offsets, [0, 727334708, 0, 0, 117314200]);
+    const state = await client.recovery.health();
+    assert.equal(state.pending, 3);
+    assert.equal(state.offset, 117314201);
+    assert.equal(state.offsetAt, previous);
+  }
+);
+
+it('expires the polling offset during slow non-durable processing', async () => {
+  const offsets = [];
+  const client = new Bot('123:volatile', {
+    botInfo: { id: 123 },
+    durability: false,
+    offset: 40,
+    api: {
+      callApi(method, { offset }) {
+        offsets.push(offset);
+        return offsets.length === 1 ? [update(100)] : [update(7)];
+      },
+    },
+  });
+  await client.start({ maxPolls: 1 });
+  client.offsetAt -= 24 * hour;
+  await client.start({ maxPolls: 1 });
+  assert.deepEqual(offsets, [40, 0]);
+  assert.equal(client.offset, 8);
 });

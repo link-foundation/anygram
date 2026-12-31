@@ -174,7 +174,15 @@ func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json
 
 // Listen only advances the offset after the consumer commits each update.
 func (c *Client) Listen(ctx context.Context, offset int64, consume func(json.RawMessage) error) error {
+	return c.listen(ctx, offset, consume, time.Now)
+}
+
+func (c *Client) listen(ctx context.Context, offset int64, consume func(json.RawMessage) error, now func() time.Time) error {
+	received := now()
 	for {
+		if offset > 0 && StalePollOffset(now().Sub(received).Milliseconds()) {
+			offset = 0
+		}
 		data, err := c.Call(ctx, "getUpdates", map[string]any{"offset": offset, "limit": 32, "timeout": 25})
 		if err != nil {
 			return err
@@ -182,6 +190,9 @@ func (c *Client) Listen(ctx context.Context, offset int64, consume func(json.Raw
 		var batch []json.RawMessage
 		if json.Unmarshal(data, &batch) != nil || batch == nil || len(batch) > 32 {
 			return ErrInvalid
+		}
+		if len(batch) > 0 {
+			received = now()
 		}
 		for _, update := range batch {
 			var item struct {

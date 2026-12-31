@@ -21,6 +21,7 @@ fn vectors() {
             "validTextSize" => valid_text_size(v[0]).to_string(),
             "serverMessageId" => server_message_id(v[0]).to_string(),
             "retryMilliseconds" => retry_milliseconds(v[0]).to_string(),
+            "stalePollOffset" => stale_poll_offset(v[0]).to_string(),
             "nextOffset" => next_offset(v[0]).to_string(),
             _ => panic!("unknown case"),
         };

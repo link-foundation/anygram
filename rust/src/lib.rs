@@ -1,6 +1,8 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
 mod download;
+#[cfg(test)]
+mod poll_test;
 pub mod portable;
 pub mod records;
 #[cfg(feature = "teloxide")]
@@ -8,7 +10,10 @@ pub mod teloxide;
 #[cfg(feature = "web")]
 pub mod web;
 use serde_json::{json, Value};
-use std::{collections::VecDeque, time::Duration};
+use std::{
+    collections::VecDeque,
+    time::{Duration, Instant},
+};
 
 #[derive(Debug, PartialEq)]
 pub enum Error {
@@ -146,10 +151,25 @@ impl Bot {
         &mut self,
         offset: i64,
     ) -> impl futures_core::Stream<Item = Result<Value, Error>> + '_ {
+        self.updates_with_clock(offset, Instant::now)
+    }
+
+    fn updates_with_clock<'a>(
+        &'a mut self,
+        offset: i64,
+        now: impl Fn() -> Instant + Copy + 'a,
+    ) -> impl futures_core::Stream<Item = Result<Value, Error>> + 'a {
         futures_util::stream::try_unfold(
-            (self, offset, VecDeque::new()),
-            |(bot, offset, mut queue)| async move {
+            (self, offset, VecDeque::new(), now()),
+            move |(bot, mut offset, mut queue, mut received)| async move {
                 while queue.is_empty() {
+                    if offset > 0
+                        && portable::stale_poll_offset(
+                            now().duration_since(received).as_millis() as i64
+                        )
+                    {
+                        offset = 0;
+                    }
                     let batch = bot
                         .call(
                             "getUpdates",
@@ -160,14 +180,20 @@ impl Bot {
                         .as_array()
                         .filter(|items| items.len() <= 32)
                         .ok_or(Error::Response)?;
-                    queue.extend(rows.iter().cloned());
+                    if !rows.is_empty() {
+                        received = now();
+                        queue.extend(rows.iter().cloned());
+                    }
                 }
                 let row: Value = queue.pop_front().ok_or(Error::Response)?;
                 let id = row["update_id"]
                     .as_i64()
                     .filter(|id| *id >= offset && *id < i64::MAX)
                     .ok_or(Error::Response)?;
-                Ok(Some((row, (bot, portable::next_offset(id), queue))))
+                Ok(Some((
+                    row,
+                    (bot, portable::next_offset(id), queue, received),
+                )))
             },
         )
     }

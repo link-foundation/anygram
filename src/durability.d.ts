@@ -201,6 +201,7 @@ export interface RecoveryHealth {
   writer: string;
   stalled: boolean;
   offset?: number;
+  offsetAt?: number;
   lastIntake?: number;
   connectionFailure?: number;
   retentionAlert: boolean;
@@ -275,6 +276,7 @@ export interface RecoveryHealth {
 export interface MigrationSnapshot {
   version: 1;
   offset?: number;
+  offsetAt?: number;
   created?: number;
   gaps?: {
     from: number;

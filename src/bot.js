@@ -1,3 +1,4 @@
+import { nextOffset, stalePollOffset } from './portable.js';
 import { recovery } from './recovery.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { classify, retryable } from './receipts.js';
@@ -62,6 +63,7 @@ export class Bot extends Composer {
     this.canUseWebhookReply = options.client?.canUseWebhookReply;
     this.botInfo = options.botInfo;
     this.offset = options.offset ?? 0;
+    this.offsetAt = Date.now();
     this.seen = new Set();
     this.processing = new Set();
     this.dispatchContext = taskContext();
@@ -232,7 +234,8 @@ export class Bot extends Composer {
     try {
       if (this.recovery) {
         this.offset =
-          (await this.recovery.lead((timeout + 30) * 1000)) ?? this.offset;
+          (await this.recovery.lead((timeout + 30) * 1000, this.offset)) ??
+          this.offset;
       }
       await this.init();
       await onStart?.(this.botInfo);
@@ -254,10 +257,15 @@ export class Bot extends Composer {
   }
   async #pollUpdates(maxPolls, timeout, allowed_updates) {
     for (let count = 0; this.running && count < maxPolls; count++) {
+      if (this.offset > 0 && stalePollOffset(Date.now() - this.offsetAt)) {
+        this.offset = 0;
+      }
       const updates = await this.poll(timeout, allowed_updates);
+      const received = Date.now();
       for (const update of updates) {
         await this.handleUpdate(update);
-        this.offset = Math.max(this.offset, update.update_id + 1);
+        this.offset = Math.max(this.offset, nextOffset(update.update_id));
+        this.offsetAt = received;
         if (!this.running) {
           break;
         }
@@ -269,7 +277,7 @@ export class Bot extends Composer {
     let attempts = 0;
     for (let count = 0; this.running && count < maxPolls; count++) {
       const ms = (timeout + 30) * 1000;
-      this.offset = (await runtime.lead(ms)) ?? this.offset;
+      this.offset = (await runtime.lead(ms, this.offset)) ?? this.offset;
       let batch;
       try {
         batch = await webhookDeadline(

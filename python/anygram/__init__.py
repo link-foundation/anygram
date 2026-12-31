@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
+from time import monotonic_ns
 from typing import Any, Self
 
 import httpx
@@ -15,6 +16,7 @@ from .portable import (
     revoked,
     server_failure,
     server_message_id,
+    stale_poll_offset,
 )
 
 
@@ -163,10 +165,17 @@ class Bot:
 
     async def updates(self, offset: int = 0) -> AsyncIterator[dict[str, Any]]:
         """Request the next item only after committing the previous one."""
+        received = monotonic_ns()
         while True:
+            if offset > 0 and stale_poll_offset(
+                (monotonic_ns() - received) // 1_000_000
+            ):
+                offset = 0
             batch = await self.call("getUpdates", offset=offset, limit=32, timeout=25)
             if not isinstance(batch, list) or len(batch) > 32:
                 raise TelegramError("response")
+            if batch:
+                received = monotonic_ns()
             for update in batch:
                 key = update.get("update_id") if isinstance(update, dict) else None
                 if type(key) is not int or not offset <= key < 2**63 - 1:

@@ -972,3 +972,25 @@ check(
     assert.equal(calls.at(-1)[1].message_id, 31);
   }
 );
+
+check(
+  'preserves polling age across handoff and rejects a stale high cursor',
+  async ({ make, tick }) => {
+    const runtime = make().recovery;
+    const snapshot = { version: 1, offset: 90, offsetAt: 0, records: [] };
+    await runtime.importWork(snapshot);
+    tick(86399999);
+    await runtime.importWork(snapshot);
+    assert.equal(await runtime.lead(5000), 90);
+    tick(1);
+    assert.equal(await runtime.lead(5000), 0);
+    await runtime.capture([command()], { poll: true });
+    await runtime.importWork(snapshot);
+    assert.equal(await runtime.lead(5000), 2);
+    await assert.rejects(
+      runtime.importWork({ ...snapshot, offsetAt: 86400001 }),
+      RangeError
+    );
+    await runtime.release();
+  }
+);

@@ -58,3 +58,7 @@ export function validRecordShape(depth, nodes) {
 export function validRecordDepth(depth) {
   return depth >= 0 && depth <= 48;
 }
+
+export function stalePollOffset(elapsed) {
+  return elapsed >= 86400000;
+}

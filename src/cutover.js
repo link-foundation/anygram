@@ -1,3 +1,4 @@
+import { stalePollOffset } from './portable.js';
 import { digest, pack } from './journal.js';
 import { eventInfo, answers, evidence } from './receipts.js';
 import { outgoing } from './pacing.js';
@@ -218,6 +219,17 @@ function apply(state, entry, now, capture) {
     chat.processed = row.id;
   }
 }
+function importOffset(state, offset, observed, now) {
+  if (offset === undefined || stalePollOffset(now - observed)) {
+    return;
+  }
+  const expired = stalePollOffset(now - (state.offsetAt ?? state.created));
+  if (state.offset === undefined || offset > state.offset || expired) {
+    state.offset = offset;
+    state.offsetAt = observed;
+  }
+}
+
 export async function importWork(runtime, snapshot, options, capture) {
   const {
     version,
@@ -225,6 +237,7 @@ export async function importWork(runtime, snapshot, options, capture) {
     gaps = [],
     cooldowns = [],
     offset,
+    offsetAt,
     created,
   } = snapshot;
   if (
@@ -236,7 +249,7 @@ export async function importWork(runtime, snapshot, options, capture) {
     throw new Error('Unsupported migration snapshot');
   }
   if (
-    [offset, created].some(
+    [offset, offsetAt, created].some(
       (n) => n !== undefined && (!Number.isSafeInteger(n) || n < 0)
     )
   ) {
@@ -244,6 +257,13 @@ export async function importWork(runtime, snapshot, options, capture) {
   }
   const rows = records.map((r) => prepare(runtime, r));
   const plan = (s, now, commit) => {
+    const observed = offsetAt ?? created ?? now;
+    if (
+      (offsetAt !== undefined && offset === undefined) ||
+      (offset !== undefined && observed > now)
+    ) {
+      throw new RangeError('Invalid migration cursor time');
+    }
     const { fresh, existing, conflicts } = inspect(s, rows);
     const result = { insert: fresh.map((e) => e.row.key), existing, conflicts };
     if (conflicts.length) {
@@ -260,9 +280,7 @@ export async function importWork(runtime, snapshot, options, capture) {
       for (const entry of fresh) {
         apply(s, entry, now, capture);
       }
-      if (offset !== undefined) {
-        s.offset = Math.max(offset, s.offset ?? 0);
-      }
+      importOffset(s, offset, observed, now);
     }
     return result;
   };

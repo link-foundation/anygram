@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestContract(t *testing.T) {
@@ -59,6 +60,8 @@ func TestContract(t *testing.T) {
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
 			got = RetryMilliseconds(v[0])
+		case "stalePollOffset":
+			got = StalePollOffset(v[0])
 		case "nextOffset":
 			got = NextOffset(v[0])
 		}
@@ -215,5 +218,62 @@ func TestRejectBeforeHelperStart(t *testing.T) {
 		if _, err := Web(context.Background(), missing, request); !errors.Is(err, ErrInvalid) {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestPollOffsetExpiry(t *testing.T) {
+	data, err := os.ReadFile("testdata/polling.lino")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := strings.Split(strings.TrimSpace(string(data)), "\n")[1:]
+	var clock time.Time
+	var consumed []int64
+	step := func() []string {
+		f := strings.Fields(rows[0])
+		elapsed, err := strconv.ParseInt(f[1], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		clock = time.UnixMilli(elapsed)
+		return f
+	}
+	step()
+	client, err := NewBot("1:fixture", responder(func(req *http.Request) (*http.Response, error) {
+		if len(rows) == 0 {
+			t.Fatal("extra poll")
+		}
+		f := step()
+		var body map[string]int64
+		if err := json.NewDecoder(req.Body).Decode(&body); err != nil || fmt.Sprint(body["offset"]) != f[2] {
+			t.Fatal(f, body, err)
+		}
+		rows = rows[1:]
+		batch := "[]"
+		if len(f) == 4 {
+			batch = "[{\"update_id\":" + f[3] + "}]"
+		} else {
+			step()
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"result":` + batch + "}"))}, nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	err = client.listen(context.Background(), 0, func(update json.RawMessage) error {
+		var item map[string]int64
+		if err := json.Unmarshal(update, &item); err != nil {
+			return err
+		}
+		consumed = append(consumed, item["update_id"])
+		if len(rows) == 0 {
+			return io.EOF
+		}
+		step()
+		return nil
+	}, func() time.Time { return clock })
+	if err != io.EOF || fmt.Sprint(consumed) != "[727334707 117314199 117314200]" {
+		t.Fatal(err, consumed)
 	}
 }

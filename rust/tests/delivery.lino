@@ -52,3 +52,7 @@ contract 1
   validRecordDepth 48 true
   validRecordDepth 49 false
   validRecordDepth -1 false
+  stalePollOffset 0 false
+  stalePollOffset 86399999 false
+  stalePollOffset 86400000 true
+  stalePollOffset 604800000 true

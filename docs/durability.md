@@ -17,6 +17,8 @@ await bot.start();
 
 Polling, authenticated webhooks and manual `handleUpdate` journal updates before dispatch. Polling commits a whole batch with its next offset and fences stale owners. A failed commit prevents the next offset or successful HTTP response. Polling and webhook startup scan outstanding work and schedule periodic recovery. When embedding manual dispatch in an event loop, also call `await bot.recovery.start()` after registering handlers and `bot.stop()` on shutdown. A custom receiver must authenticate before calling Anygram and await capture before confirming its own cursor. Telegram can forget even recent updates once confirmed.
 
+Telegram [retains updates for at most 24 hours](https://core.telegram.org/bots/api#getting-updates) and [can choose a random next ID after a week of inactivity](https://core.telegram.org/bots/api#update). A stale high [getUpdates offset](https://core.telegram.org/bots/api#getupdates) can acknowledge a lower ID before the handler sees it. Pollers return to offset zero after 24 hours without a nonempty poll. Empty polls and webhook intake never refresh the cursor. The journal saves `offsetAt` with the batch and uses journal creation time for older records. An expiry retains all receipts and gaps. It cannot recover updates already removed at the server.
+
 ### Storage and identity
 
 The default is a local transactional file journal in `~/.anygram`. Each write stages a new generation, flushes it and publishes it by directory rename. Use a local filesystem with atomic rename and a private, persistent parent. POSIX requires an owner-only directory (0700). Windows requires a user-only ACL and lacks directory fsync here. Protect the host, volume, backups and replay tools as credentials. Message bodies, operation results, upload snapshots and acknowledgement secrets are stored in cleartext inside this boundary. Use encrypted storage and plan capacity. The default `WorkerJournal` moves filesystem operations, JSON parsing and serialization to a reusable [worker thread](https://nodejs.org/api/worker_threads.html). This preserves the same generation fence for the explicit synchronous `FileJournal` API. Transaction callbacks and structured cloning still consume time on the caller. A process queues transactions through one worker. A large section can delay other transactions. Keep drafts small and use short synchronous callbacks without side effects, since conflicts can run them again.
@@ -111,6 +113,7 @@ Freeze legacy dispatch, drain in-flight writes and preserve an immutable backup.
 const snapshot = {
   version: 1,
   offset: nextConfirmedOffset,
+  offsetAt: lastNonemptyBatchTime,
   records: [
     {
       update,
@@ -132,7 +135,7 @@ if (!(await recovery.transfer('legacy', 'anygram')))
 ```
 
 - Import unhandled updates as `pending`, skipped work as `filtered` and deduplication tombstones as `retired`. Use `processed` for committed handlers. Keep original edits and structured attachments. Save uncertain replies as `uncertain` and unknown external effects as `started` with their original keys. Only provide a verified original status send for `card`, with part index, revision and closed state. Restore `ack` with the matching part, token, status, due time and remaining reminder count.
-- Use absolute milliseconds for `created`, gaps and cooldown deadlines. Only advance the offset through an entirely accounted-for batch. Cooldowns merge conservatively before the work transaction. If interrupted, repeat the identical snapshot in the same field order. Existing rows retain newer delivery state. Resolve conflicts against the authoritative ledger. The smaller `importReceipt` API still accepts completed work.
+- Use absolute milliseconds for `offsetAt`, `created`, gaps and cooldown deadlines. Only advance the offset through an entirely accounted-for batch. Preserve the original observation time across imports. Without `offsetAt`, a legacy snapshot uses `created` or assumes a fresh handoff if both timestamps are missing. Omit old or unverified offsets. Cooldowns merge conservatively before the work transaction. If interrupted, repeat the identical snapshot in the same field order. Existing rows retain newer delivery state. Resolve conflicts against the authoritative ledger. The smaller `importReceipt` API still accepts completed work.
 - Compare `seen`, `processed`, holes, accepted sends, verified replies and acknowledgements independently. Report blind intervals even after successful polling. Bot API retention is at most 24 hours. Verified archive backfill needs separately authorized, attested coverage of each gap. Missing callbacks or unavailable historical data may be irrecoverable.
 - For rollback drain the new worker, call `transfer('anygram', 'legacy')` and check for true before restarting the old consumer. Keep the shared journal, external uniqueness index and all newer receipts. Never restore a stale offset over a live deployment.
 

@@ -57,3 +57,7 @@ def valid_record_shape(depth, nodes):
 
 def valid_record_depth(depth):
     return depth >= 0 and depth <= 48
+
+
+def stale_poll_offset(elapsed):
+    return elapsed >= 86400000

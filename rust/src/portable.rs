@@ -58,3 +58,7 @@ pub fn valid_record_shape(depth: i64, nodes: i64) -> bool {
 pub fn valid_record_depth(depth: i64) -> bool {
     return depth >= 0 && depth <= 48;
 }
+
+pub fn stale_poll_offset(elapsed: i64) -> bool {
+    return elapsed >= 86400000;
+}
