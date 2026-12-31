@@ -16,6 +16,28 @@ const translate = (code, from, to, rules) =>
   (rules ? translator.withRules(rules) : translator).translate(code, from, to);
 const direct = translate(sample, 'javascript', 'python');
 assert.match(direct, /greeting/);
+// The documented partial example can retain untranslated input. Generation
+// uses strict translation and must never publish a partially translated file.
+const unsupported = [
+  'x = 1\nwith open(f) as g:\n    y = 2\n',
+  'python',
+  'javascript',
+];
+const partial = translator.translatePartial(...unsupported);
+assert.equal(partial.complete, false);
+assert.deepEqual(
+  partial.errors.map(({ line }) => line),
+  [2]
+);
+assert.throws(() => translator.translate(...unsupported), /line 2/);
+const rule = {
+  concept: 'Call',
+  field: 'callee',
+  language: 'javascript',
+  find: 'notify',
+  replace: 'first',
+};
+const conflict = { ...rule, replace: 'second' };
 if (process.argv[2]) {
   const rules = readRules(ruleText);
   assert.match(
@@ -38,9 +60,48 @@ if (process.argv[2]) {
   assert.match(changed, /notifyOther/);
   assert.match(changed, /\/\/ notify/);
   assert.equal(translate(changed, 'javascript', 'javascript', rename), changed);
+  // Rules operate on the current node value in declaration order.
+  const input = 'notify("🤖");\nnotifyOther("text");';
+  for (const parsed of [
+    [rule, conflict],
+    [conflict, rule],
+  ]) {
+    const { text, complete, lineMap, regionMap } = translator
+      .withRules({ parsed })
+      .translatePartial(input, 'javascript', 'javascript');
+    assert.equal(complete, true);
+    assert.equal(text.trim(), input.replace('notify', parsed[0].replace));
+    assert.deepEqual(lineMap, [
+      [0, 0],
+      [1, 1],
+    ]);
+    // The renamed call changes the UTF-8 offsets of both quoted arguments.
+    const span = (value, { start, end }) =>
+      Buffer.from(value).subarray(start, end).toString();
+    for (const token of ['"🤖"', '"text"']) {
+      assert.ok(
+        regionMap.some(
+          ({ source, target }) =>
+            span(input, source) === token && span(text, target) === token
+        ),
+        token
+      );
+    }
+  }
+  assert.throws(
+    () =>
+      translator.withRules({
+        parsed: [{ ...rule, field: 'unknown' }],
+      }),
+    /declared word field/
+  );
 } else {
   // Remove the compatibility guard once upstream #103 is resolved.
   assert.throws(() => readRules(ruleText), /has no field "rule"/);
+  assert.throws(
+    () => translator.withRules({ parsed: [rule] }),
+    /Unknown rule stage "parsed"/
+  );
 }
 const languages = ['javascript', 'python', 'go', 'rust'];
 console.log('profiles', translator.languages().length);
