@@ -3,10 +3,9 @@ import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { lstat, writeFile, rm } from 'node:fs/promises';
-import { encodeCompact } from 'lino-objects-codec';
+import { encodeRecord } from '../records.js';
 import { createClient, InputFile, Session } from '../index.js';
 import { FileSessionStore, readTextFile } from '../storage.js';
-import { pack } from '../journal.js';
 import { abortable } from '../cancellation.js';
 import {
   argumentsOf,
@@ -254,8 +253,7 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
 }
 
 export function render({ format, value }) {
-  const obj = pack(value);
-  return format === 'json' ? JSON.stringify(obj) : encodeCompact({ obj });
+  return encodeRecord(value, format);
 }
 
 function checkRoute(profile, o) {

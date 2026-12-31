@@ -49,6 +49,10 @@
       "types": "./src/account-markdown.d.ts",
       "import": "./src/account-markdown.js"
     },
+    "./records": {
+      "types": "./src/records.d.ts",
+      "import": "./src/records.js"
+    },
     "./web": {
       "types": "./src/web.d.ts",
       "import": "./src/web.js"

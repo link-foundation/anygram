@@ -1,0 +1,1 @@
+["define","obj_0",{"a":["define","obj_1",{"id":["integer","-1001234567890"],"opaque":["integer","9007199254740993"],"bytes":["bytes","AP8="],"flag":false,"empty":null,"optional":["undefined"],"text":"🙂 \"quote\"\n","offset":2,"fraction":1.5}],"b":["ref","obj_1"],"items":["list",[["ref","obj_1"],"obj_0","",["list",["ref","obj_1"]]]],"self":["ref","obj_0"]}]

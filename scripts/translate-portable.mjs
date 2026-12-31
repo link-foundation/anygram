@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { encodeRecord } from '../src/records.js';
 import { validateWorkarounds } from './translator-guard.mjs';
 const { createTranslator } = await import(
   process.env.ANYGRAM_TRANSLATOR || '@link-foundation/universal-translator'
@@ -73,6 +74,32 @@ for (const [target, path] of Object.entries({
   }
 }
 await publish('contracts/generation.lino', `${rows.join('\n')}\n`);
+// Cover a bare ID as the first list member, a self-reference, and scalar
+// text which resembles an ID. Both wire formats represent the same graph.
+const peer = {
+  id: -1001234567890n,
+  opaque: 9007199254740993n,
+  bytes: Buffer.from([0, 255]),
+  flag: false,
+  empty: null,
+  optional: undefined,
+  text: '🙂 "quote"\n',
+  offset: 2,
+  fraction: 1.5,
+};
+const record = {
+  a: peer,
+  b: peer,
+  items: [peer, 'obj_0', '', ['ref', 'obj_1']],
+};
+record.self = record;
+for (const format of ['lino', 'json']) {
+  const file = format === 'lino' ? 'record.lino' : 'record.jsonl';
+  const text = `${encodeRecord(record, format)}\n`;
+  for (const path of ['contracts', 'go/testdata', 'rust/tests']) {
+    await publish(`${path}/${file}`, text);
+  }
+}
 // Published modules must also be testable outside this workspace.
 for (const path of ['go/testdata', 'rust/tests']) {
   await publish(`${path}/bot-wire.json`, await read('contracts/bot-wire.json'));
