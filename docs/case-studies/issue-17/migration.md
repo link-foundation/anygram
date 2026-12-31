@@ -208,3 +208,23 @@ across restarts. Query IDs and command identities are separate from polling
 offsets. Keep the legacy consumer offline until imported work is reconciled.
 Historical journals without query identities need a replay boundary at
 cutover. No per-user policy is inferred from the button text.
+
+Run `node experiments/hive-routing.mjs` for 54 comparisons of the original
+routing middleware in Telegraf 4.16.3 and Anygram. The
+[pinned code](https://github.com/link-assistant/hive-mind/blob/0076dd113f08b9036d262848cfa8843a9ef8ba85/src/lib/telegram/messages/telegram-command-routing.mjs#L139-L144)
+treats a restricted bot without an `is_member` field as absent. Its
+[synchronous claim](https://github.com/link-assistant/hive-mind/blob/0076dd113f08b9036d262848cfa8843a9ef8ba85/src/lib/telegram/messages/telegram-command-routing.mjs#L187-L190)
+dispatches when passed a promise resolving to false. Preserve those defects
+as negative controls. The [second](https://github.com/link-assistant/hive-mind/blob/4e2ddd3fef757dbe281d74b8471dd267468d5afe/src/lib/telegram/messages/telegram-command-routing.mjs)
+and [newer](https://github.com/link-assistant/hive-mind/blob/494f274156ac6f9a67fa83983254a85938eeab83/src/lib/telegram/messages/telegram-command-routing.mjs)
+revisions defer the partial read and await the claim. The comparison checks
+the original read parameters, signal, 7-second cooldown, dispatch count,
+topic and six election outcomes. Background discovery and the application
+database are isolated from the test.
+
+Pass `externalPeers(ctx)` to [installCommands](../../../examples/hive-mind.mjs)
+for independent bots outside the shared claim store. Supply the array of
+known external bot IDs for the current group. Throw on an unavailable list.
+The [restart tests](../../../tests/durable-hive.test.js) verify mismatched
+member IDs, partial restricted status, membership changes and addressed
+commands. Do not infer the full roster from administrator enumeration.

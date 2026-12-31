@@ -4,7 +4,7 @@ import { Bot, Telegraf } from '../src/index.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { installCommands, reportJob } from '../examples/hive-mind.mjs';
 
-function fixture(Type, store = isolatedJournal()) {
+function fixture(Type, store = isolatedJournal(), read) {
   const calls = [];
   const bot = new Type('123:fixture', {
     durability: store,
@@ -12,6 +12,10 @@ function fixture(Type, store = isolatedJournal()) {
     api: {
       callApi(method, params) {
         calls.push([method, params]);
+        const result = read?.(method, params);
+        if (result !== undefined) {
+          return result;
+        }
         return {
           from: { id: 123 },
           chat: { id: params.chat_id },
@@ -350,5 +354,69 @@ for (const Type of [Bot, Telegraf]) {
       message: { ...command.message, message_id: 18 },
     });
     assert.deepEqual(jobs, [17, 18]);
+  });
+}
+
+for (const Type of [Bot, Telegraf]) {
+  it(`rechecks incomplete membership and respects independent bot ownership with ${Type.name}`, async () => {
+    const store = isolatedJournal();
+    const reads = [],
+      jobs = [];
+    const peer = { id: 456, is_bot: true };
+    const members = [
+      { status: 'restricted', user: peer },
+      { status: 'left', user: { id: 999, is_bot: true } },
+      { status: 'restricted', is_member: true, user: peer },
+      { status: 'restricted', is_member: false, user: peer },
+    ];
+    const config = {
+      authorized: () => true,
+      receipts: [],
+      externalPeers: async () => [peer.id],
+      jobs: {
+        enqueueOnce(key, message) {
+          jobs.push(message.text);
+          return { id: 1 };
+        },
+      },
+    };
+    async function start() {
+      const { bot } = fixture(Type, store, (method, params) => {
+        if (method === 'getChatMember') {
+          reads.push([params.chat_id, params.user_id]);
+          return members.shift();
+        }
+      });
+      bot.catch(() => {});
+      await installCommands(bot, config);
+      return bot;
+    }
+    const first = await start();
+    await first.handleUpdate(update('/solve', ' first'));
+    assert.equal((await first.recovery.health()).pending, 1);
+    const second = await start();
+    for (let i = 0; i < 2; i++) {
+      store.sleep(60000);
+      await second.recovery.reconcile();
+    }
+    assert.equal(
+      (await second.recovery.health()).receipts[0].disposition,
+      'filtered'
+    );
+    assert.equal(jobs.length, 0);
+    const next = update('/solve', ' next');
+    await second.handleUpdate({
+      ...next,
+      update_id: 12,
+      message: { ...next.message, message_id: 18 },
+    });
+    const addressed = update('/solve@HelperBot', ' addressed');
+    await second.handleUpdate({
+      ...addressed,
+      update_id: 13,
+      message: { ...addressed.message, message_id: 19 },
+    });
+    assert.deepEqual(reads, Array(4).fill([-1001234567890, 456]));
+    assert.deepEqual(jobs, ['/solve next', '/solve@HelperBot addressed']);
   });
 }

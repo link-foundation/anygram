@@ -59,6 +59,52 @@ function registerInvitations(bot, invitations, claim) {
   );
 }
 
+function present(peer, member) {
+  if (member?.user?.id !== peer || member.user.is_bot !== true) {
+    throw new Error('Unable to verify external bot identity');
+  }
+  switch (member.status) {
+    case 'creator':
+    case 'administrator':
+    case 'member':
+      return true;
+    case 'left':
+    case 'kicked':
+      return false;
+    case 'restricted':
+      if (typeof member.is_member === 'boolean') {
+        return member.is_member;
+      }
+  }
+  throw new Error('Incomplete external bot membership');
+}
+
+// External bots do not share the durable claim store. For ambiguous group
+// commands require proof that each configured independent peer has left.
+async function needsAddress(ctx, externalPeers) {
+  const { message } = ctx;
+  if (
+    !externalPeers ||
+    message.chat.type === 'private' ||
+    /^\/\w+@/u.test(message.text)
+  ) {
+    return false;
+  }
+  const peers = await externalPeers(ctx);
+  if (
+    !Array.isArray(peers) ||
+    !peers.every((id) => Number.isSafeInteger(id) && id > 0)
+  ) {
+    throw new Error('External peer list unavailable');
+  }
+  for (const peer of new Set(peers)) {
+    if (present(peer, await ctx.getChatMember(peer))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // The application owns authorization, scheduling and the old receipt format.
 export async function installCommands(
   bot,
@@ -68,6 +114,7 @@ export async function installCommands(
     jobs,
     limits,
     peerGroup,
+    externalPeers,
     tools = [],
     queue,
     invitations,
@@ -90,6 +137,10 @@ export async function installCommands(
   });
   // Match the command and its bot suffix before competing for ownership.
   const claim = async (ctx, next) => {
+    if (await needsAddress(ctx, externalPeers)) {
+      ctx.delivery.disposition('filtered');
+      return;
+    }
     const self = ctx.botInfo?.id ?? ctx.me?.id;
     if (!peerGroup && !Number.isSafeInteger(self)) {
       throw new Error('Hive Mind requires a resolved bot identity');
