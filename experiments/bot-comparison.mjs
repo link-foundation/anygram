@@ -6,7 +6,13 @@ import assert from 'node:assert/strict';
 import { uploadServer } from '../tests/fixtures/bot-upload-server.js';
 import { isolatedJournal } from '../tests/fixtures/durability.js';
 
-const backends = ['native', 'grammy', 'telegraf', 'node-telegram-bot-api'];
+const backends = [
+  'native',
+  'wrappergram',
+  'grammy',
+  'telegraf',
+  'node-telegram-bot-api',
+];
 const [, , backend, mode] = process.argv;
 const wire = JSON.parse(await readFile('contracts/bot-wire.json', 'utf8'));
 const sampleCount = 20;
@@ -14,6 +20,7 @@ const token = '12345:abcdefghijklmnopqrstuvwxyz_123456';
 
 async function open(apiRoot, durability) {
   const clientOptions = {
+    wrappergram: { baseURL: `${apiRoot}/bot` },
     grammy: { client: { apiRoot } },
     telegraf: { telegram: { apiRoot } },
     'node-telegram-bot-api': { apiRoot, maxRetries: 0 },
@@ -33,7 +40,10 @@ async function open(apiRoot, durability) {
     return () => client.callBotApi('getMe');
   }
   const sdk = await import(backend);
-  const bot = new (sdk.Bot ?? sdk.Telegraf)(token, clientOptions);
+  const bot = new (sdk.Bot ?? sdk.Telegraf ?? sdk.Telegram)(
+    token,
+    clientOptions
+  );
   return () => (bot.api ?? bot.telegram).getMe();
 }
 
@@ -78,7 +88,12 @@ async function run() {
       }
       const data = error.response ?? error.error ?? error;
       assert.equal(Number(data.error_code ?? data.errorCode ?? data.code), 429);
-      assert.equal(data.parameters?.retry_after ?? data.retryAfter, 7);
+      assert.equal(
+        data.parameters?.retry_after ??
+          data.payload?.retry_after ??
+          data.retryAfter,
+        7
+      );
       return true;
     });
     flood = false;

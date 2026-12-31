@@ -173,7 +173,7 @@ These bindings accept a caller-owned SDK instance or HTTP transport. Each expose
 
 ### Selecting the JavaScript transport
 
-Select an installed backend up front. Use `grammy`, `telegraf` or `node-telegram-bot-api`. Run `node --test tests/bot-sdk-methods.test.js` to check all named bindings against a local HTTP fixture.
+Select an installed backend up front. Use `grammy`, `telegraf`, `wrappergram` or `node-telegram-bot-api`. Run `node --test tests/bot-sdk-methods.test.js` to check all named bindings against a local HTTP fixture.
 
 ```js
 import { Bot, createClient } from '@link-foundation/anygram';
@@ -188,6 +188,8 @@ const api = await createClient({
 const bot = new Bot(token, { api });
 const identity = await bot.api.methods.getMe();
 ```
+
+Install [Wrappergram 2.1.0](https://github.com/gramiojs/wrappergram/tree/v2.1.0) separately for `backend: 'wrappergram'`. Its `clientOptions.baseURL` includes the final `/bot`. If using a different suffix, supply `fileOptions.apiRoot` explicitly for file links. The factory installs `wrappergramUploads` before caller middleware. When passing your own Telegram instance to `createAdapter`, put that exported function first in its `middlewares` list. It sends the entire multipart payload in the body. Keep automatic retry middleware disabled. Anygram rejects the SDK-only `suppress` option so that errors always reach recovery. The SDK owns JSON response decoding.
 
 [Telegraf 4.16.3](https://github.com/telegraf/telegraf/issues/2111) can stall after sending the first multipart fragment on Node 26. Its underlying sandwich-stream reads once per readable event and can leave buffered bytes behind. Use Node 24 for this release and run `node experiments/telegraf-named.mjs`. On Node 26, `bash experiments/telegraf-upload.sh` checks the [pinned upstream fix](https://github.com/telegraf/telegraf/commit/0d55618dc29708ea1df615f1ce4008fe78671cbc) in an isolated build. This also passed on Bun and Deno with the upstream build. It leaves the npm installation untouched. To use that SDK explicitly, pass its Telegram instance to `createAdapter('telegraf', { telegram })` as in the [verification program](../experiments/telegraf-named.mjs). Recheck the published encoder when a release incorporates that commit. Never submit again through a different transport after a timeout.
 

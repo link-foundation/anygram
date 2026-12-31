@@ -124,9 +124,13 @@ export function createAdapter(
     throw new TypeError('An initialized backend client is required');
   }
   const style = kind === 'teleproto' ? 'gramjs' : kind;
-  const bot = ['bot', 'grammy', 'telegraf', 'node-telegram-bot-api'].includes(
-    style
-  );
+  const bot = [
+    'bot',
+    'wrappergram',
+    'grammy',
+    'telegraf',
+    'node-telegram-bot-api',
+  ].includes(style);
   const methods = styles[style] ?? {};
   const raw = style === 'mtproto' ? 'call' : 'invoke';
   const adapter = {

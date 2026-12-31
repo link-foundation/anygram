@@ -309,6 +309,10 @@ export interface ClientOptions {
     operation: string;
   }) => void;
 }
+export declare function wrappergramUploads(
+  context: { params: unknown; formData?: FormData },
+  next: () => Promise<unknown>
+): Promise<unknown>;
 export declare function createAdapter(
   name: string,
   client: object,

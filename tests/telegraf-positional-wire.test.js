@@ -2,7 +2,11 @@ import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Telegraf, InputFile } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const calls = [
   [
@@ -90,12 +94,7 @@ const alias = {
   answerCbQuery: 'answerCallbackQuery',
 };
 
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(`routes Telegraf positional fields and file metadata through actual ${backend} HTTP`, async () => {
     const server = await uploadServer({
       maxRequests: calls.length + 1,

@@ -1,3 +1,4 @@
+import { requestWrappergram } from './wrappergram.js';
 import { collectUploads, readUploads, stringify } from './bot-api-upload.js';
 import { valueMapper, mapObjectValues } from './requests.js';
 import { createRequestScope, validateByteLimit } from './http.js';
@@ -139,17 +140,24 @@ export function botRequester(name, client, style, settings) {
       new TelegramError('Bot API request timed out', { type: 'NETWORK_ERROR' })
     );
     try {
+      const upload = {
+        maxBytes,
+        signal: scope.signal,
+        fetch: settings.fetch ?? globalThis.fetch,
+      };
+      if (style === 'wrappergram') {
+        return await abortable(
+          requestWrappergram(client, method, params, upload, name),
+          scope.signal
+        );
+      }
       const legacy =
         style === 'node-telegram-bot-api' &&
         typeof client._request === 'function';
       const prepared = await vendorParams(
         params,
         legacy ? 'legacy-node' : style,
-        {
-          maxBytes,
-          signal: scope.signal,
-          fetch: settings.fetch ?? globalThis.fetch,
-        }
+        upload
       );
       return await abortable(
         dispatch(backend, method, prepared, {

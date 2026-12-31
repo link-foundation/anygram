@@ -14,11 +14,15 @@ import {
 } from '../src/index.js';
 import { Mtproto } from '../src/mtproto.js';
 
-const paths = [
+const botPaths = [
   'native-bot',
   'grammy',
   'telegraf',
   'node-telegram-bot-api',
+  'wrappergram',
+];
+const paths = [
+  ...botPaths,
   'native-mtproto',
   'mtproto',
   'gramjs',
@@ -49,6 +53,12 @@ function route(name, invoke, durability) {
                 )
             ),
       }),
+    wrappergram: () => ({
+      api: new Proxy(
+        {},
+        { get: (_, method) => (params) => invoke(method, params) }
+      ),
+    }),
     grammy: () => ({
       api: {
         raw: new Proxy(
@@ -133,7 +143,7 @@ function route(name, invoke, durability) {
   return { client, send, album };
 }
 
-it('enforces the same persistent wait and peer isolation contract on all ten backend paths', async () => {
+it('enforces the same persistent wait and peer isolation contract on all eleven backend paths', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'admission-'));
   const completed = [];
   try {
@@ -177,7 +187,7 @@ it('enforces the same persistent wait and peer isolation contract on all ten bac
       assert.equal(report.requests, 4, name);
       completed.push(name);
     }
-    assert.equal(new Set(completed).size, 10);
+    assert.equal(new Set(completed).size, 11);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -269,7 +279,7 @@ it('normalizes SDK and TDLib refusal envelopes in seconds', () => {
 it('verifies required Bot API writes on each selected adapter without inline shortcuts', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'bot-adapters-'));
   try {
-    for (const name of paths.slice(0, 4)) {
+    for (const name of botPaths) {
       let calls = 0;
       const durability = { account: name, directory };
       const { client } = route(
@@ -308,7 +318,7 @@ it('holds lost confirmations across workers and recovers once on every transport
       let time = 0,
         handlers = 0;
       const times = [];
-      const bot = paths.indexOf(name) < 4;
+      const bot = botPaths.includes(name);
       const config = {
         directory,
         account: name,
@@ -385,7 +395,7 @@ it('holds lost confirmations across workers and recovers once on every transport
       assert.equal(handlers, 1, name);
       covered.add(name);
     }
-    assert.equal(covered.size, 10);
+    assert.equal(covered.size, 11);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -624,7 +634,7 @@ async function tdContract(client) {
     'deleteMessages',
   ];
 }
-it('requires versioned operation coverage across ten transports', async () => {
+it('requires versioned operation coverage across eleven transports', async () => {
   const completed = [];
   for (const name of paths) {
     const calls = [];
@@ -634,7 +644,7 @@ it('requires versioned operation coverage across ten transports', async () => {
     };
     const { client, send, album } = route(name, remote, false);
     const [caps] = client.capabilities();
-    const bot = paths.indexOf(name) < 4;
+    const bot = botPaths.includes(name);
     const td = name === 'tdl';
     assert.equal(caps.version, 1);
     assert.equal(caps.operations.bot, bot);
@@ -677,8 +687,8 @@ it('requires versioned operation coverage across ten transports', async () => {
     assert.equal(calls.length, expected.length + 3, name);
     completed.push(name);
   }
-  assert.equal(new Set(completed).size, 10);
-  console.log('Anygram contracts completed on 10 transports');
+  assert.equal(new Set(completed).size, 11);
+  console.log('Anygram contracts completed on 11 transports');
 });
 it('correlates TDLib pending sends by old ID and chat after restart', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'td-send-'));

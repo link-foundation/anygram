@@ -1,9 +1,11 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api as GrammyApi, InputFile as GrammyFile } from 'grammy';
+import { Telegram as Wrappergram } from 'wrappergram';
 import { Telegram } from 'telegraf';
 import { Api as NodeApi, InputFile as NodeFile } from 'node-telegram-bot-api';
 import {
+  wrappergramUploads,
   Anygram,
   createAdapter,
   createClient,
@@ -19,6 +21,11 @@ const fixture = () =>
 function backend(style, root, options = {}) {
   const token = 'vendor:fixture';
   const vendor = {
+    wrappergram: () =>
+      new Wrappergram(token, {
+        baseURL: `${root}/bot`,
+        middlewares: [wrappergramUploads],
+      }),
     grammy: () => ({ api: new GrammyApi(token, { apiRoot: root }) }),
     telegraf: () => ({ telegram: new Telegram(token, { apiRoot: root }) }),
     'node-telegram-bot-api': () => ({
@@ -164,7 +171,12 @@ it('preserves Telegraf source wrappers, remote IDs and exact large chat IDs', as
   assert.equal(calls[1].document, 'remote-file-id');
 });
 
-for (const style of ['grammy', 'telegraf', 'node-telegram-bot-api']) {
+for (const style of [
+  'wrappergram',
+  'grammy',
+  'telegraf',
+  'node-telegram-bot-api',
+]) {
   it(`rejects aggregate overflow and excessive structure before dispatching to ${style}`, async () => {
     const server = await fixture();
     let closed = 0,
@@ -341,4 +353,21 @@ it('keeps a request deadline active through a noncooperating selected vendor req
       release(true);
     }
   }
+});
+
+it('requires wrappergram upload support before consuming a supplier', async () => {
+  const vendor = new Wrappergram('vendor:fixture', {
+    baseURL: 'http://127.0.0.1:1/bot',
+  });
+  const api = new Anygram({ adapters: [createAdapter('wrappergram', vendor)] });
+  let opened = false;
+  const document = new InputFile(() => {
+    opened = true;
+    return bytes;
+  });
+  await assert.rejects(
+    api.callBotApi('sendDocument', { document }),
+    /wrappergramUploads/
+  );
+  assert.equal(opened, false);
 });

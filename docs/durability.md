@@ -75,18 +75,19 @@ If all receivers were offline, a gap of 24 hours or more is recorded on resumed 
 
 For Bot API transports use `new Bot(token, { api: client, durability })` with a client from `createClient({ token, backend, libraries, durability })`. Omit the api option for native. For account adapters use `createAdapter` with the initialized client and `new Anygram({ adapters, backend, durability })`. Set `durability.onUpdate(update, work)` and await `client.recovery.receive(update)` at the subscription boundary. Pass normalized TL updates with stable peer and message IDs. A subscription that acknowledges before calling Anygram cannot provide durable intake. For account replies use `work.intent('messages.sendMessage', { peer, message, random_id })` with a resolved authorized peer and persistent native random ID.
 
-| Backend               | Anygram admission and recovery boundary         | Limit of evidence or control                               |
-| --------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| Native Bot API        | Bot polling, webhook, direct BotApi calls       | No lost-response lookup                                    |
-| grammY                | Bot with grammy adapter, raw Bot API            | External plugins and runner outside boundary               |
-| Telegraf              | Telegraf facade or Bot with telegraf adapter    | SDK launch outside boundary                                |
-| node-telegram-bot-api | TelegramBot facade or Bot with selected adapter | Factory disables transport retries by default              |
-| Native MTProto        | call, callWithReceipt, runUpdates and cursor    | RPC receipt alone does not prove delivery                  |
-| @mtproto/core         | mtproto adapter RPC, subscribed updates         | SDK connection retries opaque                              |
-| GramJS                | gramjs raw and shared calls                     | Factory requests one attempt and zero flood sleep          |
-| teleproto             | teleproto raw and shared calls                  | Same factory settings as GramJS                            |
-| mtcute                | mtcute RPC and shared calls                     | SDK internals opaque                                       |
-| TDLib/tdl             | callTdlib and normalized events                 | No raw TL RPC, pending send state needs later confirmation |
+| Backend               | Anygram admission and recovery boundary               | Limit of evidence or control                               |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Native Bot API        | Bot polling, webhook, direct BotApi calls             | No lost-response lookup                                    |
+| grammY                | Bot with grammy adapter, raw Bot API                  | External plugins and runner outside boundary               |
+| Telegraf              | Telegraf facade or Bot with telegraf adapter          | SDK launch outside boundary                                |
+| node-telegram-bot-api | TelegramBot facade or Bot with selected adapter       | Factory disables transport retries by default              |
+| Wrappergram           | Bot with wrappergram adapter, named calls and uploads | No SDK retry or error suppression                          |
+| Native MTProto        | call, callWithReceipt, runUpdates and cursor          | RPC receipt alone does not prove delivery                  |
+| @mtproto/core         | mtproto adapter RPC, subscribed updates               | SDK connection retries opaque                              |
+| GramJS                | gramjs raw and shared calls                           | Factory requests one attempt and zero flood sleep          |
+| teleproto             | teleproto raw and shared calls                        | Same factory settings as GramJS                            |
+| mtcute                | mtcute RPC and shared calls                           | SDK internals opaque                                       |
+| TDLib/tdl             | callTdlib and normalized events                       | No raw TL RPC, pending send state needs later confirmation |
 
 All managed requests share asynchronous admission. Pagination charges managed page requests. Arrays of media count as several messages. The initial estimates smooth writes per peer, budget 20 group messages per minute and reserve four of 30 broadcast slots per second for replies. No paid broadcasts are enabled. Server waits are persisted in milliseconds. Slow mode applies to the peer, other waits to method and destination. Health via `await client.pacing.health()` separates estimates, learned penalties, age, peak, cooldown, local throttles, observed 429s and skipped work. Recovery counters separate transient transport, server and flood failures, deferred writes and verified receipts. These are local observations. Internal SDK attempts are unknown. Disable SDK retry plugins and hidden sleeps where possible. Direct SDK objects, extended clients, SDK-managed pagination, background traffic and direct HTTP bypass Anygram controls.
 
@@ -170,7 +171,7 @@ Use `client.capabilities()` version 1 to check the selected adapter's raw and hi
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Verification, cancellation, exhaustion, status revisions, peer claims, saturation, imports and rollback    | `tests/durable-migration.test.js`                                                                     |
 | Polling, webhook, delayed membership, partial attachments, verified backfill, outages and acknowledgements | `tests/durable-work.test.js` and `node examples/outage-recovery.mjs`                                  |
-| All ten transports, lost confirmations, supported operations and explicit unsupported paths                | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
+| All eleven transports, lost confirmations, supported operations and explicit unsupported paths             | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
 | Crash boundaries, interruption, disk-full faults, contention, timer, poll and reply latency                | `node experiments/durable-crash.mjs` and `node --max-old-space-size=192 experiments/durable-load.mjs` |
 
 These use simulated transports. [PR #11](https://github.com/link-foundation/anygram/pull/11) resolved the first-publication blocker. The scoped @link-foundation/anygram 0.6.1 artifact corresponds to commit 1302785ac9ce4f880ac8deefe9af1a87f2b288fa. For each upgrade verify the Changesets version, registry integrity, public installation and provenance through the release workflow and [npm signature verification](https://docs.npmjs.com/verifying-registry-signatures/). Never use the unrelated unscoped package.

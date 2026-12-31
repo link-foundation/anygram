@@ -9,7 +9,7 @@ import { FileSessionStore } from '../src/storage.js';
 import { terminalPrompt } from './follow-prompt.js';
 
 const help = `Usage: community-posts-cli [options]
-  --bot-backend native|grammy|telegraf|node-telegram-bot-api
+  --bot-backend native|wrappergram|grammy|telegraf|node-telegram-bot-api
   --account-backend native|gramjs|teleproto
   --token-file token             Original bot token file
   --channel community_posts     Public channel username
@@ -41,9 +41,13 @@ export async function runCommunityCli(args, io = {}) {
     return { exitCode: 0 };
   }
   if (
-    !['native', 'grammy', 'telegraf', 'node-telegram-bot-api'].includes(
-      values['bot-backend']
-    ) ||
+    ![
+      'native',
+      'wrappergram',
+      'grammy',
+      'telegraf',
+      'node-telegram-bot-api',
+    ].includes(values['bot-backend']) ||
     !['native', 'gramjs', 'teleproto'].includes(values['account-backend']) ||
     !usernamePattern.test(values.channel)
   ) {

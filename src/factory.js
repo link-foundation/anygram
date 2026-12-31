@@ -1,3 +1,4 @@
+import { wrappergramUploads } from './wrappergram.js';
 import { Anygram } from './client.js';
 import { createAdapter } from './adapters.js';
 import { BotApi } from './bot-api.js';
@@ -5,6 +6,13 @@ import { UnsupportedError } from './errors.js';
 import { Session } from './session.js';
 
 function botFileOptions(name, token, options, override) {
+  if (name === 'wrappergram') {
+    const base = options.baseURL ?? 'https://api.telegram.org/bot';
+    if (!base.endsWith('/bot')) {
+      return override ? { token, ...override } : undefined;
+    }
+    return { token, apiRoot: base.slice(0, -4), ...override };
+  }
   const config =
     name === 'telegraf'
       ? (options.telegram ?? {})
@@ -26,10 +34,23 @@ function botFileOptions(name, token, options, override) {
 }
 
 const botLibraries = {
+  wrappergram: () => import('wrappergram'),
   grammy: () => import('grammy'),
   telegraf: () => import('telegraf'),
   'node-telegram-bot-api': () => import('node-telegram-bot-api'),
 };
+
+function botConfig(name, options) {
+  if (name === 'wrappergram') {
+    return {
+      ...options,
+      middlewares: [wrappergramUploads, ...(options.middlewares ?? [])],
+    };
+  }
+  return name === 'node-telegram-bot-api'
+    ? { maxRetries: 0, ...options }
+    : options;
+}
 
 async function optionalLibrary(name, options) {
   const { apiId, apiHash, token, session, clientOptions = {} } = options;
@@ -70,27 +91,19 @@ async function optionalLibrary(name, options) {
   }
   if (typeof name === 'string' && Object.hasOwn(botLibraries, name)) {
     const module = await botLibraries[name]();
-    const Constructor = module.Bot ?? module.Telegraf;
-    return createAdapter(
-      name,
-      new Constructor(
+    const Constructor = module.Bot ?? module.Telegraf ?? module.Telegram;
+    const config = botConfig(name, clientOptions);
+    return createAdapter(name, new Constructor(token, config), {
+      maxUploadBytes: options.maxUploadBytes,
+      timeout: options.timeout,
+      fetch: options.fetch,
+      fileOptions: botFileOptions(
+        name,
         token,
-        name === 'node-telegram-bot-api'
-          ? { maxRetries: 0, ...clientOptions }
-          : clientOptions
+        clientOptions,
+        options.fileOptions
       ),
-      {
-        maxUploadBytes: options.maxUploadBytes,
-        timeout: options.timeout,
-        fetch: options.fetch,
-        fileOptions: botFileOptions(
-          name,
-          token,
-          clientOptions,
-          options.fileOptions
-        ),
-      }
-    );
+    });
   }
   throw new UnsupportedError(
     `Automatic construction for ${name}; pass an initialized adapter`

@@ -1,3 +1,4 @@
+import { botBackends } from './fixtures/bot-client.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { BotApi, createClient, InputFile, bold } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
 
-const styles = ['native', 'grammy', 'telegraf', 'node-telegram-bot-api'];
+const styles = botBackends;
 const token = 'vendor:fixture';
 const chat = 9007199254740993n;
 const from = -1001234567890n;
@@ -33,6 +34,7 @@ function payload({ headers, body }) {
 
 function clientFor(style, root, fetch) {
   const clientOptions = {
+    wrappergram: { baseURL: `${root}/bot` },
     grammy: { client: { apiRoot: root } },
     telegraf: { telegram: { apiRoot: root } },
     'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },

@@ -121,7 +121,12 @@ async function receipts(call) {
   }
 }
 
-for (const backend of ['grammy', 'telegraf', 'node-telegram-bot-api']) {
+for (const backend of [
+  'wrappergram',
+  'grammy',
+  'telegraf',
+  'node-telegram-bot-api',
+]) {
   it(`dispatches all named operations through ${backend} HTTP`, () =>
     exercise(backend, dispatch));
   it(`checks named identity, sends and edits through ${backend} HTTP`, () =>
@@ -130,7 +135,36 @@ for (const backend of ['grammy', 'telegraf', 'node-telegram-bot-api']) {
 
 // Telegraf's release and pinned upstream builds use the same fixtures in
 // experiments/telegraf-named.mjs on their respective supported runtimes.
-for (const backend of ['grammy', 'node-telegram-bot-api']) {
+for (const backend of ['wrappergram', 'grammy', 'node-telegram-bot-api']) {
   it(`sends shared named multipart cases through ${backend} HTTP`, () =>
     namedUploads((root, key) => selectedBotClient(backend, root, key)));
 }
+
+it('preserves wrappergram migration errors and rejects suppression without resending', async () => {
+  const server = await uploadServer({
+    envelope: () => ({
+      ok: false,
+      error_code: 400,
+      description: 'group migrated',
+      parameters: { migrate_to_chat_id: -1001234567890 },
+    }),
+  });
+  try {
+    const client = await selectedBotClient('wrappergram', server.root, token);
+    const fields = { chat_id: 17, text: 'one' };
+    await assert.rejects(client.callBotApi('sendMessage', fields), {
+      type: 'BOT_API_ERROR',
+      method: 'sendMessage',
+      code: 400,
+      migrateTo: -1001234567890,
+    });
+    await assert.rejects(
+      client.callBotApi('sendMessage', { ...fields, suppress: true }),
+      /error suppression/
+    );
+    assert.equal(server.requests.length, 1);
+    assert.deepEqual(botRequestFields(server.requests[0]), fields);
+  } finally {
+    await server.close();
+  }
+});

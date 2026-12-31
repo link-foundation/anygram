@@ -118,6 +118,7 @@
     "test-anywhere": "^0.8.48",
     "typescript": "7.0.2",
     "websocket": "1.0.35",
+    "wrappergram": "2.1.0",
     "yaml": "2.9.1",
     "yargs": "17.7.2"
   },

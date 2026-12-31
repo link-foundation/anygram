@@ -2,10 +2,14 @@ import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Bot, InputFile } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const token = 'positional:fixture';
-const styles = ['native', 'grammy', 'telegraf', 'node-telegram-bot-api'];
+const styles = botBackends;
 const permissions = Object.freeze({ can_send_messages: false });
 const independent = {
   chat_id: 7,

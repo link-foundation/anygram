@@ -1,15 +1,11 @@
+import { botBackends } from './fixtures/bot-client.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Bot, Telegraf, webhookCallback } from '../src/index.js';
 import { webhookReplyScenario } from './fixtures/webhook-reply.js';
 
 for (const style of ['grammy', 'telegraf']) {
-  for (const backend of [
-    'native',
-    'grammy',
-    'telegraf',
-    'node-telegram-bot-api',
-  ]) {
+  for (const backend of botBackends) {
     it(`owns one ${style} webhook reply while retaining actual ${backend} fallback`, async () => {
       const result = await webhookReplyScenario(
         style,

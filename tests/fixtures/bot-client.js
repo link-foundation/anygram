@@ -2,9 +2,19 @@ import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { createClient } from '../../src/index.js';
 
+export const botBackends = Object.freeze([
+  'native',
+  'grammy',
+  'telegraf',
+  'node-telegram-bot-api',
+  'wrappergram',
+]);
+
 /** Actual automatic constructors pointed at the independent finite HTTP peer. */
 export function selectedBotClient(backend, root, token) {
+  root ??= 'http://127.0.0.1:1';
   const clientOptions = {
+    wrappergram: { baseURL: `${root}/bot` },
     grammy: { client: { apiRoot: root } },
     telegraf: { telegram: { apiRoot: root } },
     'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },
