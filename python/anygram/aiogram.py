@@ -14,7 +14,7 @@ from aiogram.exceptions import (
 from aiogram.types import BotFullInfo, Message
 
 from . import TelegramError
-from .portable import server_message_id
+from ._bot_sdk import checked_message
 
 T = TypeVar("T")
 
@@ -48,11 +48,4 @@ class Aiogram:
 
     async def send_message(self, chat_id: int, text: str) -> Message:
         item = await _call(self.sdk.send_message(chat_id, text, parse_mode=None))
-        if (
-            not isinstance(item, Message)
-            or item.chat.id != chat_id
-            or item.text != text
-            or not server_message_id(item.message_id)
-        ):
-            raise TelegramError("response")
-        return item
+        return checked_message(item, Message, chat_id, text)

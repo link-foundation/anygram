@@ -18,3 +18,4 @@ anygram = ["py.typed"]
 
 [project.optional-dependencies]
 aiogram = ["aiogram==3.34.0"]
+ptb = ["python-telegram-bot==22.8"]

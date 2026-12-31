@@ -96,6 +96,9 @@ jobs:
           python -I python/test_records.py
           pip install -r python/requirements.lock -r python/aiogram.lock './python[aiogram]'
           python -I python/test_aiogram.py
+          pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock
+          pip check
+          python -I python/test_ptb.py
       - run: go test ./...
         working-directory: go
       - run: cargo test --locked --all-features -j 1 -- --include-ignored
