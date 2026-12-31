@@ -1,3 +1,4 @@
+import { botReceipt } from './receipt.js';
 import {
   updateFilter,
   webhookInfo,
@@ -62,7 +63,10 @@ function act(client, o, signal) {
       }),
     edit: () =>
       client.editMessage(o.chat, { id: o.message, text: o.text, signal }),
-    delete: () => client.deleteMessages(o.chat, [o.message], { signal }),
+    delete: () =>
+      o.role === 'bot'
+        ? bot('deleteMessage', { chat_id: o.chat, message_id: o.message })
+        : client.deleteMessages(o.chat, [o.message], { signal }),
     upload: () =>
       client.sendFile(o.chat, { file: new InputFile(o.file), signal }),
     download: () => download(client, o, signal),
@@ -178,7 +182,7 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
     if (o.identity && !local) {
       await checkIdentity(client, o, signal);
     }
-    return act(client, o, signal);
+    return botReceipt(o, await act(client, o, signal));
   }
   const apiId = Number(env[`${key}API_ID`]);
   const apiHash = env[`${key}API_HASH`];

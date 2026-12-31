@@ -63,7 +63,16 @@ it('checks role, write intent and account before constructing a client', async (
     const run = (...args) =>
       runCommand([...args, '--account', 'work-bot'], {
         env,
-        create: () => ({ sendMessage: (...args) => calls.push(args) }),
+        create: () => ({
+          sendMessage(...args) {
+            calls.push(args);
+            return {
+              chat: { id: Number(args[0]) },
+              text: args[1],
+              message_id: 1,
+            };
+          },
+        }),
       });
     const send = ['send', '--chat', '-1001234567890', '--text', '🙂'];
     for (const args of [
@@ -349,7 +358,10 @@ it('binds a native bot profile to the selected identity before writing', async (
             calls.push('getMe');
             return { is_bot: true, id };
           },
-          sendMessage: () => calls.push('send'),
+          sendMessage() {
+            calls.push('send');
+            return { chat: { id: 1 }, text: 'hello', message_id: 1 };
+          },
         }),
       });
     const send = ['send', '--chat', '1', '--text', 'hello', '--write'];

@@ -42,14 +42,24 @@ function matchesRoute(message, params) {
   );
 }
 
-export function checkSentMessage(message, params) {
+export function checkMessageRoute(message, params) {
   if (
-    !matchesPeer(message.chat, params.chat_id) ||
+    !matchesPeer(message?.chat, params.chat_id) ||
     !Number.isSafeInteger(message.message_id) ||
     !serverMessageId(message.message_id) ||
-    typeof message.text !== 'string' ||
-    (!params.parse_mode && message.text !== params.text) ||
     !matchesRoute(message, params)
+  ) {
+    throw new TelegramError('Unexpected message destination', {
+      type: 'INVALID_RESPONSE',
+    });
+  }
+}
+
+export function checkSentMessage(message, params) {
+  checkMessageRoute(message, params);
+  if (
+    typeof message.text !== 'string' ||
+    (!params.parse_mode && message.text !== params.text)
   ) {
     throw new TelegramError('Unexpected sent message', {
       type: 'INVALID_RESPONSE',
