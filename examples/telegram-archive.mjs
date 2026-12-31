@@ -1,0 +1,247 @@
+// A read-only migration boundary for history-to-markdown and chat-users.
+// The host resolves an authorized peer and owns the protected output directory.
+import { encodeCompact } from 'lino-objects-codec';
+import { digest } from '../src/journal.js';
+
+function exact(id) {
+  if (typeof id === 'number' && !Number.isSafeInteger(id)) {
+    throw new RangeError('Imprecise identifier');
+  }
+  if (
+    !/^[1-9]\d{0,18}$/.test(String(id)) ||
+    BigInt(id) > 9223372036854775807n
+  ) {
+    throw new RangeError('Invalid identifier');
+  }
+  return String(id);
+}
+
+function usersOf(message) {
+  const users = [];
+  const track = (id, source) => {
+    if (id !== undefined) {
+      users.push({ id: exact(id), source });
+    }
+  };
+  track(message.from_id?.user_id, 'author');
+  for (const entity of message.entities ?? []) {
+    track(entity.user_id, 'mention');
+  }
+  const action = message.action;
+  if (action?._ === 'messageActionChatAddUser') {
+    for (const id of action.users) {
+      track(id, 'joined');
+    }
+  }
+  if (action?._ === 'messageActionChatDeleteUser') {
+    track(action.user_id, 'left');
+  }
+  return users;
+}
+
+function project(message) {
+  if (!Number.isSafeInteger(message.date) || message.date < 0) {
+    throw new TypeError('Missing timestamp');
+  }
+  const reply = message.reply_to?.reply_to_msg_id;
+  return {
+    id: exact(message.id),
+    timestamp: new Date(message.date * 1000).toISOString(),
+    text: message.message ?? '',
+    users: usersOf(message),
+    ...(message.edit_date && {
+      edited: new Date(message.edit_date * 1000).toISOString(),
+    }),
+    ...(reply && { reply: exact(reply) }),
+    ...(message.fwd_from && { forwarded: true }),
+    ...(message.media && { media: message.media._ ?? 'unknown' }),
+  };
+}
+
+function checkArchiveOptions(limit, full) {
+  if (
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 10000 ||
+    typeof full !== 'boolean'
+  ) {
+    throw new RangeError('Invalid archive options');
+  }
+}
+function summarize(rows, boundary) {
+  const users = new Map();
+  for (const message of rows) {
+    for (const { id, source } of message.users) {
+      const evidence = users.get(id) ?? [];
+      evidence.push({ message: message.id, source });
+      users.set(id, evidence);
+    }
+  }
+  return {
+    boundary,
+    completeMembership: false,
+    rows,
+    users: Array.from(users, ([id, evidence]) => ({ id, evidence })),
+  };
+}
+
+export async function archive(
+  client,
+  peer,
+  { full = false, limit = 1000, signal, progress } = {}
+) {
+  checkArchiveOptions(limit, full);
+  const rows = [];
+  let previous;
+  let boundary = 'visible-end';
+  const seen = new Set();
+  for await (const message of client.iterMessages(peer, {
+    limit: limit + 1,
+    signal,
+  })) {
+    signal?.throwIfAborted();
+    if (message._ === 'messageEmpty') {
+      continue;
+    }
+    const item = project(message);
+    if (seen.has(item.id)) {
+      continue;
+    }
+    if (previous !== undefined) {
+      if (previous < message.date) {
+        throw new Error('History out of order');
+      }
+      if (!full && previous - message.date >= 14400) {
+        boundary = 'gap';
+        break;
+      }
+    }
+    if (rows.length === limit) {
+      boundary = 'limit';
+      break;
+    }
+    previous = message.date;
+    rows.push(item);
+    seen.add(item.id);
+    await progress?.(rows.length);
+  }
+  signal?.throwIfAborted();
+  rows.reverse();
+  return summarize(rows, boundary);
+}
+
+function escapeText(text) {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+export function renderArchive(data, format = 'lino', partSize = 500) {
+  if (!Number.isSafeInteger(partSize) || partSize < 1) {
+    throw new RangeError('Invalid part size');
+  }
+  if (format === 'lino') {
+    return [encodeCompact({ obj: data })];
+  }
+  if (format === 'json') {
+    return [JSON.stringify(data)];
+  }
+  if (!['html', 'md'].includes(format)) {
+    throw new TypeError('Unknown format');
+  }
+  const parts = [];
+  for (let i = 0; i < data.rows.length; i += partSize) {
+    const body = data.rows.slice(i, i + partSize).map((m) => {
+      const label = `${m.timestamp} #${m.id}`;
+      return format === 'html'
+        ? `<p>${label}</p><pre>${escapeText(m.text)}</pre>`
+        : `${label}\n\n    ${m.text.replace(/\r\n?|\n/g, '\n    ')}`;
+    });
+    if (i + partSize < data.rows.length) {
+      const next = `part-${parts.length + 2}.${format}`;
+      body.push(
+        format === 'html' ? `<a href="${next}">Next</a>` : `[Next](${next})`
+      );
+    }
+    parts.push(body.join('\n\n'));
+  }
+  return parts;
+}
+
+// A preview is bound to one account and an explicit, reviewed list of IDs.
+// Never infer permission to contact a user from membership or a mention.
+export async function previewContacts(
+  store,
+  account,
+  visible,
+  selected,
+  now = Date.now()
+) {
+  const ids = Array.from(new Set(selected.map(exact))).sort();
+  const known = new Set(visible.users.map((user) => user.id));
+  if (!ids.length || ids.length > 100 || !ids.every((id) => known.has(id))) {
+    throw new RangeError('Invalid recipient scope');
+  }
+  const value = { account: exact(account), ids, expires: now + 300000 };
+  const key = digest(JSON.stringify(value));
+  await store.transaction(contactKey(account), (state) => {
+    if (state.status === 'uncertain') {
+      throw new Error('Reconcile previous contact changes');
+    }
+    if (
+      state.status === 'verified' &&
+      state.preview &&
+      digest(JSON.stringify(state.preview)) === key
+    ) {
+      return;
+    }
+    state.preview = value;
+    state.status = 'open';
+  });
+  return { key, ...value };
+}
+
+const contactKey = (account) => digest(`contacts/${exact(account)}`);
+export async function confirmContacts(
+  store,
+  account,
+  key,
+  { confirm, apply, now = Date.now() }
+) {
+  if (confirm !== true || typeof apply !== 'function') {
+    throw new TypeError('Confirmation required');
+  }
+  const pending = await store.transaction(contactKey(account), (state) => {
+    const p = state.preview;
+    if (
+      !p ||
+      p.account !== exact(account) ||
+      digest(JSON.stringify(p)) !== key
+    ) {
+      throw new Error('Unknown preview');
+    }
+    if (state.status !== 'open') {
+      return { status: state.status };
+    }
+    if (p.expires <= now) {
+      throw new Error('Expired preview');
+    }
+    state.status = 'uncertain';
+    return { ids: [...p.ids] };
+  });
+  if (pending.status) {
+    return pending.status;
+  }
+  const observed = await apply(Object.freeze(pending.ids), key);
+  if (
+    !Array.isArray(observed) ||
+    JSON.stringify(observed.map(exact).sort()) !== JSON.stringify(pending.ids)
+  ) {
+    return 'uncertain';
+  }
+  await store.transaction(contactKey(account), (state) => {
+    state.status = 'verified';
+  });
+  return 'verified';
+}
