@@ -74,3 +74,42 @@ it('checks named results through the selected native or adapter syntax', async (
     });
   }
 });
+
+it('uploads opaque bytes through named calls and nested media references', async () => {
+  const rows = JSON.parse(await readFile('contracts/upload.json', 'utf8'));
+  assert.equal(rows.length, 3);
+  for (const [name, fields, key, filename, result] of rows) {
+    let body;
+    const client = new BotApi({
+      token: '1:fixture',
+      durability: isolatedJournal(),
+      fetch: async (url, init) => {
+        body = init.body;
+        return new Response(JSON.stringify({ ok: true, result }));
+      },
+    });
+    const data = new Uint8Array([0, 255, 13, 10]);
+    const file = { data, filename };
+    const params = fields.media
+      ? {
+          ...fields,
+          media: fields.media.map((entry, index) =>
+            index ? entry : { ...entry, media: file }
+          ),
+        }
+      : { ...fields, [key]: file };
+    assert.deepEqual(await client.methods[name](params), result);
+    const part = body.get('file0');
+    assert.equal(part.name, filename);
+    assert.deepEqual(new Uint8Array(await part.arrayBuffer()), data);
+    if (!fields.media) {
+      assert.equal(body.get(key), 'attach://file0');
+    }
+    for (const [field, value] of Object.entries(fields)) {
+      assert.equal(
+        body.get(field),
+        typeof value === 'string' ? value : JSON.stringify(value)
+      );
+    }
+  }
+});

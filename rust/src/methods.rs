@@ -1,4 +1,4 @@
-use crate::{portable::valid_bot_result, Bot, Error};
+use crate::{portable::valid_bot_result, Bot, BotRequest, Error};
 use serde_json::Value;
 
 /// Named Bot API 10.5 calls sharing the client's transport and lifetime.
@@ -27,12 +27,12 @@ impl Methods<'_> {
         name: &str,
         expected: i64,
         required: &str,
-        params: Value,
+        params: BotRequest,
     ) -> Result<Value, Error> {
-        if required.split_whitespace().any(|key| params[key].is_null()) {
+        if required.split_whitespace().any(|key| params.missing(key)) {
             return Err(Error::Invalid);
         }
-        let result = self.0.call(name, params).await?;
+        let result = self.0.request(name, params).await?;
         if !valid_bot_result(expected, kind(&result)) {
             return Err(Error::Response);
         }
@@ -44,8 +44,8 @@ macro_rules! bindings {
     ($($method:ident, $name:literal, $kind:literal, $keys:literal;)*) => {
         impl Methods<'_> {
             $(
-                pub async fn $method(&mut self, params: Value) -> Result<Value, Error> {
-                    self.invoke($name, $kind, $keys, params).await
+                pub async fn $method(&mut self, params: impl Into<BotRequest>) -> Result<Value, Error> {
+                    self.invoke($name, $kind, $keys, params.into()).await
                 }
             )*
 

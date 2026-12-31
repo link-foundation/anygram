@@ -81,9 +81,42 @@ The named interface covers all 194 methods in the [10.5 inventory](case-studies/
 
 Run `node scripts/generate-bot-bindings.mjs --check` to check the generated bindings, all 426 TypeScript model declarations and [shared cases](../contracts/bot-methods.lino). Each row names the HTTP method, expected result category and unconditionally required fields. The categories are true (1), integer (2), string (3), object (4), array of objects (5) and message object or true (6). A missing or null required field fails locally. Unexpected results leave writes uncertain. Reconcile them before retrying. Use higher-level receipt checks when the peer, text or message identifier matters.
 
-These tests send synthetic values to isolated transports. They check names, field presence and outer result types. They cannot establish nested model validity, conditional requirements, permissions, actual uploads or live acceptance. The Python, Go and Rust JSON paths require existing file identifiers where supported. In particular, `uploadStickerFile` and `setChatPhoto` need a multipart upload.
+These tests send synthetic values to isolated transports. They check names, field presence and outer result types. They cannot establish nested model validity, conditional requirements, permissions, actual uploads or live acceptance. When a file is already on Telegram, pass its opaque ID where the operation allows it. For new files follow the multipart instructions below.
 
-Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound JSON responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. Keep a timestamp with each committed cursor. Start at zero when the age is unknown or at least 24 hours. A supplied offset is assumed fresh. Within a stream the pollers [expire positive offsets](durability.md) based on the last nonempty batch. The [shared fixture](../contracts/polling.lino) records elapsed milliseconds, expected request offset and any returned IDs. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
+Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound JSON responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. Keep a timestamp with each committed cursor. Start at zero when the age is unknown or at least 24 hours. A supplied offset is assumed fresh. Within a stream the pollers [expire positive offsets](durability.md) based on the last nonempty batch. The [shared fixture](../contracts/polling.lino) records elapsed milliseconds, expected request offset and any returned IDs. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, streaming uploads and CLI packaging across all languages remain incomplete.
+
+#### Uploading a file
+
+Pass a file value on the named interface to use [multipart/form-data](https://core.telegram.org/bots/api#sending-files). For example, the following calls change a chat photo. Use only an authorized chat where the selected bot can perform that operation. Obtain `data` from a trusted file and check its size before reading it into memory.
+
+```js
+await api.methods.setChatPhoto(
+  { chat_id, photo: { data, filename: 'chat.jpg' } },
+  { signal }
+);
+```
+
+```python
+from anygram import Upload
+await bot.methods.set_chat_photo(chat_id=chat_id, photo=Upload("chat.jpg", data))
+```
+
+```go
+result, err := client.Methods().SetChatPhoto(ctx, map[string]any{
+    "chat_id": chatID, "photo": anygram.Upload{Filename: "chat.jpg", Data: data},
+})
+```
+
+```rust
+let photo = anygram::Upload {
+    field: "photo".into(), filename: "chat.jpg".into(), data,
+};
+let result = bot.methods().set_chat_photo((serde_json::json!({"chat_id":chat_id}), [photo])).await?;
+```
+
+For a nested album, JS accepts file values directly in the media array. In Python, Go and Rust put the reference `attach://file0` in the array and pass the upload at the top level under `file0`. Use unique field names for each file. [The shared fixture](../contracts/upload.json) exercises chat photos, sticker uploads and an album with an existing ID and new bytes. Each test inspects filenames, binary content and the serialized fields locally.
+
+The three new bindings accept at most 1,000 nonempty in-memory files and 64 MiB of file data in total. Telegram may impose smaller limits. Use simple ASCII basenames starting with a letter, digit or underscore, followed by letters, digits, dots, hyphens or underscores, up to 255 characters. Field names use letters, digits and underscores, start with a letter or underscore and are limited to 128 characters. Go buffers the encoded body. Cancellation after dispatch can leave a write uncertain.
 
 For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both imports from `@link-foundation/anygram/tl`. The default stays on 232. Verify the negotiated layer, transport and live peer separately.
 

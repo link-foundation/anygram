@@ -1,6 +1,8 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
 mod download;
+mod upload;
+pub use upload::{BotRequest, Upload};
 mod methods;
 #[cfg(test)]
 mod methods_test;
@@ -129,16 +131,19 @@ impl Bot {
         })
     }
     pub async fn call(&mut self, method: &str, params: Value) -> Result<Value, Error> {
+        self.request(method, params.into()).await
+    }
+    async fn request(&mut self, method: &str, params: BotRequest) -> Result<Value, Error> {
         if !method.starts_with(|c: char| c.is_ascii_lowercase())
             || !method.bytes().all(|c| c.is_ascii_alphanumeric())
-            || !params.is_object()
         {
             return Err(Error::Invalid);
         }
-        let mut response = self
+        let request = self
             .http
-            .post(format!("{}/bot{}/{method}", self.root, self.token))
-            .json(&params)
+            .post(format!("{}/bot{}/{method}", self.root, self.token));
+        let mut response = params
+            .apply(request)?
             .send()
             .await
             .map_err(|_| Error::Transport)?;

@@ -47,22 +47,16 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	if params == nil {
 		params = map[string]any{}
 	}
-	// Check serialized values so even typed nils and custom marshalers are
-	// validated against the exact body sent.
-	body, err := json.Marshal(params)
+	request, release, err := a.client.begin(ctx)
 	if err != nil {
-		return nil, ErrInvalid
+		return nil, err
 	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(body, &fields) != nil {
-		return nil, ErrInvalid
+	defer release()
+	body, contentType, err := botPayload(request, params, strings.Fields(required))
+	if err != nil {
+		return nil, err
 	}
-	for _, key := range strings.Fields(required) {
-		if fields[key] == nil || string(fields[key]) == "null" {
-			return nil, ErrInvalid
-		}
-	}
-	raw, err := a.client.Call(ctx, name, json.RawMessage(body))
+	raw, err := a.client.post(request, name, contentType, body)
 	if err != nil {
 		return nil, err
 	}

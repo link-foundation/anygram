@@ -4,12 +4,14 @@ import os
 import re
 import unittest
 from collections.abc import Callable
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
 from typing import Literal, cast
 from unittest import mock
 
 import httpx
-from anygram import Bot, TelegramError, portable
+from anygram import Bot, TelegramError, Upload, portable
 from anygram.web import WebRequest, WebResult, web
 
 
@@ -43,6 +45,48 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    async def test_uploads(self):
+        rows = json.loads(
+            (Path(__file__).parents[1] / "contracts/upload.json").read_text()
+        )
+        self.assertEqual(len(rows), 3)
+        data = bytes([0, 255, 13, 10])
+        calls = []
+
+        async def send(request):
+            calls.append(request.url.path)
+            header = "Content-Type: " + request.headers["content-type"] + "\r\n\r\n"
+            message = BytesParser(policy=policy.default).parsebytes(
+                header.encode() + await request.aread()
+            )
+            parts = {
+                part.get_param("name", header="content-disposition"): part
+                for part in message.iter_parts()
+            }
+            upload = parts.pop(key)
+            self.assertEqual(upload.get_filename(), filename)
+            self.assertEqual(upload.get_payload(decode=True), data)
+            self.assertEqual(set(parts), set(fields))
+            for field, value in fields.items():
+                text = cast(bytes, parts[field].get_payload(decode=True)).decode()
+                self.assertEqual(
+                    text if isinstance(value, str) else json.loads(text), value
+                )
+            return httpx.Response(200, json={"ok": True, "result": result})
+
+        async with Bot("1:fixture", transport=httpx.MockTransport(send)) as bot:
+            for name, fields, key, filename, result in rows:
+                operation = getattr(
+                    bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)
+                )
+                for file in [Upload("a\r\nb", data), Upload(filename, b"")]:
+                    with self.assertRaises(ValueError):
+                        await operation(**fields, **{key: file})
+                self.assertEqual(
+                    await operation(**fields, **{key: Upload(filename, data)}), result
+                )
+        self.assertEqual(calls, ["/bot1:fixture/" + row[0] for row in rows])
 
     async def test_methods(self):
         rows = (

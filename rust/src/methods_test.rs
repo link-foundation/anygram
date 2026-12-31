@@ -1,6 +1,6 @@
 use super::*;
 use std::{
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::TcpListener,
     thread,
 };
@@ -11,6 +11,30 @@ fn params(keys: &[&str]) -> Value {
         args[*key] = json!("🙂");
     }
     args
+}
+
+fn receive(listener: &TcpListener, name: &str) -> (BufReader<std::net::TcpStream>, String) {
+    let (socket, _) = listener.accept().unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let mut reader = BufReader::new(socket);
+    let mut head = String::new();
+    while !head.ends_with("\r\n\r\n") {
+        assert!(reader.read_line(&mut head).unwrap() > 0 && head.len() < 8192);
+    }
+    assert!(head.starts_with(&format!("POST /bot1:fixture/{} ", name)));
+    (reader, head)
+}
+fn reply(reader: BufReader<std::net::TcpStream>, result: Value) {
+    let body = json!({"ok":true,"result":result}).to_string();
+    write!(
+        reader.into_inner(),
+        "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+        body.len(),
+        body
+    )
+    .unwrap();
 }
 
 #[tokio::test]
@@ -33,30 +57,14 @@ async fn checked_bot_methods() {
                 outcomes[row[1].parse::<usize>().unwrap()].clone(),
                 Value::Bool(false),
             ] {
-                let (socket, _) = listener.accept().unwrap();
-                socket
-                    .set_read_timeout(Some(Duration::from_secs(5)))
-                    .unwrap();
-                let mut reader = BufReader::new(socket);
-                let mut head = String::new();
-                while !head.ends_with("\r\n\r\n") {
-                    assert!(reader.read_line(&mut head).unwrap() > 0 && head.len() < 8192);
-                }
-                assert!(head.starts_with(&format!("POST /bot1:fixture/{} ", row[0])));
+                let (mut reader, _) = receive(&listener, row[0]);
                 let request = serde_json::Deserializer::from_reader(&mut reader)
                     .into_iter::<Value>()
                     .next()
                     .unwrap()
                     .unwrap();
                 assert_eq!(request, params(&row[2..]));
-                let body = json!({"ok":true,"result":result}).to_string();
-                write!(
-                    reader.into_inner(),
-                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
-                    body.len(),
-                    body
-                )
-                .unwrap();
+                reply(reader, result);
             }
         }
     });
@@ -78,6 +86,78 @@ async fn checked_bot_methods() {
             replies[row[1].parse::<usize>().unwrap()]
         );
         assert_eq!(methods.exercise(row[0], args).await, Err(Error::Response));
+    }
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn checked_bot_uploads() {
+    let fixture: Vec<Value> = serde_json::from_str(include_str!("../tests/upload.json")).unwrap();
+    assert_eq!(fixture.len(), 3);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut bot = Bot::new("1:fixture".into()).unwrap();
+    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let cases = fixture.clone();
+    let server = thread::spawn(move || {
+        for row in cases {
+            let (mut reader, head) = receive(&listener, row[0].as_str().unwrap());
+            let lower = head.to_ascii_lowercase();
+            assert!(lower.contains("content-type: multipart/form-data; boundary="));
+            let len: usize = lower
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(len < 8192);
+            let mut body = vec![0; len];
+            reader.read_exact(&mut body).unwrap();
+            let text = String::from_utf8_lossy(&body);
+            assert!(text.contains(&format!("name={}; filename={}", row[2], row[3])));
+            assert!(body
+                .windows(8)
+                .any(|bytes| bytes == [13, 10, 0, 255, 13, 10, 13, 10]));
+            for (field, value) in row[1].as_object().unwrap() {
+                let v = value
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| value.to_string());
+                assert!(
+                    text.contains(&format!("name=\"{field}\"\r\n\r\n{v}\r\n")),
+                    "{field}"
+                );
+            }
+            reply(reader, row[4].clone());
+        }
+    });
+    for row in fixture {
+        for (filename, data, ok) in [
+            ("a\r\nb", vec![1], false),
+            ("empty", vec![], false),
+            (row[3].as_str().unwrap(), vec![0, 255, 13, 10], true),
+        ] {
+            let file = Upload {
+                field: row[2].as_str().unwrap().into(),
+                filename: filename.into(),
+                data,
+            };
+            let request = (row[1].clone(), [file]);
+            let mut methods = bot.methods();
+            let result = match row[0].as_str().unwrap() {
+                "setChatPhoto" => methods.set_chat_photo(request).await,
+                "uploadStickerFile" => methods.upload_sticker_file(request).await,
+                "sendMediaGroup" => methods.send_media_group(request).await,
+                _ => panic!("missing upload test"),
+            };
+            assert_eq!(
+                result,
+                if ok {
+                    Ok(row[4].clone())
+                } else {
+                    Err(Error::Invalid)
+                }
+            );
+        }
     }
     server.join().unwrap();
 }

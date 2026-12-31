@@ -109,11 +109,15 @@ func (c *Client) call(request context.Context, method string, params any) (json.
 	if err != nil {
 		return nil, ErrInvalid
 	}
+	return c.post(request, method, "application/json", body)
+}
+
+func (c *Client) post(request context.Context, method, contentType string, body []byte) (json.RawMessage, error) {
 	req, err := http.NewRequestWithContext(request, http.MethodPost, "https://api.telegram.org/bot"+c.token+"/"+method, bytes.NewReader(body))
 	if err != nil {
 		return nil, ErrInvalid
 	}
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	response, err := c.http.Do(req)
 	if err != nil {
 		if request.Err() != nil {

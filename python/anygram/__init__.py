@@ -20,6 +20,8 @@ from .portable import (
     stale_poll_offset,
     valid_provider_failure,
 )
+from .upload import Upload as Upload
+from .upload import payload
 
 
 class TelegramError(Exception):
@@ -106,12 +108,13 @@ class Bot:
             raise ValueError("Invalid method")
         if self._active or self._closed:
             raise RuntimeError("Client closed or busy")
+        body = payload(params)
         self._active = True
         try:
             request = httpx.Request(
                 "POST",
                 self._url + method,
-                json=params,
+                **body,
                 headers={"Accept-Encoding": "identity"},
                 extensions={"timeout": httpx.Timeout(60).as_dict()},
             )
