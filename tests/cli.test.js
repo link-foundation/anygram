@@ -1,0 +1,86 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm, chmod } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { decode, encodeCompact } from 'lino-objects-codec';
+import { unpack } from '../src/journal.js';
+import { runCommand, render } from '../src/cli/execute.js';
+import { profileTree } from '../src/cli/options.js';
+
+const tree = 'anygram\n  account work-bot\n  backend native\n  format lino\n';
+it('parses reference trees and rejects malformed or ambiguous profiles', () => {
+  assert.deepEqual(profileTree(tree), {
+    account: 'work-bot',
+    backend: 'native',
+    format: 'lino',
+  });
+  for (const input of [
+    '{}',
+    `${tree}  account other`,
+    `${tree}  backend: other`,
+    `${tree}  token secret`,
+  ]) {
+    assert.throws(() => profileTree(input));
+  }
+});
+it('preserves graph identity and Telegram scalar types', () => {
+  const shared = { name: '🙂' };
+  shared.self = shared;
+  const result = decode({
+    notation: encodeCompact({ obj: { a: shared, b: shared } }),
+  });
+  assert.equal(result.a, result.b);
+  assert.equal(result.a.self, result.a);
+  const value = {
+    id: 9007199254740993n,
+    chat: -1001234567890n,
+    bytes: Buffer.from([0, 255]),
+    flag: false,
+    items: ['bytes', '🙂'],
+  };
+  for (const format of ['json', 'lino']) {
+    const output = render({ format, value });
+    assert.deepEqual(
+      unpack(
+        format === 'json' ? JSON.parse(output) : decode({ notation: output })
+      ),
+      value
+    );
+  }
+});
+it('checks role, write intent and account before constructing a client', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'anygram-cli-'));
+  const profile = join(dir, 'work-bot.lino');
+  try {
+    await chmod(dir, 0o700);
+    await writeFile(profile, `${tree}  role bot\n`, { mode: 0o600 });
+    const env = { ANYGRAM_HOME: dir };
+    const calls = [];
+    const run = (...args) =>
+      runCommand([...args, '--account', 'work-bot'], {
+        env,
+        create: () => ({ sendMessage: (...args) => calls.push(args) }),
+      });
+    const send = ['send', '--chat', '-1001234567890', '--text', '🙂'];
+    for (const args of [
+      send,
+      [...send, '--write'],
+      [...send, '--write', '--dry-run'],
+      ['history', '--chat', '@example'],
+      ['whoami', '--backend', 'web'],
+      ['delete', '--write', '--message', '1', '--chat', '1'],
+      ['whoami', '--token', 'bad'],
+    ]) {
+      await assert.rejects(run(...args));
+    }
+    assert.equal((await run(...send, '--dry-run')).value.dryRun, true);
+    assert.deepEqual(calls, []);
+    env.ANYGRAM_WORK_BOT_TOKEN = 'fixture';
+    await run(...send, '--write');
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].slice(0, 2), ['-1001234567890', '🙂']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
