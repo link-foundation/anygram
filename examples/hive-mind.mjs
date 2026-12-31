@@ -1,3 +1,15 @@
+// Telegraf supplies a regex match while grammY supplies an argument string.
+// The entity and the original text share Telegram's UTF-16 coordinates.
+export function commandArguments(message) {
+  const { length } = message.entities.find(
+    (entry) => entry.type === 'bot_command' && entry.offset === 0
+  );
+  const args = message.text
+    .slice(length)
+    .replace(/^[\p{White_Space}\p{Cf}]+/u, '');
+  return { args, offset: message.text.length - args.length };
+}
+
 // The application owns authorization, scheduling and the old receipt format.
 export async function installCommands(
   bot,
@@ -31,10 +43,12 @@ export async function installCommands(
       const job = await ctx.delivery.effect(
         'schedule',
         (key) =>
-          jobs.enqueueOnce(key, ctx.message, String(ctx.update.update_id), {
-            args: ctx.match,
-            offset: ctx.message.text.length - ctx.match.length,
-          }),
+          jobs.enqueueOnce(
+            key,
+            ctx.message,
+            String(ctx.update.update_id),
+            commandArguments(ctx.message)
+          ),
         (key) => jobs.lookup(key)
       );
       ctx.delivery.result(job);
@@ -50,7 +64,9 @@ export async function installCommands(
       });
     });
     const cancel = async (ctx) => {
-      const id = ctx.callbackQuery ? ctx.match[1] : ctx.match;
+      const id = ctx.callbackQuery
+        ? ctx.match[1]
+        : commandArguments(ctx.message).args;
       const result = await ctx.delivery.effect(
         'cancel',
         (key) => queue.cancelOnce(key, id, ctx),
@@ -79,11 +95,14 @@ export async function installCommands(
 // May run in a replacement worker sharing the same bot account and journal.
 // The caller supplies a monotonically increasing revision and compact summary.
 export function reportJob(bot, job) {
+  const { report, url } = job;
+  const text =
+    url && !report.split(/\s+/u).includes(url) ? `${report}\n${url}` : report;
   return bot.recovery.updateStatus(job.updateKey, {
     revision: job.revision,
-    text: job.report,
-    compact: job.summary,
-    url: job.url,
+    text,
+    compact: url ? job.summary : undefined,
+    url,
     final: job.done,
     cancel: job.cancelled,
   });
