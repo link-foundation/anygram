@@ -15,7 +15,7 @@ from telegram.error import (
 )
 
 from . import TelegramError
-from ._bot_sdk import checked_message, sdk_fields
+from ._bot_sdk import checked_bot, checked_message, sdk_fields
 from ._methods import Methods
 
 T = TypeVar("T")
@@ -61,7 +61,7 @@ class PythonTelegramBot:
         return await _call(self.sdk._do_post(method, data=fields))
 
     async def get_me(self) -> User:
-        return await _call(self.sdk.get_me())
+        return checked_bot(await _call(self.sdk.get_me()), User)
 
     async def send_message(self, chat_id: int, text: str) -> Message:
         item = await _call(self.sdk.send_message(chat_id, text, parse_mode=None))

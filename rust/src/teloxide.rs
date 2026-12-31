@@ -23,7 +23,13 @@ fn failure(error: RequestError) -> Error {
 
 impl Teloxide {
     pub async fn get_me(&mut self) -> Result<Me, Error> {
-        self.0.get_me().await.map_err(failure)
+        let me = self.0.get_me().await.map_err(failure)?;
+        if !me.is_bot
+            || !portable::valid_bot_id(i64::try_from(me.id.0).map_err(|_| Error::Response)?)
+        {
+            return Err(Error::Response);
+        }
+        Ok(me)
     }
     pub async fn send_message(&mut self, chat_id: i64, text: &str) -> Result<Message, Error> {
         let item = self

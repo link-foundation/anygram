@@ -31,6 +31,10 @@ def server_failure(code):
     return code >= 500
 
 
+def valid_bot_id(id):
+    return id > 0 and id <= 4503599627370495
+
+
 def server_message_id(id):
     return id > 0 and id <= 2147483647
 

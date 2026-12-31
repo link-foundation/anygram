@@ -31,6 +31,10 @@ pub fn server_failure(code: i64) -> bool {
     return code >= 500;
 }
 
+pub fn valid_bot_id(id: i64) -> bool {
+    return id > 0 && id <= 4503599627370495;
+}
+
 pub fn server_message_id(id: i64) -> bool {
     return id > 0 && id <= 2147483647;
 }

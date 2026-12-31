@@ -31,6 +31,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "fitsChunk": portable.fits_chunk,
             "validReactionSize": portable.valid_reaction_size,
             "validTextSize": portable.valid_text_size,
+            "validBotId": portable.valid_bot_id,
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
             "stalePollOffset": portable.stale_poll_offset,
@@ -372,7 +373,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         wire = json.loads(
             (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
         )
-        responses = iter([*wire, wire[0]])
+        responses = iter([*wire[:5], wire[0]])
 
         async def handler(request):
             return httpx.Response(200, json=next(responses))

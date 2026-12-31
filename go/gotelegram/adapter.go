@@ -38,6 +38,9 @@ func (a Adapter) GetMe(ctx context.Context) (*models.BotFullInfo, error) {
 	if err != nil {
 		return nil, failure(err)
 	}
+	if me == nil || !me.IsBot || !anygram.ValidBotId(me.ID) {
+		return nil, &anygram.Error{Stage: "response", Ambiguous: true}
+	}
 	return me, nil
 }
 

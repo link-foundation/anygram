@@ -57,6 +57,11 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
                 await bot.send_message(-1001234567890, "🙂")
             self.assertTrue(changed.exception.ambiguous)
             self.assertIsNone(session.requests[-1].parse_mode)
+            for reason in ("human account", "zero ID", "oversized ID"):
+                with self.subTest(reason=reason):
+                    with self.assertRaises(TelegramError) as bad:
+                        await bot.get_me()
+                    self.assertTrue(bad.exception.ambiguous)
             # The SDK itself accepts a server reply for a different peer or text.
             self.assertEqual((await sdk.send_message(-1001234567890, "🙂")).chat.id, 1)
             self.assertEqual(

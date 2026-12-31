@@ -20,6 +20,7 @@ fn vectors() {
             "fitsChunk" => fits_chunk(v[0], v[1], v[2]).to_string(),
             "validReactionSize" => valid_reaction_size(v[0]).to_string(),
             "validTextSize" => valid_text_size(v[0]).to_string(),
+            "validBotId" => valid_bot_id(v[0]).to_string(),
             "serverMessageId" => server_message_id(v[0]).to_string(),
             "retryMilliseconds" => retry_milliseconds(v[0]).to_string(),
             "stalePollOffset" => stale_poll_offset(v[0]).to_string(),

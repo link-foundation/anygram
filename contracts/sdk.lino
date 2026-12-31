@@ -5,6 +5,9 @@ comparison 1 bot-api synthetic contracts/bot-wire.json
   scenario mismatch sdkReturnsPeer 1 adapterResult uncertain
   scenario getMe id 1
   scenario wrongText sdkReturnsText different adapterResult uncertain
+  scenario humanAccount is_bot false adapterResult uncertain
+  scenario zeroIdentity id 0 adapterResult uncertain
+  scenario oversizedIdentity id 4503599627370496 adapterResult uncertain
   adapter python aiogram 3.34.0 async python/test_aiogram.py
   adapter python python-telegram-bot 22.8 async python/test_ptb.py
   adapter go github.com/go-telegram/bot v1.33.0 context go/gotelegram/adapter_test.go

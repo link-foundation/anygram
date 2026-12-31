@@ -78,7 +78,7 @@ func (a *Adapter) GetMe(ctx context.Context) (tg.User, error) {
 	if err != nil {
 		return tg.User{}, failure(err)
 	}
-	if me.ID <= 0 || !me.IsBot {
+	if !anygram.ValidBotId(int64(me.ID)) || !me.IsBot {
 		return tg.User{}, &anygram.Error{Stage: "response", Ambiguous: true}
 	}
 	return me, nil

@@ -17,6 +17,11 @@ contract 1
   flood 400 false
   serverFailure 499 false
   serverFailure 500 true
+  validBotId -1 false
+  validBotId 0 false
+  validBotId 1 true
+  validBotId 4503599627370495 true
+  validBotId 4503599627370496 false
   serverMessageId 0 false
   serverMessageId 42 true
   serverMessageId 2147483647 true

@@ -31,6 +31,10 @@ export function serverFailure(code) {
   return code >= 500;
 }
 
+export function validBotId(id) {
+  return id > 0 && id <= 4503599627370495;
+}
+
 export function serverMessageId(id) {
   return id > 0 && id <= 2147483647;
 }

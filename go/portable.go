@@ -33,6 +33,10 @@ func ServerFailure(code int64) bool {
 	return code >= 500
 }
 
+func ValidBotId(id int64) bool {
+	return id > 0 && id <= 4503599627370495
+}
+
 func ServerMessageId(id int64) bool {
 	return id > 0 && id <= 2147483647
 }

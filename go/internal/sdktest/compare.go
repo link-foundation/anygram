@@ -55,10 +55,10 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 	transport := Transport(func(r *http.Request) (*http.Response, error) {
 		defer r.Body.Close()
 		calls++
-		if calls > 7 {
+		if calls > 10 {
 			t.Fatal("unexpected retry")
 		}
-		if calls == 4 {
+		if calls == 4 || (calls >= 6 && calls <= 8) {
 			if _, err := io.Copy(io.Discard, r.Body); err != nil {
 				t.Fatal(err)
 			}
@@ -72,8 +72,8 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 			}
 		}
 		i := calls - 1
-		if calls >= 6 {
-			i = []int{2, 4}[calls-6]
+		if calls >= 9 {
+			i = []int{2, 4}[calls-9]
 		}
 		body := string(fixtures[i])
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
@@ -99,6 +99,11 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 	if _, err = send(); !errors.As(err, &failure) || !failure.Ambiguous {
 		t.Fatal("accepted wrong text", err)
 	}
+	for _, reason := range []string{"human account", "zero ID", "oversized ID"} {
+		if _, err = adapter.GetMe(ctx); !errors.As(err, &failure) || !failure.Ambiguous || failure.Stage != "response" {
+			t.Errorf("accepted %s or returned wrong error: %v", reason, err)
+		}
+	}
 	peer, _, err := adapter.Original(ctx, chat, "🙂")
 	if err != nil || peer != 1 {
 		t.Fatal("original SDK peer", peer, err)
@@ -112,7 +117,7 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 	if _, err = adapter.GetMe(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	if _, err = adapter.Send(ctx, 1, "cancelled"); !errors.Is(err, context.Canceled) || calls != 7 {
+	if _, err = adapter.Send(ctx, 1, "cancelled"); !errors.Is(err, context.Canceled) || calls != 10 {
 		t.Fatal(err)
 	}
 }

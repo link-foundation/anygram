@@ -113,6 +113,11 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
                 if name == "sendMessage":
                     self.assertEqual((params["chat_id"], params["text"]), (chat, "🙂"))
                     self.assertNotIn("parse_mode", params)
+            for reason in ("human account", "zero ID", "oversized ID"):
+                with self.subTest(reason=reason):
+                    with self.assertRaises(TelegramError) as bad:
+                        await bot.get_me()
+                    self.assertTrue(bad.exception.ambiguous)
             self.assertEqual((await sdk.send_message(chat, "🙂")).chat.id, 1)
             self.assertEqual((await sdk.send_message(chat, "🙂")).text, "different")
             self.assertEqual(session.requests[-1][2]["parse_mode"], "HTML")
@@ -121,7 +126,7 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
             task.cancel()
             with self.assertRaises(asyncio.CancelledError):
                 await task
-            self.assertEqual(len(session.requests), 9)
+            self.assertEqual(len(session.requests), 12)
             self.assertFalse(session.closed)
         self.assertTrue(session.closed and updates.closed)
         self.assertEqual(updates.requests, [])

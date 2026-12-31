@@ -5,10 +5,22 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from . import TelegramError
-from .portable import server_message_id
+from .portable import server_message_id, valid_bot_id
 from .upload import Upload, payload
 
 T = TypeVar("T")
+
+
+def checked_bot(item: object, model: type[T]) -> T:
+    bot_id = getattr(item, "id", None)
+    if (
+        not isinstance(item, model)
+        or type(bot_id) is not int
+        or not valid_bot_id(bot_id)
+        or getattr(item, "is_bot", None) is not True
+    ):
+        raise TelegramError("response")
+    return item
 
 
 def checked_message(item: object, model: type[T], chat_id: int, text: str) -> T:

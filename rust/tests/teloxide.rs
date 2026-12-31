@@ -14,7 +14,7 @@ async fn telegram_http() {
     let host = thread::spawn(move || {
         let rows: Vec<serde_json::Value> =
             serde_json::from_str(include_str!("bot-wire.json")).unwrap();
-        for index in [0, 1, 2, 3, 4, 2, 4] {
+        for index in [0, 1, 2, 3, 4, 5, 6, 7, 2, 4] {
             let body = rows[index].to_string();
             let (mut socket, _) = listener.accept().unwrap();
             let mut buffer = Vec::new();
@@ -25,7 +25,7 @@ async fn telegram_http() {
                 assert!(buffer.len() < 8192);
             }
             let head = String::from_utf8(buffer).unwrap().to_lowercase();
-            if index == 3 {
+            if matches!(index, 3 | 5..=7) {
                 assert!(head.starts_with("post /bot1:fixture/getme "));
             } else {
                 assert!(head.starts_with("post /bot1:fixture/sendmessage "));
@@ -86,6 +86,13 @@ async fn telegram_http() {
             .unwrap_err(),
         anygram::Error::Response
     );
+    for reason in ["human account", "zero ID", "oversized ID"] {
+        assert_eq!(
+            adapter.get_me().await.unwrap_err(),
+            anygram::Error::Response,
+            "{reason}"
+        );
+    }
     let raw = adapter
         .0
         .send_message(ChatId(-1001234567890), "🙂")

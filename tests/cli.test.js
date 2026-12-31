@@ -84,6 +84,33 @@ it('checks role, write intent and account before constructing a client', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+it('checks bot identity before reporting whoami', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'anygram-bot-'));
+  try {
+    await chmod(dir, 0o700);
+    await writeFile(join(dir, 'work-bot.lino'), `${tree}  role bot\n`, {
+      mode: 0o600,
+    });
+    const wire = JSON.parse(await readFile('contracts/bot-wire.json', 'utf8'));
+    const run = (me) =>
+      runCommand(['whoami', '--account', 'work-bot'], {
+        env: { ANYGRAM_HOME: dir, ANYGRAM_WORK_BOT_TOKEN: '1:fixture' },
+        create: () => ({ getMe: async () => me }),
+      });
+    assert.deepEqual((await run(wire[3].result)).value, wire[3].result);
+    for (const me of [
+      ...wire.slice(5).map((row) => row.result),
+      null,
+      { id: 1 },
+      { id: true, is_bot: true },
+    ]) {
+      await assert.rejects(run(me), /Invalid bot identity/);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 it('requires an explicit matching Web route, intent and signed user profile', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'anygram-web-'));
   try {

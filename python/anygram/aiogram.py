@@ -16,7 +16,7 @@ from aiogram.methods import TelegramMethod
 from aiogram.types import BotFullInfo, BufferedInputFile, Message
 
 from . import TelegramError
-from ._bot_sdk import checked_message, sdk_fields
+from ._bot_sdk import checked_bot, checked_message, sdk_fields
 from ._methods import Methods
 
 T = TypeVar("T")
@@ -74,7 +74,7 @@ class Aiogram:
         return await _call(self.sdk(request))
 
     async def get_me(self) -> BotFullInfo:
-        return await _call(self.sdk.get_me())
+        return checked_bot(await _call(self.sdk.get_me()), BotFullInfo)
 
     async def send_message(self, chat_id: int, text: str) -> Message:
         item = await _call(self.sdk.send_message(chat_id, text, parse_mode=None))

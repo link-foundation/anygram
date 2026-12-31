@@ -58,6 +58,8 @@ func TestContract(t *testing.T) {
 			got = ValidReactionSize(v[0])
 		case "validTextSize":
 			got = ValidTextSize(v[0])
+		case "validBotId":
+			got = ValidBotId(v[0])
 		case "serverMessageId":
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
