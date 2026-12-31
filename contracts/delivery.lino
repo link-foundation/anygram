@@ -86,3 +86,15 @@ contract 1
   validBotResult 6 2 false
   validBotResult 5 4 false
   validBotResult 1 0 false
+  validEditTarget 1 0 0 true
+  validEditTarget 0 1 7 true
+  validEditTarget 0 1 2147483647 true
+  validEditTarget 0 1 2147483648 false
+  validEditTarget 1 0 7 false
+  validEditTarget 1 1 0 false
+  validEditTarget 1 1 7 false
+  validEditTarget 0 0 0 false
+  validEditTarget 0 0 7 false
+  validEditTarget 0 1 0 false
+  validEditTarget -1 1 7 false
+  validEditTarget 1 0 -1 false

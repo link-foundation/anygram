@@ -77,3 +77,7 @@ def valid_provider_failure(code, seconds):
 
 def valid_bot_result(kind, id):
     return (kind == id and id > 0 and id <= 5) or (kind == 6 and (id == 1 or id == 4))
+
+
+def valid_edit_target(inline, chat, message):
+    return (inline == 1 and chat == 0 and message == 0) or (inline == 0 and chat == 1 and message > 0 and message <= 2147483647)

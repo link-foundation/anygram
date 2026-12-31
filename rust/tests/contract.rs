@@ -25,6 +25,7 @@ fn vectors() {
             "retryMilliseconds" => retry_milliseconds(v[0]).to_string(),
             "stalePollOffset" => stale_poll_offset(v[0]).to_string(),
             "validBotResult" => valid_bot_result(v[0], v[1]).to_string(),
+            "validEditTarget" => valid_edit_target(v[0], v[1], v[2]).to_string(),
             "validProviderFailure" => valid_provider_failure(v[0], v[1]).to_string(),
             "nextOffset" => next_offset(v[0]).to_string(),
             _ => panic!("unknown case"),

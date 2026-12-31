@@ -78,3 +78,7 @@ pub fn valid_provider_failure(code: i64, seconds: i64) -> bool {
 pub fn valid_bot_result(kind: i64, id: i64) -> bool {
     return (kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4));
 }
+
+pub fn valid_edit_target(inline: i64, chat: i64, message: i64) -> bool {
+    return (inline == 1 && chat == 0 && message == 0) || (inline == 0 && chat == 1 && message > 0 && message <= 2147483647);
+}

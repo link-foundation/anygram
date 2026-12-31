@@ -80,3 +80,10 @@ export function validBotResult(kind, id) {
     (kind === id && id > 0 && id <= 5) || (kind === 6 && (id === 1 || id === 4))
   );
 }
+
+export function validEditTarget(inline, chat, message) {
+  return (
+    (inline === 1 && chat === 0 && message === 0) ||
+    (inline === 0 && chat === 1 && message > 0 && message <= 2147483647)
+  );
+}
