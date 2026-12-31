@@ -141,8 +141,10 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           'alice',
           '--chat',
           '-100',
-          ...(name === 'search' ? [] : ['--message', '7']),
-          ...(['pin', 'unpin'].includes(name)
+          ...(['archive', 'unarchive', 'search'].includes(name)
+            ? []
+            : ['--message', '7']),
+          ...(['archive', 'unarchive', 'pin', 'unpin'].includes(name)
             ? []
             : [
                 '--text',
@@ -222,6 +224,25 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       await assert.rejects(command(operation, ...args));
       await command(operation, ...args, '--write');
       assert.equal(calls.at(-1)[1].operation, operation);
+    }
+    for (const operation of ['archive', 'unarchive']) {
+      const args = ['--write', '--backend', 'web-k', '--key', operation];
+      await assert.rejects(command(operation, ...args));
+      for (const flag of ['--message', '--topic', '--text']) {
+        await assert.rejects(
+          command(operation, ...args, '--confirm', flag, '7')
+        );
+      }
+      await command(operation, ...args, '--confirm');
+      assert.deepEqual(calls.at(-1)[1], {
+        operation,
+        key: operation,
+        client: 'k',
+        account: '123',
+        peer: '-100',
+        write: true,
+        topic: undefined,
+      });
     }
     for (const operation of ['pin', 'unpin']) {
       const args = ['--write', '--backend', 'web-k', '--key', operation];

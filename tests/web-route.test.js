@@ -472,6 +472,90 @@ it('accepts only versioned local bridge requests', async () => {
 });
 
 for (const client of ['a', 'k']) {
+  for (const operation of ['archive', 'unarchive']) {
+    it(`web ${client} binds ${operation} to one dialog across lost responses`, async () => {
+      const { options, session, item, trace, run } = fixture(client);
+      const archived = operation === 'archive';
+      const request = {
+        account: '1',
+        peer: '-100',
+        client,
+        operation,
+        key: 'change',
+        write: true,
+      };
+      options.operations = [operation];
+      delete session.topic;
+      delete item.topic;
+      delete item.message;
+      options.driver.count = () => assert.fail('dialog has no message target');
+      await run(async (invoke) => {
+        for (const patch of [
+          { topic: '2' },
+          { message: '3' },
+          { text: 'x' },
+          { write: false },
+        ]) {
+          await assert.rejects(invoke({ ...request, ...patch }));
+        }
+        session.exactDialogs = 2;
+        await assert.rejects(invoke(request), { reason: 'ambiguous-dialog' });
+        session.exactDialogs = 1;
+        await assert.rejects(invoke(request), { reason: 'archive-denied' });
+        session.canArchive = true;
+        await assert.rejects(invoke(request), {
+          reason: 'archive-state-unavailable',
+        });
+        item.archived = !archived;
+        item.source = 'cache';
+        await assert.rejects(invoke(request), {
+          reason: 'archive-state-unavailable',
+        });
+        assert.deepEqual(trace, ['getPeerDialogs', 'getPeerDialogs']);
+        item.source = 'server';
+        options.driver.submit = () => {
+          trace.push('submit');
+          throw new Error('disconnected');
+        };
+        assert.equal((await invoke(request)).state, 'uncertain');
+        assert.deepEqual(trace.slice(-3), [
+          'getPeerDialogs',
+          'editPeerFolders',
+          'submit',
+        ]);
+      });
+      session.canArchive = false;
+      await run(async (invoke) => {
+        for (const patch of [
+          { archived: !archived },
+          { archived, pending: true },
+          { archived, peer: '-101' },
+          { archived, topic: '2' },
+          { archived, message: '3' },
+          { archived, source: 'cache' },
+        ]) {
+          options.driver.verify = () => ({ ...item, ...patch });
+          assert.equal((await invoke(request)).state, 'uncertain');
+        }
+        const expected = {
+          state: 'verified',
+          key: 'change',
+          peer: '-100',
+          archived,
+        };
+        options.driver.verify = (_, r) => ({ ...item, key: r.key, archived });
+        assert.deepEqual(await invoke(request), expected);
+        assert.deepEqual(await invoke(request), expected);
+        session.canArchive = true;
+        assert.deepEqual(await invoke({ ...request, key: 'same' }), {
+          ...expected,
+          key: 'same',
+        });
+      });
+      assert.equal(trace.filter((x) => x === 'submit').length, 1);
+    });
+  }
+
   for (const operation of ['pin', 'unpin']) {
     it(`web ${client} requires permission and server state for ${operation} across restart`, async () => {
       const { request, session, options, item, trace, run } = fixture(client);

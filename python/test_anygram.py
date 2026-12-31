@@ -285,7 +285,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
     @unittest.skipUnless(
         os.getenv("ANYGRAM_TEST_HELPER"), "workspace conformance helper"
     )
-    async def test_bridge(self):
+    async def test_bridge(self) -> None:
         helper = os.environ["ANYGRAM_TEST_HELPER"]
         clients: tuple[Literal["a", "k"], ...] = ("a", "k")
         for client in clients:
@@ -384,6 +384,26 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                         await web(helper, request)
                     self.assertTrue(error.exception.ambiguous)
 
+            del request["message"]
+            archives: tuple[Literal["archive", "unarchive"], ...] = (
+                "archive",
+                "unarchive",
+            )
+            for action in archives:
+                request["operation"] = action
+                request["key"] = "ok"
+                self.assertEqual(
+                    await web(helper, request),
+                    WebResult(
+                        "ok", "verified", peer="-100", archived=action == "archive"
+                    ),
+                )
+                for key in ("absent", "inverse", "wrong", "scoped"):
+                    request["key"] = key
+                    with self.assertRaises(TelegramError) as error:
+                        await web(helper, request)
+                    self.assertTrue(error.exception.ambiguous)
+
     async def test_reject_before_start(self):
         helper = str(Path(__file__).resolve() / "missing")
         for patch in [
@@ -395,6 +415,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             {"topic": "-1"},
             {"key": "🙂" * 65},
             {"operation": "delete"},
+            {"operation": "archive"},
             {"operation": "pin"},
             {"operation": "unpin"},
             {"operation": "reaction", "text": "🙂" * 17},

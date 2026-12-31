@@ -2,6 +2,8 @@ import { identifier, positive } from '../telegram-id.js';
 import {
   webProblem,
   matchesMessage,
+  isArchive,
+  matchesArchive,
   webOperations,
   isPin,
   isReaction,
@@ -17,6 +19,10 @@ export function webRequest(profile, o) {
   requireOption(webOperations.includes(o.command));
   requireOption(
     o.command !== 'search' || (!o.message && !o.write && !o.confirm)
+  );
+  requireOption(
+    !isArchive(o.command) ||
+      (o.topic === undefined && o.message === undefined && o.text === undefined)
   );
   requireOption(!isPin(o.command) || o.text === undefined);
   requireOption(positive(profile.identity) && identifier(o.chat));
@@ -58,31 +64,9 @@ export function runHelper(path, request, signal) {
           try {
             const { version, result } = JSON.parse(stdout);
             if (version === 1 && result.key === request.key) {
-              const { key, state, message } = result;
-              if (state === 'uncertain') {
-                resolve({ key, state });
-                return;
-              }
-              if (
-                state === 'verified' &&
-                typeof message === 'string' &&
-                /^[1-9]\d{0,18}$/.test(message) &&
-                serverMessageId(Number(message)) &&
-                matchesMessage(request, result)
-              ) {
-                resolve({
-                  key,
-                  state,
-                  message,
-                  ...(isReaction(request.operation) && {
-                    reaction: result.reaction,
-                    chosen: result.chosen,
-                  }),
-                  ...(isPin(request.operation) && { pinned: result.pinned }),
-                  ...(request.operation === 'reply' && {
-                    replyTo: request.message,
-                  }),
-                });
+              const receipt = verifiedResult(request, result);
+              if (receipt) {
+                resolve(receipt);
                 return;
               }
             }
@@ -98,4 +82,37 @@ export function runHelper(path, request, signal) {
     });
     child.stdin.end(body);
   });
+}
+
+function verifiedResult(request, result) {
+  const { key, state, message } = result;
+  if (state === 'uncertain') {
+    return { key, state };
+  }
+  if (state !== 'verified') {
+    return;
+  }
+  if (isArchive(request.operation)) {
+    if (matchesArchive(request, result)) {
+      return { key, state, peer: result.peer, archived: result.archived };
+    }
+    return;
+  }
+  if (
+    positive(message) &&
+    serverMessageId(Number(message)) &&
+    matchesMessage(request, result)
+  ) {
+    return {
+      key,
+      state,
+      message,
+      ...(isReaction(request.operation) && {
+        reaction: result.reaction,
+        chosen: result.chosen,
+      }),
+      ...(isPin(request.operation) && { pinned: result.pinned }),
+      ...(request.operation === 'reply' && { replyTo: request.message }),
+    };
+  }
 }

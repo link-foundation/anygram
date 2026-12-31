@@ -115,6 +115,23 @@ async fn bridge() {
                 assert!(web(path, &request).await.unwrap_err().ambiguous());
             }
         }
+        request.message = None;
+        for operation in [Operation::Archive, Operation::Unarchive] {
+            request.operation = operation;
+            request.key = "ok";
+            assert_eq!(
+                web(path, &request).await.unwrap(),
+                WebResult::ArchiveState {
+                    key: "ok".into(),
+                    peer: "-100".into(),
+                    archived: request.operation == Operation::Archive
+                }
+            );
+            for key in ["absent", "inverse", "wrong", "scoped"] {
+                request.key = key;
+                assert!(web(path, &request).await.unwrap_err().ambiguous());
+            }
+        }
     }
 }
 
@@ -142,6 +159,8 @@ async fn reject_before_start() {
     req.message = Some("2147483648");
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.message = Some("7");
+    req.operation = Operation::Archive;
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.operation = Operation::Unreact;
     let reaction = "🙂".repeat(17);
     req.text = Some(&reaction);

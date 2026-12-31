@@ -21,6 +21,8 @@ class WebRequest(TypedDict):
     account: str
     client: Literal["a", "k"]
     operation: Literal[
+        "archive",
+        "unarchive",
         "inspect",
         "search",
         "edit",
@@ -47,6 +49,8 @@ class WebResult:
     pinned: bool | None = None
     reaction: str | None = None
     chosen: bool | None = None
+    peer: str | None = None
+    archived: bool | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -60,6 +64,19 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         raise TelegramError("bridge")
     if result["state"] == "uncertain":
         return WebResult(request["key"], "uncertain")
+    if request["operation"] in ("archive", "unarchive"):
+        archived = request["operation"] == "archive"
+        if (
+            result["state"] != "verified"
+            or result.get("peer") != request["peer"]
+            or result.get("archived") is not archived
+            or "message" in result
+            or "topic" in result
+        ):
+            raise TelegramError("bridge")
+        return WebResult(
+            request["key"], "verified", peer=request["peer"], archived=archived
+        )
     message = result["message"]
     if (
         result["state"] != "verified"
@@ -121,6 +138,12 @@ def _valid(request: WebRequest) -> bool:
     ):
         return False
     operation = request.get("operation")
+    if operation in ("archive", "unarchive"):
+        return request.get("write") is True and not {
+            "message",
+            "text",
+            "topic",
+        }.intersection(request)
     if operation in ("send", "search"):
         if "message" in request:
             return False

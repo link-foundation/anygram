@@ -17,6 +17,19 @@ await serveWeb((r) => {
       message: r.key === 'wrong' ? '0' : '7',
     };
   }
+  if (['archive', 'unarchive'].includes(r.operation)) {
+    assert.equal(r.write, true);
+    const archived = r.operation === 'archive';
+    return {
+      key: r.key,
+      state: 'verified',
+      peer: r.key === 'wrong' ? '-101' : r.peer,
+      ...(r.key !== 'absent' && {
+        archived: r.key === 'inverse' ? !archived : archived,
+      }),
+      ...(r.key === 'scoped' && { topic: '7' }),
+    };
+  }
   return mutation(r);
 }, new globalThis.AbortController().signal);
 

@@ -1,3 +1,4 @@
+import { webOperations } from '../src/web-request.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
@@ -185,23 +186,14 @@ it('ties each Web A and K comparison to real method names and explicit evidence 
     for (const evidence of fields.slice(6, 8)) {
       assert.equal(
         evidence,
-        [
-          'send',
-          'edit',
-          'inspect',
-          'search',
-          'reply',
-          'pin',
-          'unpin',
-          'reaction',
-          'unreact',
-        ].includes(name)
-          ? 'fixture'
-          : 'unknown'
+        webOperations.includes(name) ? 'fixture' : 'unknown'
       );
     }
   }
-  assert.equal(seen.size, 25);
+  assert.equal(seen.size, 26);
+  for (const operation of webOperations) {
+    assert.ok(seen.has(operation), operation);
+  }
 });
 
 it('checks the actual migration source bytes against both application revisions', async () => {

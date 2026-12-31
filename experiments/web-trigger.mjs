@@ -46,12 +46,25 @@ for (const client of ['a', 'k']) {
   assert.deepEqual(page.eventNames(), []);
 }
 
-const writes = ['send', 'edit', 'reply', 'pin', 'unpin', 'reaction', 'unreact'];
+const writes = [
+  'archive',
+  'unarchive',
+  'send',
+  'edit',
+  'reply',
+  'pin',
+  'unpin',
+  'reaction',
+  'unreact',
+];
 
 function mismatches(item) {
   const cases = [{ peer: '-100124' }];
   if (item.reaction) {
     cases.push({ chosen: !item.chosen }, { actor: '2' });
+  }
+  if (item.archived !== undefined) {
+    cases.push({ archived: !item.archived });
   }
   if (item.pinned !== undefined) {
     cases.push({ pinned: !item.pinned });
@@ -62,8 +75,47 @@ function mismatches(item) {
   return cases;
 }
 
-async function exercise({ invoke, request, page, text, verified, submitted }) {
+function writeFixture(request, key, operation, text) {
   const { account, client, peer } = request;
+  const reaction = ['reaction', 'unreact'].includes(operation);
+  const archive = ['archive', 'unarchive'].includes(operation);
+  const pin = ['pin', 'unpin'].includes(operation);
+  const input = {
+    account,
+    client,
+    peer,
+    key,
+    operation,
+    ...(!pin && !archive && { text: reaction ? '🙂' : `${text} 🙂` }),
+    write: true,
+  };
+  if (!archive && operation !== 'send') {
+    input.message = request.message;
+  }
+  const item = {
+    ...input,
+    ...(archive
+      ? { archived: operation === 'archive' }
+      : { message: input.message ?? '43' }),
+    ...(operation === 'reply' && {
+      message: '44',
+      replyTo: request.message,
+      replyPeer: peer,
+    }),
+    ...(reaction && {
+      actor: account,
+      reaction: input.text,
+      chosen: operation === 'reaction',
+    }),
+    ...(pin && { pinned: operation === 'pin' }),
+    source: 'server',
+    sender: account,
+  };
+  return { input, item, archive, reaction, pin };
+}
+
+async function exercise({ invoke, request, page, text, verified, submitted }) {
+  const { peer } = request;
   const context = page.context();
   await assert.rejects(invoke(request), { reason: 'ambiguous-message' });
   await page
@@ -91,37 +143,12 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   });
   for (const operation of writes) {
     const key = `${request.key}-${operation}`;
-    const reaction = ['reaction', 'unreact'].includes(operation);
-    const pin = ['pin', 'unpin'].includes(operation);
-    const input = {
-      account,
-      client,
-      peer,
+    const { input, item, archive, reaction, pin } = writeFixture(
+      request,
       key,
       operation,
-      ...(!pin && { text: reaction ? '🙂' : `${text} 🙂` }),
-      write: true,
-    };
-    if (operation !== 'send') {
-      input.message = request.message;
-    }
-    const item = {
-      ...input,
-      message: input.message ?? '43',
-      ...(operation === 'reply' && {
-        message: '44',
-        replyTo: request.message,
-        replyPeer: peer,
-      }),
-      ...(reaction && {
-        actor: account,
-        reaction: input.text,
-        chosen: operation === 'reaction',
-      }),
-      ...(pin && { pinned: operation === 'pin' }),
-      source: 'server',
-      sender: account,
-    };
+      text
+    );
     verified.set(key, { ...item, pending: true });
     assert.equal((await invoke(input)).state, 'uncertain');
     assert.equal(
@@ -136,7 +163,9 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     assert.deepEqual(await invoke(input), {
       key,
       state: 'verified',
-      message: item.message,
+      ...(archive
+        ? { peer, archived: item.archived }
+        : { message: item.message }),
       ...(reaction && { reaction: input.text, chosen: item.chosen }),
       ...(pin && { pinned: item.pinned }),
       ...(operation === 'reply' && { replyTo: request.message }),
@@ -146,7 +175,10 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     assert.equal(submitted.filter((value) => value === key).length, 1);
   }
   assert.equal(await page.getByRole('searchbox').inputValue(), text);
-  assert.equal(await page.locator('output').getAttribute('data-events'), '7');
+  assert.equal(
+    await page.locator('output').getAttribute('data-events'),
+    String(writes.length)
+  );
   return receipt;
 }
 
@@ -162,7 +194,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
-    <input type="search" aria-label="search"><input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button><button>reaction</button><button>unreact</button>
+    <input type="search" aria-label="search"><input aria-label="message">${writes.map((operation) => `<button>${operation}</button>`).join('')}
     <script>
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
@@ -212,6 +244,17 @@ function fixtureReader(page, text, account, verified, submitted) {
     }
     if (input.operation === 'inspect') {
       return { ...input, source: 'server', pending: false };
+    }
+    if (
+      ['archive', 'unarchive'].includes(input.operation) &&
+      !submitted.includes(input.key)
+    ) {
+      return {
+        ...input,
+        source: 'server',
+        pending: false,
+        archived: input.operation === 'unarchive',
+      };
     }
     if (
       ['pin', 'unpin'].includes(input.operation) &&
@@ -296,6 +339,8 @@ export async function inspectFixture(
       url: page.url(),
       tabs: context.pages().length,
       authorized: true,
+      canArchive: true,
+      exactDialogs: 1,
       canPin: true,
       silentPin: true,
       sendAs: account,

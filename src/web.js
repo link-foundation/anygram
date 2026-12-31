@@ -2,6 +2,8 @@ import { identifier, positive } from './telegram-id.js';
 import {
   webProblem,
   matchesMessage,
+  isArchive,
+  matchesArchive,
   isPin,
   isReaction,
 } from './web-request.js';
@@ -64,7 +66,9 @@ async function target(config, ctx, request, signal, found) {
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
     'unavailable'
   );
-  if (found || !['send', 'search'].includes(request.operation)) {
+  if (isArchive(request.operation)) {
+    allowed(facts.exactDialogs === 1, 'ambiguous-dialog');
+  } else if (found || !['send', 'search'].includes(request.operation)) {
     const count = await config.driver.count(
       ctx,
       selector(config.client, found ?? request.message, facts.channel),
@@ -79,6 +83,9 @@ async function target(config, ctx, request, signal, found) {
 
 // Reconciliation remains possible if the right to post has since expired.
 function authorizeChange(config, request, facts) {
+  if (isArchive(request.operation)) {
+    allowed(facts.canArchive === true, 'archive-denied');
+  }
   if (isReaction(request.operation)) {
     allowed(
       facts.sendAs === request.account &&
@@ -160,9 +167,7 @@ function confirm(r, item) {
   if (
     item?.source !== 'server' ||
     item.pending !== false ||
-    item.key !== r.key ||
-    !identifier(item.message) ||
-    !serverMessageId(Number(item.message))
+    item.key !== r.key
   ) {
     return false;
   }
@@ -171,6 +176,12 @@ function confirm(r, item) {
     item.peer !== r.peer ||
     item.topic !== r.topic
   ) {
+    return false;
+  }
+  if (isArchive(r.operation)) {
+    return matchesArchive(r, item);
+  }
+  if (!identifier(item.message) || !serverMessageId(Number(item.message))) {
     return false;
   }
   if (r.operation === 'reply' && item.replyPeer !== r.peer) {
@@ -184,6 +195,8 @@ function confirm(r, item) {
 
 async function needsSubmission(request, read) {
   const operation = {
+    archive: 'unarchive',
+    unarchive: 'archive',
     pin: 'unpin',
     unpin: 'pin',
     reaction: 'unreact',
@@ -194,6 +207,10 @@ async function needsSubmission(request, read) {
   }
   const before = await read();
   const needed = confirm({ ...request, operation }, before);
+  if (isArchive(request.operation)) {
+    allowed(needed || confirm(request, before), 'archive-state-unavailable');
+    return needed;
+  }
   const pin = isPin(request.operation);
   allowed(
     (pin || before?.availableFree === true) &&
@@ -228,6 +245,8 @@ async function run(config, ctx, request, store, signal) {
   const write = !['inspect', 'search'].includes(request.operation);
   const method =
     {
+      archive: 'editPeerFolders',
+      unarchive: 'editPeerFolders',
       edit: 'editMessageText',
       pin: 'pinChatMessage',
       unpin: 'unpinChatMessage',
@@ -238,7 +257,11 @@ async function run(config, ctx, request, store, signal) {
   const unknown = { state: 'uncertain', key: request.key };
   const read = () =>
     config.pacing.run(
-      request.operation === 'search' ? 'searchMessages' : 'getMessages',
+      {
+        search: 'searchMessages',
+        archive: 'getPeerDialogs',
+        unarchive: 'getPeerDialogs',
+      }[request.operation] ?? 'getMessages',
       params,
       { signal },
       async () => {
@@ -315,7 +338,9 @@ async function run(config, ctx, request, store, signal) {
         (state.result ??= {
           state: 'verified',
           key: request.key,
-          message: item.message,
+          ...(isArchive(request.operation)
+            ? { peer: item.peer, archived: item.archived }
+            : { message: item.message }),
           ...(isReaction(request.operation) && {
             reaction: item.reaction,
             chosen: item.chosen,

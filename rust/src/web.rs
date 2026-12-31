@@ -21,6 +21,8 @@ pub enum Client {
 #[derive(Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Operation {
+    Archive,
+    Unarchive,
     Inspect,
     Search,
     Edit,
@@ -65,6 +67,11 @@ pub enum WebResult {
         reaction: String,
         chosen: bool,
     },
+    ArchiveState {
+        key: String,
+        peer: String,
+        archived: bool,
+    },
     PinState {
         key: String,
         message: i64,
@@ -84,6 +91,22 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     let key = request.key.to_owned();
     if result["state"] == "uncertain" {
         return Ok(WebResult::Uncertain { key });
+    }
+    if matches!(request.operation, Operation::Archive | Operation::Unarchive) {
+        let archived = request.operation == Operation::Archive;
+        if result["state"] != "verified"
+            || result["peer"] != request.peer
+            || result["archived"].as_bool() != Some(archived)
+            || result.get("message").is_some()
+            || result.get("topic").is_some()
+        {
+            return Err(Error::Response);
+        }
+        return Ok(WebResult::ArchiveState {
+            key,
+            peer: request.peer.to_owned(),
+            archived,
+        });
     }
     let raw = result["message"].as_str().ok_or(Error::Response)?;
     let message = raw.parse::<i64>().map_err(|_| Error::Response)?;
@@ -156,6 +179,12 @@ impl WebRequest<'_> {
                 .is_some_and(|s| !number(s).is_some_and(|id| id > 0))
         {
             return false;
+        }
+        if matches!(self.operation, Operation::Archive | Operation::Unarchive) {
+            return self.write
+                && self.topic.is_none()
+                && self.message.is_none()
+                && self.text.is_none();
         }
         if matches!(self.operation, Operation::Send | Operation::Search) {
             if self.message.is_some() {

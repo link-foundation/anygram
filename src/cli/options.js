@@ -32,6 +32,8 @@ export const commands = {
   whoami: ['both'],
   search: ['user', 'chat', 'text'],
   inspect: ['user', 'chat', 'message'],
+  archive: ['user', 'confirm', 'chat'],
+  unarchive: ['user', 'confirm', 'chat'],
   pin: ['user', 'confirm', 'chat', 'message'],
   unpin: ['user', 'confirm', 'chat', 'message'],
   reaction: ['user', 'write', 'chat', 'message', 'text'],
@@ -131,7 +133,7 @@ function validate(o, required) {
   return validateValues(o, mutation);
 }
 function validateValues(o, mutation) {
-  if (o.message) {
+  if (o.message !== undefined) {
     requireOption(
       /^[1-9]\d*$/.test(o.message) && serverMessageId(Number(o.message))
     );
@@ -141,7 +143,12 @@ function validateValues(o, mutation) {
   }
   const limit = Number(o.limit ?? 20);
   requireOption(Number.isInteger(limit) && limit >= 1 && limit <= 100);
-  return { ...o, mutation, limit, message: Number(o.message) };
+  return {
+    ...o,
+    mutation,
+    limit,
+    message: o.message === undefined ? undefined : Number(o.message),
+  };
 }
 
 // Only @-prefixed names declare aliases. Ordinary references stay scalar.

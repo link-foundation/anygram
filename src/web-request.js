@@ -9,6 +9,8 @@ import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
   'inspect',
+  'archive',
+  'unarchive',
   'search',
   'edit',
   'send',
@@ -18,6 +20,15 @@ export const webOperations = Object.freeze([
   'reaction',
   'unreact',
 ]);
+
+export const isArchive = (operation) =>
+  operation === 'archive' || operation === 'unarchive';
+
+export const matchesArchive = (request, item) =>
+  item.peer === request.peer &&
+  item.topic === undefined &&
+  item.message === undefined &&
+  item.archived === (request.operation === 'archive');
 
 export const isPin = (operation) =>
   operation === 'pin' || operation === 'unpin';
@@ -64,6 +75,17 @@ export function webProblem(r) {
   }
   if (!wellFormed(r.key) || !validIntentSize(r.key.length)) {
     return 'missing-intent';
+  }
+
+  if (isArchive(r.operation)) {
+    if (
+      r.topic !== undefined ||
+      r.message !== undefined ||
+      r.text !== undefined
+    ) {
+      return 'invalid-target';
+    }
+    return r.write === true ? undefined : 'write-consent';
   }
   return contentProblem(r);
 }

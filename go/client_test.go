@@ -202,6 +202,26 @@ func TestBridge(t *testing.T) {
 				}
 			}
 		}
+		for _, op := range []string{"archive", "unarchive"} {
+			request.Operation, request.Key, request.Message = op, "ok", ""
+			got, err := Web(context.Background(), path, request)
+			if err != nil || got.Peer != request.Peer || got.Archived == nil || *got.Archived != (op == "archive") || got.Message != "" {
+				t.Fatal(op, got, err)
+			}
+			for _, key := range []string{"absent", "inverse", "wrong", "scoped"} {
+				request.Key = key
+				var failure *Error
+				if _, err = Web(context.Background(), path, request); !errors.As(err, &failure) || !failure.Ambiguous {
+					t.Fatal(op, key, err)
+				}
+			}
+			request.Topic = "7"
+			if request.valid() {
+				t.Fatal("archive accepted topic")
+			}
+			request.Topic = ""
+		}
+
 	}
 }
 

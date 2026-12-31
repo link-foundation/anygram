@@ -25,6 +25,8 @@ type WebRequest struct {
 	Write     bool   `json:"write,omitempty"`
 }
 type WebResult struct {
+	Peer     string `json:"peer,omitempty"`
+	Archived *bool  `json:"archived,omitempty"`
 	Key      string `json:"key"`
 	State    string `json:"state"`
 	Message  string `json:"message,omitempty"`
@@ -55,6 +57,9 @@ func (r WebRequest) valid() bool {
 		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
 		(r.Topic != "" && !webNumber(r.Topic, true)) {
 		return false
+	}
+	if r.Operation == "archive" || r.Operation == "unarchive" {
+		return r.Write && r.Text == "" && r.Message == "" && r.Topic == ""
 	}
 	if r.Operation == "send" || r.Operation == "search" {
 		if r.Message != "" {
@@ -129,6 +134,17 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	if result.State == "uncertain" {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
+	if request.Operation == "archive" || request.Operation == "unarchive" {
+		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || *result.Archived != (request.Operation == "archive") {
+			return WebResult{}, unknown
+		}
+		var fields struct{ Result map[string]json.RawMessage }
+		if json.Unmarshal(data, &fields) != nil || fields.Result["message"] != nil || fields.Result["topic"] != nil {
+			return WebResult{}, unknown
+		}
+		return WebResult{Key: request.Key, State: result.State, Peer: result.Peer, Archived: result.Archived}, nil
+	}
+	result.Peer, result.Archived = "", nil
 	id, err := strconv.ParseInt(result.Message, 10, 64)
 	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) {
 		return WebResult{}, unknown

@@ -7,7 +7,8 @@ source k src/lib/appManagers/appMessagesIdsManager.ts de3063c9f307f457adb83936b5
 source k src/lib/appManagers/constants.ts d09633993a68bf8fbcb67a089524d51a66c264e5
 action sessions owner unknown account.getAuthorizations getActiveSessions unknown unknown open-devices current-session close
 action dialogs member unknown messages.getDialogs getChats unknown unknown open-list exact-peer close
-action archive member unknown folders.editPeerFolders addChatToList unknown unknown archive-peer archived-list restore-list
+action archive member unknown folders.editPeerFolders addChatToList fixture fixture archive-peer archived-list restore-list
+action unarchive member unknown folders.editPeerFolders addChatToList fixture fixture restore-peer main-list archive-peer
 action folders owner unknown messages.updateDialogFilter editChatFolder unknown unknown add-peer-to-folder folder-membership restore-folder
 action search member unknown messages.search searchChatMessages fixture fixture search-unique-text matching-id close
 action thread member unknown messages.getReplies getMessageThreadHistory unknown unknown open-thread exact-root close

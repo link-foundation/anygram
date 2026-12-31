@@ -7,6 +7,7 @@ export type WebRequest = Readonly<
     peer: string;
     topic?: string;
   } & (
+    | { operation: 'archive' | 'unarchive'; topic?: never; write: true }
     | { operation: 'search'; text: string }
     | { operation: 'inspect'; message: string }
     | { operation: 'pin' | 'unpin'; message: string; write: true }
@@ -29,6 +30,7 @@ export type WebResult =
       reaction?: string;
       chosen?: boolean;
     }
+  | { key: string; state: 'verified'; peer: string; archived: boolean }
   | { key: string; state: 'uncertain' };
 type Invoke = (request: WebRequest, signal?: AbortSignal) => Promise<WebResult>;
 type Session = { account: string; profile: string; build: string };
@@ -73,6 +75,9 @@ export interface WebOptions<T> extends Session {
         channel?: boolean;
         /** Both actions require current permission. Pin also requires silent mode. */
         canPin?: boolean;
+        /** Current permission and unique dialog match for this peer. */
+        canArchive?: boolean;
+        exactDialogs?: number;
         /** Current posting identity and permitted free reactions for the selected peer. */
         sendAs?: string;
         /** Required for send and reply. Unknown or paid destinations are denied. */
@@ -97,7 +102,9 @@ export interface WebOptions<T> extends Session {
     ): Promise<
       | {
           key: string;
-          message: string;
+          /** Dialog evidence uses archived instead of a message ID. */
+          message?: string;
+          archived?: boolean;
           source: string;
           pending: boolean;
           /** Read from the server for the exact message before a pin change and on reconciliation. */
