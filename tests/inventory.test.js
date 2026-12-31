@@ -7,6 +7,17 @@ import { TelegramError } from '../src/errors.js';
 
 const root = 'docs/case-studies/issue-17';
 const read = (path) => readFile(path, 'utf8');
+const sourceRows = (source, kind) =>
+  source
+    .trim()
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith(`${kind} `));
+
+it('preserves exact repository names in CRLF inventories', () => {
+  const input = 'candidate go owner/sdk\r\napplication owner/bot\r\n';
+  assert.deepEqual(sourceRows(input, 'candidate'), ['candidate go owner/sdk']);
+});
+
 const counts = {
   'bot-api': { method: 194, model: 426, field: 2989 },
   tdlib: { method: 1147, type: 2402 },
@@ -56,10 +67,7 @@ it('retains the reviewed protocol, design, candidate and application denominator
     }
     if (file === 'candidates' || file === 'applications') {
       const kind = file === 'candidates' ? 'candidate' : 'application';
-      for (const row of sources
-        .trim()
-        .split('\n')
-        .filter((l) => l.startsWith(kind))) {
+      for (const row of sourceRows(sources, kind)) {
         assert.ok(
           lines.some((l) =>
             l.startsWith(`${row.replace(/^candidate/, 'repository')} `)

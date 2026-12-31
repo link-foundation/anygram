@@ -3,3 +3,14 @@ docs/case-studies/**/data/** -text
 
 # Derived patches must apply to the exact archived LF source bytes on Windows.
 docs/case-studies/**/*.patch -text
+
+# Translation hashes and shared wire fixtures must match across platforms.
+contracts/** text eol=lf
+src/portable.js text eol=lf
+go/portable.go text eol=lf
+go/testdata/** text eol=lf
+python/anygram/portable.py text eol=lf
+rust/src/portable.rs text eol=lf
+rust/tests/*.lino text eol=lf
+rust/tests/bot-wire.json text eol=lf
+docs/case-studies/issue-17/**/*.lino text eol=lf
