@@ -1,3 +1,4 @@
+import { botCoverage } from './bot-coverage.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { Parser } from 'links-notation';
@@ -208,4 +209,8 @@ await source(
   `export type BotModels = ${objects}; export interface RichTextArray extends Array<BotModels["RichText"]>{} export type Calls = ${calls};`
 );
 assert.deepEqual((await readdir(folder)).sort(), files.sort());
+await output(
+  'docs/case-studies/issue-17/bot-coverage.lino',
+  await botCoverage(new Set(methods.keys()))
+);
 console.log('Bot API 10.5: 194 methods, 426 models');

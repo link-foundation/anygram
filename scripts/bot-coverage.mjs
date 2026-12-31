@@ -1,0 +1,152 @@
+// Count distinct operations with an executable fixture. Neither binding
+// dispatch nor a successful fixture implies live or full semantic parity.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { Parser } from 'links-notation';
+
+const read = (path) => readFile(path, 'utf8');
+async function rows(path) {
+  const parser = new Parser();
+  return (await read(path))
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => {
+      const [row] = parser.parse(line.trim());
+      return row.values.map((v) => v.id);
+    });
+}
+
+function addRoute(state, syntax, features, test) {
+  assert.ok(!state.syntax.has(syntax), syntax);
+  state.syntax.add(syntax);
+  for (const name of features) {
+    assert.ok(state.methods.has(name), name);
+    state.covered.add(name);
+  }
+  if (syntax !== 'callBotApi') {
+    for (const name of ['getMe', 'sendMessage']) {
+      assert.ok(state.covered.has(name));
+      state.checked.add(name);
+    }
+  }
+  state.lines.push(
+    [
+      'route',
+      state.language,
+      state.repository,
+      state.backend,
+      state.version,
+      syntax,
+      state.backend === 'native' ? 'native' : 'delegated',
+      'simulated',
+      features === state.methods ? 'named-suite' : features.join(' '),
+      syntax === 'callBotApi' ? 'flood' : 'checked-pair',
+      test,
+    ].join(' ')
+  );
+}
+
+async function named(state, test) {
+  const evidence = await read(test);
+  for (const fixture of ['bot-methods.lino', 'bot-wire.json', 'send.json']) {
+    assert.ok(evidence.includes(fixture), test);
+  }
+  addRoute(state, 'named', state.methods, test);
+}
+
+async function record(state, route, packages, dependencies) {
+  const [kind, language, repository, backend, file] = route;
+  assert.equal(state.language, language, repository);
+  if (kind === 'named') {
+    assert.equal(repository, 'native');
+    assert.equal(backend, 'native');
+    return named(state, file);
+  }
+  if (kind === 'loopback') {
+    state.version = dependencies[backend];
+    assert.ok(
+      state.version && (await read(file)).includes(`'${backend}'`),
+      backend
+    );
+    addRoute(state, 'callBotApi', ['getMe'], file);
+    return;
+  }
+  assert.equal(kind, 'sdk');
+  const adapter = packages.get(backend);
+  assert.ok(adapter && packages.delete(backend), backend);
+  const [, lang, , version, style, test] = adapter;
+  assert.equal(lang, language);
+  state.version = version;
+  assert.ok((await read(test)).includes('bot-wire.json'), test);
+  addRoute(state, style, ['getMe', 'sendMessage'], test);
+  if (file !== 'missing') {
+    await named(state, file);
+  }
+}
+
+export async function botCoverage(methods) {
+  const [header, ...routes] = await rows('contracts/bot-routes.lino');
+  assert.deepEqual(header, ['routes', '1', 'bot-api', '10.5', 'bot']);
+  const [, ...candidates] = await rows(
+    'docs/case-studies/issue-17/candidates.lino'
+  );
+  const packages = new Map(
+    (await rows('contracts/sdk.lino'))
+      .filter(([k]) => k === 'adapter')
+      .map((row) => [row[2], row])
+  );
+  const { devDependencies } = JSON.parse(await read('package.json'));
+  const pending = new Map(
+    routes.map((row) => [[row[1], row[2]].join(' '), row])
+  );
+  assert.equal(pending.size, routes.length);
+  const lines = [
+    'matrix 1 bot-api 10.5 bot',
+    `named-suite: operations contracts/bot-methods.lino ${methods.size}`,
+    'checked-pair: validation getMe sendMessage contracts/bot-wire.json',
+    'columns language repository evidence distinct inventory gap checked unchecked live applicability',
+  ];
+  const union = new Set();
+  const checked = new Set();
+  const native = routes
+    .filter(([kind]) => kind === 'named')
+    .map(([, lang]) => ['native', lang, 'native']);
+  for (const [, language, repository] of [...native, ...candidates]) {
+    const key = `${language} ${repository}`;
+    const route = pending.get(key);
+    if (!route) {
+      lines.push(
+        `coverage ${key} unassessed 0 ${methods.size} ${methods.size} 0 ${methods.size} 0 unknown`
+      );
+      continue;
+    }
+    pending.delete(key);
+    const state = {
+      language,
+      repository,
+      checked: new Set(),
+      backend: route[3],
+      version: 'checkout',
+      methods,
+      lines,
+      syntax: new Set(),
+      covered: new Set(),
+    };
+    await record(state, route, packages, devDependencies);
+    for (const name of state.checked) {
+      checked.add(name);
+    }
+    for (const name of state.covered) {
+      union.add(name);
+    }
+    lines.push(
+      `coverage ${key} simulated ${state.covered.size} ${methods.size} ${methods.size - state.covered.size} ${state.checked.size} ${methods.size - state.checked.size} 0 partial`
+    );
+  }
+  assert.equal(pending.size, 0);
+  assert.equal(packages.size, 0);
+  lines.push(
+    `union simulated ${union.size} ${methods.size} ${methods.size - union.size} ${checked.size} ${methods.size - checked.size} 0 partial`
+  );
+  return `${lines.join('\n')}\n`;
+}

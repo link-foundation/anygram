@@ -476,3 +476,54 @@ it('retains every registry search, its status and all returned package versions'
   }
   assert.equal(expected.size, 0);
 });
+
+it('counts each bot method once and keeps unassessed competitors visible', async () => {
+  const rows = (await read(`${root}/bot-coverage.lino`)).trim().split(/\r?\n/);
+  const coverage = sourceRows(rows.join('\n'), 'coverage');
+  const candidates = sourceRows(
+    await read(`${root}/candidates.lino`),
+    'repository'
+  ).map((line) => line.split(' ').slice(1, 3).join(' '));
+  const sources = new Set(candidates);
+  const native = new Set(['javascript', 'go', 'rust', 'python']);
+  const counts = new Map();
+  for (const entry of coverage) {
+    const [
+      ,
+      language,
+      repo,
+      evidence,
+      calls,
+      inventory,
+      gap,
+      checked,
+      unchecked,
+      live,
+      applicability,
+    ] = entry.split(' ');
+    assert.ok(
+      repo === 'native'
+        ? native.delete(language)
+        : sources.delete(`${language} ${repo}`),
+      entry
+    );
+    assert.equal(inventory, '194');
+    assert.equal(Number(calls) + Number(gap), 194);
+    assert.equal(Number(checked) + Number(unchecked), 194);
+    assert.equal(live, '0');
+    assert.equal(
+      applicability,
+      evidence === 'unassessed' ? 'unknown' : 'partial'
+    );
+    const key = [evidence, calls, checked].join(' ');
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  assert.equal(sources.size + native.size, 0);
+  assert.deepEqual(Object.fromEntries(counts), {
+    'simulated 194 2': 9,
+    'simulated 2 2': 2,
+    'simulated 1 0': 3,
+    'unassessed 0 0': 69,
+  });
+  assert.equal(rows.at(-1), 'union simulated 194 194 0 2 192 0 partial');
+});

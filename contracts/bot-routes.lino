@@ -1,0 +1,15 @@
+routes 1 bot-api 10.5 bot
+named javascript native native tests/bot-methods.test.js
+named go native native go/methods_test.go
+named python native native python/test_anygram.py
+named rust native native rust/src/methods_test.rs
+sdk python aiogram/aiogram aiogram python/test_sdk_methods.py
+sdk python python-telegram-bot/python-telegram-bot python-telegram-bot python/test_sdk_methods.py
+sdk go go-telegram/bot github.com/go-telegram/bot missing
+sdk go paulsonoflars/gotgbot github.com/PaulSonOfLars/gotgbot/v2 go/methods_test.go
+sdk go mr-linch/go-tg github.com/mr-linch/go-tg go/methods_test.go
+sdk go mymmrac/telego github.com/mymmrac/telego go/methods_test.go
+sdk rust teloxide/teloxide teloxide-core missing
+loopback javascript grammyjs/grammY grammy experiments/bot-comparison.mjs
+loopback javascript telegraf/telegraf telegraf experiments/bot-comparison.mjs
+loopback javascript yagop/node-telegram-bot-api node-telegram-bot-api experiments/bot-comparison.mjs
