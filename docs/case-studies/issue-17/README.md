@@ -70,6 +70,12 @@ On Linux install the wheel and both locked extras in an isolated environment, th
 
 Peak RSS includes both SDKs. The fixture intercepts aiogram and PTB at the session boundary and native at the HTTP transport. The next request excludes scheduling and cooldown. There is no update stream. These small, synthetic samples compare response handling and do not establish relative throughput on Telegram.
 
+### Rust message destination
+
+The [Rust sample](bot-measurements.lino) comes from [the Linux CI job at 987a149](https://github.com/link-foundation/anygram/actions/runs/53038011669/job/164230295228). Reproduce from `rust` with `cargo test -j 1 --locked --features teloxide --lib comparison_test::compare_sends -- --exact --show-output`. The [test](../../../rust/src/comparison_test.rs) launches the same binary in a fresh process for each client. Peak RSS includes the loopback server. Each request uses a new connection. After one warm-up, timings cover 20 plain text sends through message ID extraction. The last three calls check HTTP 429, time a separate successful send without scheduling and inject a receipt for another chat.
+
+Each route made exactly 24 requests and returned seven seconds of retry guidance. Direct teloxide-core returned a typed message for the wrong destination. Both Anygram clients rejected it. The fixture measures receipt checks under simulated responses. It cannot measure missed updates, Telegram network latency or production throughput.
+
 ### Unknown Bot API fields
 
 At c188f99, a raw update with an extension containing 9007199254740993 arrived as 9007199254740992 through the JS client and four webhook adapters. The standard decoder rounded the integer before the handler ran. JS and Go also accepted invalid UTF-8 inside an otherwise successful result. Python accepted NaN and auto-detected UTF-16. Reproduce using [the JS wire cases](../../../tests/bot-json.test.js), TestWireIntegers in Go, test_wire_integers in Python and wire_integers in Rust. Check strict UTF-8 decoding, original integer digits, malformed keys and refusal of already rounded middleware input. The [client guide](../../portable.md#native-bot-api-calls) describes the representations. SDKs that decode the response before returning control need separate checks.

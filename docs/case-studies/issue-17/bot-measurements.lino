@@ -31,3 +31,10 @@ study 1 b40e768 bot-api python bot sendMessage simulated contracts/bot-wire.json
   measurement aiogram anygram 21166 29000 178784 25 22583 false
   measurement ptb original 52625 65875 178100 25 54209 true
   measurement ptb anygram 53125 92000 178096 25 55708 false
+study 1 987a149 bot-api rust bot sendMessage simulated contracts/bot-wire.json
+  versions teloxide-core 0.13.0
+  comparison sendMessage loopback linux 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs acceptedWrongPeer
+  measurement native anygram 605077 642579 15720 24 620695 false
+  measurement teloxide original 679266 855864 16852 24 666103 true
+  measurement teloxide anygram 685271 705351 16872 24 678733 false
