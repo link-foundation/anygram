@@ -82,6 +82,12 @@ Start with [the integration example](../examples/hive-mind.mjs). Keep command se
 1. Check membership and topic permissions before calling `await ctx.delivery.claim(peerGroup)`. All cooperating bots must use the same private store and group name. Return on false. A logical claim includes the chat, topic, business connection, original message ID and edit revision. Different update IDs across bots are expected. Identical text in a new message is independent. An edit needs a stable edit timestamp on every peer.
 2. Throw a transient error on inconclusive membership reads. An `AbortError` on a lookup is retryable. Use the error type `OPERATOR_CANCELLED` for an explicit stop. Shutdown, lease loss, queue refusal, unavailable history and failed setup have distinct recovery reasons. A permanent refusal stays visible. A peer can take over an expired reservation until the first effect or outbox commit pins ownership. A replacement replica then needs that same bot identity.
 3. Schedule with `effect('schedule', enqueueOnce, lookup)`. Store the external idempotency key and original update key in the scheduler. Require a unique constraint on the former. Use `durability.authorizeDelivery(update, method)` to recheck current permissions before dispatch, including retries. A false result revokes delivery.
+   After a restart, return `{ value }` from the scheduler lookup or
+   `{ accepted: true, value }` from `reconcileWrite` with the server receipt.
+   Only return `{ absent: true }` for proven absence. A string flag, an inherited
+   property or both outcomes together leaves work uncertain. At e1b2942 the
+   [restart probes](../tests/durable-work.test.js) demonstrated a second enqueue
+   on `{ absent: 'false' }` and false acceptance on `{ accepted: 'no', value }`.
 4. Open one status with `ctx.delivery.status('Scheduled')`. Save the returned key, equivalent to `String(ctx.update.update_id)`. If completion races the handler commit, retain the completion in the scheduler until the card is visible. After restart, call the same bot account's recovery API.
 
 ```js

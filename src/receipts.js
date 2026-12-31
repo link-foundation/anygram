@@ -16,6 +16,27 @@ import { createRequestScope } from './http.js';
 import { InputFile } from './input-file.js';
 import { outgoing } from './pacing.js';
 
+// Lookup results have disjoint shapes. A partial or contradictory read
+// cannot authorize another external write, even when it has a truthy flag.
+export function lookupOutcome(result, telegram = false) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+    return 'unknown';
+  }
+  const value = Object.hasOwn(result, 'value');
+  if ('absent' in result) {
+    return Object.hasOwn(result, 'absent') &&
+      result.absent === true &&
+      !('accepted' in result) &&
+      !('value' in result)
+      ? 'absent'
+      : 'unknown';
+  }
+  const confirmed = telegram
+    ? Object.hasOwn(result, 'accepted') && result.accepted === true
+    : !('accepted' in result);
+  return confirmed && value ? 'confirmed' : 'unknown';
+}
+
 function eventChat(message, body) {
   const peer = message?.peer_id;
   return (
@@ -448,12 +469,13 @@ export class Work {
     }
     const externalKey = previous?.externalKey ?? key;
     const found = previous ? await reconcile?.(externalKey) : { absent: true };
-    if (!found || (!found.absent && !Object.hasOwn(found, 'value'))) {
+    const outcome = lookupOutcome(found);
+    if (outcome === 'unknown') {
       throw new TelegramError('External effect requires reconciliation', {
         type: 'UNSAFE_EFFECT',
       });
     }
-    const value = found.absent ? await run(externalKey) : found.value;
+    const value = outcome === 'absent' ? await run(externalKey) : found.value;
     await this.runtime.owned(this, (row) => {
       row.effects[key] = { status: 'done', value: pack(value) };
     });

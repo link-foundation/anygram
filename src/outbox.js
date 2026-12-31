@@ -3,7 +3,7 @@ import { statusEvidence, recordStatus, compactRetry } from './status.js';
 import { TelegramError } from './errors.js';
 import { beforeSend } from './pacing.js';
 import { pack, unpack } from './journal.js';
-import { evidence, failure } from './receipts.js';
+import { evidence, failure, lookupOutcome } from './receipts.js';
 
 export function settled(row) {
   return (
@@ -156,7 +156,8 @@ export async function deliver(runtime, work, item, send) {
       params,
       previous: unpack(item.response),
     });
-    if (result?.accepted) {
+    const outcome = lookupOutcome(result, true);
+    if (outcome === 'confirmed') {
       const confirmed =
         runtime.protocol === 'tdlib'
           ? tdConfirmation(unpack(item.response), result.value)
@@ -165,7 +166,7 @@ export async function deliver(runtime, work, item, send) {
         return accept(runtime, work, item, confirmed);
       }
     }
-    if (mustHold(work, item, result)) {
+    if (outcome !== 'absent' && mustHold(work, item, result)) {
       await save(runtime, work, item, (i, t) => {
         i.status = 'uncertain';
         i.due = t + 60000;
@@ -310,13 +311,8 @@ function sameCallbackScope(message, row) {
 }
 
 function mustHold(work, item, result) {
-  if (result?.accepted) {
-    return true;
-  }
-  if (result?.absent === true) {
-    return false;
-  }
   return (
+    result !== undefined ||
     work.row.card ||
     item.response !== undefined ||
     work.runtime.config.duplicateRisk !== 'retry'

@@ -784,3 +784,80 @@ scenario('polling propagates an unrelated sleep error', async ({ bot }) => {
   );
   await assert.rejects(client.start({ maxPolls: 2 }), /clock unavailable/);
 });
+
+scenario(
+  'holds ambiguous effects across restarts unless lookup proves absence or supplies a result',
+  async ({ bot, advance }) => {
+    for (const [index, result] of [
+      { absent: 'false' },
+      { absent: true, value: 'queued' },
+      Object.create({ absent: true }),
+      { absent: true, accepted: true },
+      { absent: true },
+      { value: 'queued' },
+    ].entries()) {
+      let schedules = 0;
+      async function handler(ctx) {
+        await ctx.delivery.effect(
+          'job',
+          () => {
+            if (++schedules === 1) {
+              throw new Error('lost job result');
+            }
+            return 'queued';
+          },
+          () => result
+        );
+        ctx.delivery.disposition('no-reply');
+      }
+      const first = bot(handler);
+      first.catch(() => {});
+      await first.handleUpdate(update(index + 1));
+      advance(5000);
+      const resumed = bot(handler);
+      resumed.catch(() => {});
+      await resumed.recovery.reconcile();
+      const row = (await resumed.recovery.health()).receipts.find(
+        (r) => r.key === String(index + 1)
+      );
+      assert.equal(schedules, index === 4 ? 2 : 1);
+      assert.equal(row.status, index >= 4 ? 'done' : 'uncertain');
+    }
+  }
+);
+
+scenario(
+  'requires an unambiguous read result to confirm or repeat a missing Telegram write',
+  async ({ bot, advance, calls }) => {
+    for (const [index, lookup] of [
+      (value) => ({ accepted: 'no', value }),
+      (value) => ({ accepted: true, absent: true, value }),
+      (value) => ({ absent: true, value }),
+      () => Object.create({ absent: true }),
+      () => ({ absent: true }),
+      (value) => ({ accepted: true, value }),
+    ].entries()) {
+      const first = bot(
+        (ctx) => ctx.delivery.reply('answer'),
+        () => {
+          throw new Error('lost');
+        }
+      );
+      await first.handleUpdate(update(index + 1));
+      advance(5000);
+      const count = calls.length;
+      const resumed = bot(undefined, undefined, {
+        reconcileWrite: ({ params }) => lookup(message(params, 40)),
+      });
+      await resumed.recovery.reconcile();
+      const row = (await resumed.recovery.health()).receipts.find(
+        (r) => r.key === String(index + 1)
+      );
+      assert.equal(calls.length - count, index === 4 ? 1 : 0);
+      assert.equal(
+        row.intents[0].status,
+        index >= 4 ? 'accepted' : 'uncertain'
+      );
+    }
+  }
+);
