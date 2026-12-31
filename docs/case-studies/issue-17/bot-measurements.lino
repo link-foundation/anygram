@@ -9,3 +9,16 @@ study 1 ce69202 bot-api javascript bot getMe simulated contracts/bot-wire.json
   measurement telegraf anygram 2.037 7.847 102284 23 7000 2.000
   measurement node-telegram-bot-api original 0.857 2.353 83380 23 0 0.377
   measurement node-telegram-bot-api anygram 1.720 4.431 110696 23 7000 0.846
+study 1 532ad2e bot-api go bot getMe simulated contracts/bot-wire.json
+  versions go-telegram v1.33.0 gotgbot v2.0.0-rc.37 go-tg v0.18.0 telego v1.14.0
+  comparison getMe synthetic-http go1.27.4 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs accepted502
+  measurement native anygram 9000 16750 10184 24 11292 false
+  measurement go-telegram original 4083 18125 10056 24 3916 true
+  measurement go-telegram anygram 6000 12459 10172 24 5958 false
+  measurement gotgbot original 10542 16875 10696 24 7917 true
+  measurement gotgbot anygram 11292 16666 10812 24 10042 false
+  measurement go-tg original 4042 5916 10040 24 3958 true
+  measurement go-tg anygram 8625 14125 10184 24 6042 false
+  measurement telego original 3667 6917 10560 24 4625 false
+  measurement telego anygram 6875 12208 10696 24 6750 false
