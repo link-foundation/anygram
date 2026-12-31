@@ -6,7 +6,11 @@ import { commandArguments } from '../examples/hive-mind.mjs';
 import assert from 'node:assert/strict';
 import { pinned, observed, upstream, workspace } from './hive-source.mjs';
 
+import { verifyCutover } from './hive-cutover.mjs';
+
 const revisions = {
+  '494f274156ac6f9a67fa83983254a85938eeab83':
+    'ad73b150821feaac9c0a349d9c291504ed796741232f05f3c41dabed3dce4205',
   [pinned]: '6142a7ce6819eb0dfd4d87ae5d81e8a87e7d10e0345c4b98336f07766ba996ad',
   [observed]:
     'ad73b150821feaac9c0a349d9c291504ed796741232f05f3c41dabed3dce4205',
@@ -105,7 +109,7 @@ async function run(register, Bot, Ctx, scenario, revision) {
   return replies;
 }
 
-await workspace(async (install, parser) => {
+await workspace(async (install, parser, root) => {
   await install('i18n/i18n', 'export const t = key => key;');
   await install('limits/i18n', 'export const lt = () => "continued";');
   await install(
@@ -153,5 +157,6 @@ await workspace(async (install, parser) => {
       assert.deepEqual(migrated, original);
       console.log(rev, scenario, migrated.length);
     }
+    await verifyCutover(root, rev, register);
   }
 });

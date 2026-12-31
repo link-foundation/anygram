@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 
 export const pinned = '0076dd113f08b9036d262848cfa8843a9ef8ba85';
 export const observed = '4e2ddd3fef757dbe281d74b8471dd267468d5afe';
-export async function upstream(rev, path, digest) {
-  const url = `https://raw.githubusercontent.com/link-assistant/hive-mind/${rev}/src/lib/${path}.mjs`;
+export async function upstream(rev, path, digest, base = 'lib') {
+  const url = `https://raw.githubusercontent.com/link-assistant/hive-mind/${rev}/src/${base}/${path}.mjs`;
   const response = await globalThis.fetch(url);
   assert.equal(response.status, 200, path);
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -34,7 +34,7 @@ export async function workspace(run) {
         '452c90ca58569321ef173582128398ae5c09068b71f34f5811e4b93d3e8b3564'
       )
     );
-    await run(install, parser);
+    await run(install, parser, root);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
