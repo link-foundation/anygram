@@ -145,6 +145,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     assert.equal((await invoke(input)).state, 'verified');
     assert.equal(submitted.filter((value) => value === key).length, 1);
   }
+  assert.equal(await page.getByRole('searchbox').inputValue(), text);
   assert.equal(await page.locator('output').getAttribute('data-events'), '7');
   return receipt;
 }
@@ -166,7 +167,7 @@ function fixturePage(client, text) {
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
         button.onclick = () => {
-          preview.textContent = document.querySelector('input').value;
+          preview.textContent = document.querySelector('[aria-label="message"]').value;
           preview.dataset.events = String(Number(preview.dataset.events) + 1);
         };
       }
@@ -303,7 +304,9 @@ export async function inspectFixture(
           (intent) => intent.fingerprint && !intent.result
         )
       );
-      await page.getByRole('textbox').fill(input.text ?? input.operation);
+      await page
+        .getByRole('textbox', { name: 'message', exact: true })
+        .fill(input.text ?? input.operation);
       await page
         .getByRole('button', { name: input.operation, exact: true })
         .click();
