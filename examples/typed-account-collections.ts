@@ -15,3 +15,12 @@ export async function collections(client: Anygram) {
   const invalid: string = dialogs.total;
   return { total, first, dialogTotal, invalid };
 }
+
+export async function* dialogDrafts(client: Anygram) {
+  for await (const dialog of client.teleproto.iterDialogs()) {
+    if (dialog.draft) {
+      const { text, rawText, replyToMsgId, date } = dialog.draft;
+      yield { chat: dialog.id, text, rawText, replyToMsgId, date };
+    }
+  }
+}

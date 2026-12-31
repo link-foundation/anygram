@@ -397,7 +397,19 @@ export interface GramStyleObject extends Parameters {
 export interface AccountCollection<T> extends Array<T> {
   total: number;
 }
+export interface GramStyleDraft {
+  readonly entity: GramStyleObject;
+  readonly inputEntity: GramStyleObject;
+  readonly date: number;
+  readonly linkPreview: boolean;
+  readonly replyToMsgId?: number;
+  readonly text: string;
+  readonly rawText: string;
+  readonly _text: string;
+  readonly _rawText: string;
+}
 export interface GramStyleDialog {
+  draft?: GramStyleDraft;
   dialog: GramStyleObject;
   entity: GramStyleObject;
   inputEntity: GramStyleObject;

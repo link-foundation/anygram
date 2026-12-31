@@ -2,7 +2,11 @@ import { RpcOperations, iterateHistory, normalize } from './operations.js';
 import { camel, gramClassName } from './requests.js';
 import { bindAccountMessage } from './account-message.js';
 import { accountMessageId } from './account-message-id.js';
-import { accountTextSettings, clientParseMode } from './account-text.js';
+import {
+  accountTextSettings,
+  clientParseMode,
+  writeAccountText,
+} from './account-text.js';
 import { bindApiView } from './api.js';
 import { accountCollection, collectionCount } from './account-collections.js';
 
@@ -36,10 +40,35 @@ export function gramView(value) {
   return convert(normalize(value));
 }
 
-function dialogView(entry, wrap) {
+function draftView(draft, entity, inputEntity, mode) {
+  if (draft?.className !== 'DraftMessage') {
+    return undefined;
+  }
+  const { message, entities = [] } = draft;
+  // Defer formatting so an unsupported entity cannot prevent dialog listing.
+  let text;
+  return {
+    entity,
+    inputEntity,
+    date: draft.date,
+    linkPreview: !draft.noWebpage,
+    replyToMsgId: draft.replyTo?.replyToMsgId,
+    rawText: message,
+    get text() {
+      return (text ??= writeAccountText(message, entities, mode));
+    },
+    get _text() {
+      return this.text;
+    },
+    _rawText: message,
+  };
+}
+
+function dialogView(entry, { wrap, style }) {
   const entity = wrap(entry.entity);
   const dialog = wrap(entry.dialog);
   const message = wrap(entry.message, entry.inputPeer);
+  const inputEntity = wrap(entry.inputPeer);
   const type = entry.entity._;
   const id = type.startsWith('channel')
     ? BigInt(`-100${entity.id}`)
@@ -52,7 +81,8 @@ function dialogView(entry, wrap) {
   return {
     dialog,
     entity,
-    inputEntity: wrap(entry.inputPeer),
+    inputEntity,
+    draft: draftView(dialog.draft, entity, inputEntity, style.parseMode),
     message,
     id,
     name: title,
@@ -197,7 +227,7 @@ export function createGramStyle(client, kind = 'gramjs') {
     },
     async *iterDialogs(options) {
       for await (const entry of operations.iterDialogs(options)) {
-        yield dialogView(entry, wrap);
+        yield dialogView(entry, context);
       }
     },
     async getDialogs(options) {
@@ -206,7 +236,7 @@ export function createGramStyle(client, kind = 'gramjs') {
       for await (const entry of operations.iterDialogs(options, (result) => {
         total = collectionCount(result, 'dialogs');
       })) {
-        dialogs.push(dialogView(entry, wrap));
+        dialogs.push(dialogView(entry, context));
       }
       return accountCollection(dialogs, total);
     },
