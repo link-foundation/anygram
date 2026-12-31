@@ -24,6 +24,11 @@ modules.set(
   'server/account-scope.js',
   '2c7e27bfd532ef74fdaeb48487e37316681434a0'
 );
+modules.set(
+  'sources/private-call-machine.js',
+  '29272131881a3c0f5114b4f9dd7269f279fe193e'
+);
+modules.set('web/forum-topics.js', '1a9a865511277274d715a244472aa1a3791cdd24');
 export const routes = [...modules].filter(([path]) =>
   path.startsWith('server/routes-telegram-')
 );

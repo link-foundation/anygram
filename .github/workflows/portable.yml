@@ -30,6 +30,7 @@ jobs:
           node experiments/hive-queue.mjs
           node experiments/hive-controls.mjs
           node experiments/meta-routes.mjs
+          node experiments/meta-handlers.mjs
           node experiments/meta-actions.mjs
           node experiments/meta-login.mjs
           node experiments/follow-links.mjs
