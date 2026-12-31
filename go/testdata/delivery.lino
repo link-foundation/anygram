@@ -69,3 +69,15 @@ contract 1
   validProviderFailure 429 -1 false
   validProviderFailure 429 2147483647 true
   validProviderFailure 429 2147483648 false
+  validBotResult 0 0 false
+  validBotResult 1 1 true
+  validBotResult 2 2 true
+  validBotResult 3 3 true
+  validBotResult 4 4 true
+  validBotResult 5 5 true
+  validBotResult 6 6 false
+  validBotResult 6 1 true
+  validBotResult 6 4 true
+  validBotResult 6 2 false
+  validBotResult 5 4 false
+  validBotResult 1 0 false

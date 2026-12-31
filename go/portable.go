@@ -72,3 +72,7 @@ func StalePollOffset(elapsed int64) bool {
 func ValidProviderFailure(code int64, seconds int64) bool {
 	return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647
 }
+
+func ValidBotResult(expected int64, actual int64) bool {
+	return (expected == actual && actual > 0 && actual <= 5) || (expected == 6 && (actual == 1 || actual == 4))
+}

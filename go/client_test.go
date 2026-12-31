@@ -62,6 +62,8 @@ func TestContract(t *testing.T) {
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
 			got = RetryMilliseconds(v[0])
+		case "validBotResult":
+			got = ValidBotResult(v[0], v[1])
 		case "validProviderFailure":
 			got = ValidProviderFailure(v[0], v[1])
 		case "stalePollOffset":

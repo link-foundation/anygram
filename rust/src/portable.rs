@@ -70,3 +70,7 @@ pub fn stale_poll_offset(elapsed: i64) -> bool {
 pub fn valid_provider_failure(code: i64, seconds: i64) -> bool {
     return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
 }
+
+pub fn valid_bot_result(expected: i64, actual: i64) -> bool {
+    return (expected == actual && actual > 0 && actual <= 5) || (expected == 6 && (actual == 1 || actual == 4));
+}

@@ -70,3 +70,10 @@ export function stalePollOffset(elapsed) {
 export function validProviderFailure(code, seconds) {
   return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
 }
+
+export function validBotResult(expected, actual) {
+  return (
+    (expected === actual && actual > 0 && actual <= 5) ||
+    (expected === 6 && (actual === 1 || actual === 4))
+  );
+}

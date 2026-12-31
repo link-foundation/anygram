@@ -31,6 +31,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
             "stalePollOffset": portable.stale_poll_offset,
+            "validBotResult": portable.valid_bot_result,
             "validProviderFailure": portable.valid_provider_failure,
             "nextOffset": portable.next_offset,
         }

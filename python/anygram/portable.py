@@ -69,3 +69,7 @@ def stale_poll_offset(elapsed):
 
 def valid_provider_failure(code, seconds):
     return code >= 400 and code < 600 and seconds >= 0 and seconds <= 2147483647
+
+
+def valid_bot_result(expected, actual):
+    return (expected == actual and actual > 0 and actual <= 5) or (expected == 6 and (actual == 1 or actual == 4))
