@@ -18,7 +18,7 @@ function fixture(Type, store = isolatedJournal()) {
           text: params.text,
           message_id: params.message_id ?? 42,
           message_thread_id: 7,
-          reply_to_message: { message_id: 17 },
+          reply_to_message: params.reply_parameters ?? { message_id: 17 },
         };
       },
     },
@@ -244,5 +244,111 @@ for (const Type of [Bot, Telegraf]) {
     assert.equal(params.reply_parameters.message_id, 17);
     assert.equal(params.message_thread_id, 7);
     assert.equal((await second.bot.recovery.health()).pending, 0);
+  });
+}
+
+for (const Type of [Bot, Telegraf]) {
+  it(`denies incomplete authorization and indirect Hive Mind sender identities with ${Type.name}`, async () => {
+    for (const [permission, override] of [
+      ['false', {}],
+      [{ pending: true }, {}],
+      [true, { sender_chat: { id: -12 } }],
+      [true, { from: { id: 9, is_bot: true } }],
+      [true, { forward_origin: { type: 'user' } }],
+      [true, { from: undefined }],
+    ]) {
+      const { bot, calls } = fixture(Type);
+      const command = update('/solve', ' issue');
+      Object.assign(command.message, override);
+      const jobs = [];
+      await installCommands(bot, {
+        receipts: [],
+        authorized: async () => permission,
+        jobs: {
+          enqueueOnce(key) {
+            jobs.push(key);
+            return { id: 1 };
+          },
+        },
+      });
+      await bot.handleUpdate(command);
+      assert.equal(jobs.length, 0);
+      assert.equal(calls.length, 0);
+      assert.equal(
+        (await bot.recovery.health()).receipts[0].disposition,
+        'unauthorized'
+      );
+    }
+  });
+
+  it(`separates a Hive Mind callback replay from another click after restart with ${Type.name}`, async () => {
+    const store = isolatedJournal(),
+      keys = [];
+    const options = {
+      receipts: [],
+      authorized: () => true,
+      queue: {
+        cancelOnce(key, id) {
+          keys.push([key, id]);
+          return { summary: 'cancelled' };
+        },
+      },
+    };
+    const click = (update_id, id) => ({
+      update_id,
+      callback_query: {
+        id,
+        from: { id: 9 },
+        data: 'cancel:9',
+        message: {
+          ...update('/queue', '').message,
+          from: { id: 123, is_bot: true },
+        },
+      },
+    });
+    const before = fixture(Type, store);
+    await installCommands(before.bot, options);
+    await before.bot.handleUpdate(click(11, 'one'));
+    const after = fixture(Type, store);
+    await installCommands(after.bot, options);
+    await after.bot.handleUpdate(click(12, 'one'));
+    await after.bot.handleUpdate(click(13, 'two'));
+    assert.deepEqual(
+      keys.map(([, id]) => id),
+      ['9', '9']
+    );
+    assert.notEqual(keys[0][0], keys[1][0]);
+    assert.deepEqual(
+      after.calls.map(([, p]) => p.callback_query_id),
+      ['two']
+    );
+  });
+
+  it(`keeps adjacent Hive Mind jobs and suppresses an update with an already owned message in ${Type.name}`, async () => {
+    const store = isolatedJournal(),
+      jobs = [];
+    const options = {
+      receipts: [],
+      authorized: () => true,
+      jobs: {
+        enqueueOnce(key, msg) {
+          jobs.push(msg.message_id);
+          return { id: msg.message_id };
+        },
+      },
+    };
+    const first = fixture(Type, store);
+    await installCommands(first.bot, options);
+    const command = update('/solve', ' same');
+    await first.bot.handleUpdate(command);
+    const second = fixture(Type, store);
+    await installCommands(second.bot, options);
+    await second.bot.handleUpdate({ ...command, update_id: 12 });
+    await second.bot.handleUpdate({
+      ...command,
+      update_id: 13,
+      message: { ...command.message, message_id: 18 },
+    });
+    assert.deepEqual(jobs, [17, 18]);
   });
 }

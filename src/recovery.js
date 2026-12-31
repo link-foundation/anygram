@@ -58,7 +58,8 @@ function capture(state, info, update, now, history) {
     return;
   }
   const prior = logical && state.identities[logical];
-  const duplicate = prior && (history || prior.history);
+  const duplicate =
+    prior && (history || prior.history || info.kind === 'callback_query');
   const row = (state.rows[key] = {
     ...info,
     received: now,

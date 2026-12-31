@@ -10,18 +10,24 @@ export function commandArguments(message) {
   return { args, offset: message.text.length - args.length };
 }
 
+function individual(ctx) {
+  const sender = ctx.from;
+  return (
+    Number.isSafeInteger(sender?.id) &&
+    sender.id > 0 &&
+    !sender.is_bot &&
+    !ctx.message?.sender_chat &&
+    !ctx.message?.forward_origin &&
+    !ctx.message?.forward_date
+  );
+}
+
 // Only a verified group owner can ask the host to apply reviewed invitations.
 // A failed read propagates so recovery can recheck membership after restart.
 async function invitationOwner(ctx, invitations) {
   const message = ctx.message;
   if (
     !['group', 'supergroup'].includes(message?.chat.type) ||
-    !Number.isSafeInteger(message.from?.id) ||
-    message.from.id <= 0 ||
-    message.from.is_bot ||
-    message.sender_chat ||
-    message.forward_origin ||
-    message.forward_date ||
     message.reply_to_message
   ) {
     return false;
@@ -76,7 +82,7 @@ export async function installCommands(
     });
   }
   bot.use(async (ctx, next) => {
-    if (!(await authorized(ctx))) {
+    if (!individual(ctx) || (await authorized(ctx)) !== true) {
       ctx.delivery.disposition('unauthorized');
       return;
     }
@@ -84,7 +90,11 @@ export async function installCommands(
   });
   // Match the command and its bot suffix before competing for ownership.
   const claim = async (ctx, next) => {
-    if (!peerGroup || (await ctx.delivery.claim(peerGroup))) {
+    const self = ctx.botInfo?.id ?? ctx.me?.id;
+    if (!peerGroup && !Number.isSafeInteger(self)) {
+      throw new Error('Hive Mind requires a resolved bot identity');
+    }
+    if (await ctx.delivery.claim(peerGroup || `hive-mind/bot/${self}`)) {
       await next();
     }
   };

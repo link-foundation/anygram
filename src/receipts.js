@@ -64,6 +64,14 @@ function eventSender(message, body) {
   );
 }
 function messageIdentity(update, kind, message, chat, stream) {
+  if (
+    kind === 'callback_query' &&
+    typeof update.callback_query?.id === 'string' &&
+    update.callback_query.id.length
+  ) {
+    // A fresh click on the same message has its own opaque query ID.
+    return { logical: digest(`callback/${update.callback_query.id}`) };
+  }
   const mid = /message|channel_post/i.test(kind)
     ? (message?.message_id ?? message?.id)
     : undefined;

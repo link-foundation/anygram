@@ -189,3 +189,22 @@ and incomplete cleanup separate, including after restart.
 Local tests use the pinned handler, synthetic updates and isolated transports.
 Real channel ownership, permissions, search latency and rollback with live
 accounts remain unverified.
+
+### Hive Mind command ownership and callback replay
+
+On 499e4f9 the six added [Hive Mind cases](../../../tests/durable-hive.test.js)
+failed on the grammY and Telegraf interfaces. A truthy partial policy object
+authorized work, an ungrouped bot skipped its claim, and a new update ID
+could conceal a repeated callback. Restart the bot with the same journal
+and replay one command or callback under another update ID. Expect one
+enqueue or cancellation. A new message with identical text and a new click
+on the same keyboard are independent actions.
+
+Require a direct individual sender and an explicit true policy decision.
+Throw on transient permission lookup failure so admission can be retried.
+The default single-bot group uses the verified bot ID. Configure one shared
+`peerGroup` for cooperating bots with the same store. Preserve the group
+across restarts. Query IDs and command identities are separate from polling
+offsets. Keep the legacy consumer offline until imported work is reconciled.
+Historical journals without query identities need a replay boundary at
+cutover. No per-user policy is inferred from the button text.
