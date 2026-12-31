@@ -125,11 +125,13 @@ jobs:
       - run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
-          pip install -r python/requirements.lock ./python
+          experiments/package-wheel.sh "$RUNNER_TEMP"
+          wheel="$RUNNER_TEMP/anygram-0.7.0-py3-none-any.whl"
+          pip install -r python/requirements.lock "$wheel"
           python -I python/test_anygram.py
           python -I python/test_download.py
           python -I python/test_records.py
-          pip install -r python/requirements.lock -r python/aiogram.lock './python[aiogram]'
+          pip install -r python/requirements.lock -r python/aiogram.lock "${wheel}[aiogram]"
           python -I python/test_aiogram.py
           pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock
           pip check
@@ -138,10 +140,14 @@ jobs:
           python -I experiments/python-bot-comparison.py
       - run: |
           go test -count=1 ./...
+          ../experiments/package-go.sh
           GOMAXPROCS=1 go run -p 1 ../experiments/go-bot-comparison.go
         working-directory: go
-      - run: cargo test --locked --all-features -j 1 -- --include-ignored --show-output
-        working-directory: rust
+      - name: Run the full Rust suite from the packaged crate
+        run: |
+          experiments/package-crate.sh "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/anygram-0.7.0"
+          cargo test --locked --all-features -j 1 -- --include-ignored --show-output
         env:
           CARGO_PROFILE_TEST_DEBUG: '0'
           CARGO_INCREMENTAL: '0'

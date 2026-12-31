@@ -6,6 +6,12 @@ The [scoped npm release](https://www.npmjs.com/package/@link-foundation/anygram)
 
 Run `node experiments/package-consumer.mjs --all-runtimes` after `npm ci --ignore-scripts` with Node, Bun, Deno and Python on Linux. The [consumer check](../experiments/package-consumer.mjs) installs the integrity-pinned npm 0.6.1 release, the freshly packed candidate and then 0.6.1 again. The candidate keeps its checkout version until Changesets runs. The test distinguishes it by the tarball digest, CLI and snapshot export. Each [isolated process](../experiments/package-replay.mjs) checks the baseline exports and reopens its runtime's journal. Redeliveries must produce no repeat handler call or reply. The next command must still work. The first installation can fetch the pinned release. Subsequent installations run offline. Repeat after publication with the released artifacts before production cutover.
 
+The [portable workflow](../.github/workflows/portable.yml) checks three other candidate artifacts on Linux. Use a clean checkout with a fresh temporary directory as `dest`. Each script prints the SHA-256 of its artifact.
+
+- Run `experiments/package-wheel.sh "$dest"` from an active Python virtual environment. Install the wheel with `python -m pip install -r python/requirements.lock "$dest"/anygram-*.whl` and run `python -I python/test_anygram.py Contracts.test_methods`. CI reuses that wheel for optional SDK checks.
+- After running the Go suite to cache the locked dependencies, run `experiments/package-go.sh`. It builds a ZIP from the committed module and license, serves it through a temporary file proxy and runs an [external consumer](../experiments/go-consumer.go). Only the unpublished module is exempt from the public checksum lookup. The temporary module cache is discarded. The synthetic tag cannot establish ownership or public availability.
+- Run `experiments/package-crate.sh "$dest"`. The script checks the crate's revision and lockfile. From the extracted `anygram-0.7.0` directory run `cargo test --locked --all-features -j 1`. CI supplies the absolute browser helper paths and includes the ignored bridge test in the same build.
+
 Run from the checkout on a private machine. Use current Node 24 for the command and the runtime matrix in the release workflow for the JS library.
 
 ```sh
