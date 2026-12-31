@@ -52,4 +52,95 @@ CHECKS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "savePreparedKeyboardButton": (
         ("id", "text", ""),
     ),
+    "answerGuestQuery": (
+        ("inline_message_id", "text", ""),
+    ),
+    "uploadStickerFile": (
+        ("file_id", "text", ""),
+        ("file_unique_id", "text", ""),
+    ),
+    "getUniqueGift": (
+        ("gift_id", "text", ""),
+        ("base_name", "text", ""),
+        ("name", "text", "name"),
+        ("number", "positive", ""),
+    ),
+    "getStickerSet": (
+        ("name", "text", ""),
+        ("title", "text", ""),
+        ("sticker_type", "text", ""),
+        ("stickers", "objects", ""),
+    ),
+    "getWebhookInfo": (
+        ("url", "string", ""),
+        ("has_custom_certificate", "bool", ""),
+        ("pending_update_count", "count", ""),
+    ),
+    "getUserProfilePhotos": (
+        ("total_count", "count", ""),
+        ("photos", "matrix", ""),
+    ),
+    "getUserProfileAudios": (
+        ("total_count", "count", ""),
+        ("audios", "objects", ""),
+    ),
+    "getChatShareThemeBackdrops": (
+        ("backdrops", "objects", ""),
+    ),
+    "getUserChatBoosts": (
+        ("boosts", "objects", ""),
+    ),
+    "getManagedBotAccessSettings": (
+        ("is_access_restricted", "bool", ""),
+    ),
+    "getMyName": (
+        ("name", "string", ""),
+    ),
+    "getMyDescription": (
+        ("description", "string", ""),
+    ),
+    "getMyShortDescription": (
+        ("short_description", "string", ""),
+    ),
+    "getChatMenuButton": (
+        ("type", "text", ""),
+    ),
+    "getMyDefaultAdministratorRights": (
+        ("is_anonymous", "bool", ""),
+        ("can_manage_chat", "bool", ""),
+        ("can_delete_messages", "bool", ""),
+        ("can_manage_video_chats", "bool", ""),
+        ("can_restrict_members", "bool", ""),
+        ("can_promote_members", "bool", ""),
+        ("can_change_info", "bool", ""),
+        ("can_invite_users", "bool", ""),
+        ("can_post_stories", "bool", ""),
+        ("can_edit_stories", "bool", ""),
+        ("can_delete_stories", "bool", ""),
+        ("can_send_welcome_messages", "bool", ""),
+    ),
+    "getAvailableGifts": (
+        ("gifts", "objects", ""),
+    ),
+    "getBusinessAccountStarBalance": (
+        ("amount", "integer", ""),
+    ),
+    "getBusinessAccountGifts": (
+        ("total_count", "count", ""),
+        ("gifts", "objects", ""),
+    ),
+    "getUserGifts": (
+        ("total_count", "count", ""),
+        ("gifts", "objects", ""),
+    ),
+    "getChatGifts": (
+        ("total_count", "count", ""),
+        ("gifts", "objects", ""),
+    ),
+    "getMyStarBalance": (
+        ("amount", "integer", ""),
+    ),
+    "getStarTransactions": (
+        ("transactions", "objects", ""),
+    ),
 }

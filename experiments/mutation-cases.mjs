@@ -105,3 +105,131 @@ check(
   { id: '' },
   { id: 1 }
 );
+
+check(
+  'answerGuestQuery',
+  { guest_query_id: 'guest', result },
+  { inline_message_id: 'ref' },
+  { inline_message_id: '' },
+  { inline_message_id: null }
+);
+check(
+  'uploadStickerFile',
+  { user_id: 1, sticker: 'sample', sticker_format: 'static' },
+  { file_id: 'id', file_unique_id: 'unique' },
+  { file_id: '' },
+  { file_unique_id: false }
+);
+check(
+  'getUniqueGift',
+  { name: 'Fixture-1' },
+  { name: 'Fixture-1', gift_id: '123', base_name: 'Fixture', number: 1 },
+  { name: 'Fixture-2' },
+  { number: false }
+);
+check(
+  'getStickerSet',
+  { name: 'fixture' },
+  {
+    name: 'fixture',
+    title: 'Sticker',
+    sticker_type: 'regular',
+    stickers: [{}],
+  },
+  { name: '' },
+  { stickers: [false] }
+);
+check(
+  'getWebhookInfo',
+  {},
+  { url: '', has_custom_certificate: false, pending_update_count: 0 },
+  { url: null },
+  { pending_update_count: -1 },
+  { pending_update_count: null },
+  { has_custom_certificate: 0 }
+);
+const user = { user_id: 1 };
+check(
+  'getUserProfilePhotos',
+  user,
+  { total_count: 1, photos: [[{ file_id: 'id' }]] },
+  { photos: [{}] },
+  { photos: [[null]] },
+  { total_count: true }
+);
+check(
+  'getUserProfileAudios',
+  user,
+  { total_count: 0, audios: [] },
+  { total_count: -1 },
+  { audios: null }
+);
+check(
+  'getManagedBotAccessSettings',
+  user,
+  { is_access_restricted: false },
+  { is_access_restricted: null }
+);
+for (const [name, key] of [
+  ['getMyName', 'name'],
+  ['getMyDescription', 'description'],
+  ['getMyShortDescription', 'short_description'],
+]) {
+  check(name, {}, { [key]: '' }, { [key]: false }, { [key]: null });
+}
+check('getChatMenuButton', {}, { type: 'default' }, { type: '' }, { type: 1 });
+const rights = {
+  is_anonymous: false,
+  can_manage_chat: true,
+  can_delete_messages: true,
+  can_manage_video_chats: false,
+  can_restrict_members: false,
+  can_promote_members: false,
+  can_change_info: false,
+  can_invite_users: true,
+  can_post_stories: false,
+  can_edit_stories: false,
+  can_delete_stories: false,
+  can_send_welcome_messages: false,
+};
+check(
+  'getMyDefaultAdministratorRights',
+  {},
+  rights,
+  { can_manage_chat: 'false' },
+  { can_delete_messages: null }
+);
+for (const [name, params] of [
+  ['getMyStarBalance', {}],
+  ['getBusinessAccountStarBalance', business],
+]) {
+  check(
+    name,
+    params,
+    { amount: 0 },
+    { amount: false },
+    { amount: null },
+    { amount: '1' }
+  );
+}
+for (const [name, params] of [
+  ['getBusinessAccountGifts', business],
+  ['getChatGifts', chat],
+  ['getUserGifts', user],
+]) {
+  check(
+    name,
+    params,
+    { total_count: 0, gifts: [] },
+    { total_count: null },
+    { gifts: [null] }
+  );
+}
+for (const [name, params, key] of [
+  ['getChatShareThemeBackdrops', {}, 'backdrops'],
+  ['getUserChatBoosts', { ...chat, ...user }, 'boosts'],
+  ['getAvailableGifts', {}, 'gifts'],
+  ['getStarTransactions', {}, 'transactions'],
+]) {
+  check(name, params, { [key]: [] }, { [key]: {} }, { [key]: [null] });
+}

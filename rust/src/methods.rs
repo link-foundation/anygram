@@ -29,17 +29,31 @@ fn kind(value: &Value) -> i64 {
         Value::Number(n) if n.is_i64() => 2,
         Value::String(_) => 3,
         Value::Object(_) => 4,
-        Value::Array(items) if items.iter().all(Value::is_object) => 5,
+        Value::Array(_) if objects(value) => 5,
         _ => 0,
     }
 }
 
 include!("receipts_gen.rs");
 
+fn objects(value: &Value) -> bool {
+    value
+        .as_array()
+        .is_some_and(|items| items.iter().all(Value::is_object))
+}
+
 fn valid_mutation(name: &str, targets: &Value, result: &Value) -> bool {
     checks(name).iter().all(|&(path, test, key)| {
         let value = path.split('.').fold(result, |item, field| &item[field]);
         let valid = match test {
+            "objects" => objects(value),
+            "matrix" => value
+                .as_array()
+                .is_some_and(|items| items.iter().all(objects)),
+            "integer" => value.as_i64().is_some_and(|n| n.unsigned_abs() < 1 << 53),
+            "count" => value.as_u64().is_some_and(|n| n < 1 << 53),
+            "string" => value.is_string(),
+            "bool" => value.is_boolean(),
             "true" => value == true,
             "false" => value == false,
             "text" => value.as_str().is_some_and(|s| !s.is_empty()),

@@ -64,7 +64,23 @@ def _peer(item: dict[str, Any], params: dict[str, Any]) -> bool:
     ) == params.get("business_connection_id")
 
 
+def _objects(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(v, dict) for v in value)
+
+
 def _field(test: str, value: Any) -> bool:
+    if test == "objects":
+        return _objects(value)
+    if test == "matrix":
+        return isinstance(value, list) and all(_objects(row) for row in value)
+    if test == "integer":
+        return type(value) is int and abs(value) < 2**53
+    if test == "count":
+        return type(value) is int and 0 <= value < 2**53
+    if test == "string":
+        return isinstance(value, str)
+    if test == "bool":
+        return isinstance(value, bool)
     if test == "true":
         return value is True
     if test == "false":

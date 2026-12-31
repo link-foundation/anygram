@@ -393,7 +393,7 @@ async fn edits(sdk: bool) {
     assert_eq!(lookups.len(), 19);
     let mutations: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/mutations.json")).unwrap();
-    assert_eq!(mutations.len(), 44);
+    assert_eq!(mutations.len(), 114);
     let rows: Vec<_> = rows
         .into_iter()
         .chain(outgoing)

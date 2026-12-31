@@ -5,7 +5,7 @@
     { "user_id": 123, "sticker_format": "static" },
     "sticker",
     "sticker.png",
-    { "file_id": "opaque" }
+    { "file_id": "opaque", "file_unique_id": "unique" }
   ],
   [
     "sendMediaGroup",

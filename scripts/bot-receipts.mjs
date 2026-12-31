@@ -5,12 +5,35 @@ import { readFile } from 'node:fs/promises';
 import { Parser } from 'links-notation';
 
 const types = new Map([
+  ['bool', 'Boolean'],
+  ['integer', 'Integer'],
+  ['count', 'Integer'],
+  ['string', 'String'],
   ['true', 'Boolean'],
   ['false', 'Boolean'],
   ['text', 'String'],
   ['positive', 'Integer'],
   ['peer', 'Integer'],
 ]);
+
+function fieldType(name, path, method, models) {
+  let type = method.type;
+  for (const field of path.split('.')) {
+    const model = models.get(type);
+    const variants = model?.type.includes(' or ')
+      ? model.type.split(' or ')
+      : [type];
+    const fields = variants.map((variant) =>
+      models.get(variant)?.fields.find((item) => item.name === field)
+    );
+    assert.ok(
+      fields.every((item) => item && item.type === fields[0].type),
+      `${name} ${path}`
+    );
+    type = fields[0].type;
+  }
+  return type;
+}
 
 export async function receiptRules(methods, models) {
   const data = await readFile('contracts/mutations.lino', 'utf8');
@@ -21,16 +44,23 @@ export async function receiptRules(methods, models) {
   const table = new Map();
   for (const [name, path, test, key = '', ...extra] of rows) {
     const method = methods.get(name);
-    assert.ok(method && types.has(test) && extra.length === 0, name);
+    assert.ok(
+      method &&
+        (types.has(test) || ['matrix', 'objects'].includes(test)) &&
+        extra.length === 0,
+      name
+    );
     assert.ok(path.split('.').length <= 2, path);
-    let type = method.type;
-    for (const field of path.split('.')) {
-      const model = models.get(type);
-      const output = model?.fields.find((item) => item.name === field);
-      assert.ok(output, `${name} ${path}`);
-      type = output.type;
+    const type = fieldType(name, path, method, models);
+    if (test === 'objects' || test === 'matrix') {
+      const prefix = test === 'objects' ? 'Array of ' : 'Array of Array of ';
+      assert.ok(
+        type.startsWith(prefix) && models.has(type.slice(prefix.length)),
+        path
+      );
+    } else {
+      assert.equal(type, types.get(test), `${name} ${path}`);
     }
-    assert.equal(type, types.get(test), `${name} ${path}`);
     if (key) {
       const input = method.fields.find((item) => item.name === key);
       assert.ok(input && !input.optional && input.type === type, key);
@@ -40,7 +70,7 @@ export async function receiptRules(methods, models) {
     list.push([path, test, key]);
     table.set(name, list);
   }
-  assert.equal(table.size, 12);
+  assert.equal(table.size, 34);
   return table;
 }
 

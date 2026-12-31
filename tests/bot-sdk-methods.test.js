@@ -114,7 +114,7 @@ async function receipts(call) {
   const mutations = JSON.parse(
     await readFile('contracts/mutations.json', 'utf8')
   );
-  assert.equal(mutations.length, 44);
+  assert.equal(mutations.length, 114);
   lookups.push(...mutations);
   for (const row of [...edits, ...outgoing, ...lookups]) {
     await call(...row);

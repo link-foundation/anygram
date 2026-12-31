@@ -56,6 +56,26 @@ func validField(test string, value json.RawMessage) bool {
 	var text string
 	var id int64
 	switch test {
+	case "objects":
+		return len(value) > 0 && resultKind(value) == 5
+	case "matrix":
+		var rows []json.RawMessage
+		if json.Unmarshal(value, &rows) != nil || rows == nil {
+			return false
+		}
+		for _, row := range rows {
+			if resultKind(row) != 5 {
+				return false
+			}
+		}
+		return true
+	case "integer", "count":
+		return len(value) > 0 && value[0] != 'n' && json.Unmarshal(value, &id) == nil &&
+			id > -(1<<53) && id < 1<<53 && (test == "integer" || id >= 0)
+	case "bool":
+		return string(value) == "true" || string(value) == "false"
+	case "string":
+		return len(value) > 0 && value[0] == '"'
 	case "true", "false":
 		return string(value) == test
 	case "text":

@@ -146,7 +146,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             mutations = json.loads(
                 (Path(__file__).parents[1] / "contracts/mutations.json").read_text()
             )
-            self.assertEqual(len(mutations), 44)
+            self.assertEqual(len(mutations), 114)
             lookups.extend(mutations)
             samples = {
                 n: (args, reply)

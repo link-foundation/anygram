@@ -30,20 +30,45 @@ export function checkedBotIdentity(me) {
   return me;
 }
 
+const objects = (items) =>
+  Array.isArray(items) && Array.from(items).every(record);
+
+function validNumber(test, value) {
+  if (!Number.isSafeInteger(value)) {
+    return false;
+  }
+  switch (test) {
+    case 'integer':
+      return true;
+    case 'count':
+      return value >= 0;
+    case 'positive':
+      return value > 0;
+    case 'peer':
+      return validBotId(Math.abs(value));
+    default:
+      return false;
+  }
+}
+
 function validField(test, value) {
   switch (test) {
+    case 'bool':
+      return typeof value === 'boolean';
+    case 'string':
+      return typeof value === 'string';
+    case 'objects':
+      return objects(value);
+    case 'matrix':
+      return Array.isArray(value) && Array.from(value).every(objects);
     case 'true':
       return value === true;
     case 'false':
       return value === false;
     case 'text':
       return typeof value === 'string' && value.length > 0;
-    case 'positive':
-      return Number.isSafeInteger(value) && value > 0;
-    case 'peer':
-      return Number.isSafeInteger(value) && validBotId(Math.abs(value));
     default:
-      return false;
+      return validNumber(test, value);
   }
 }
 
