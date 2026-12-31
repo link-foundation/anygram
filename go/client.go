@@ -147,7 +147,7 @@ func ReadBotResponse(body io.Reader, status int) (json.RawMessage, error) {
 func envelope(data []byte, status int) (json.RawMessage, error) {
 	invalid := &Error{Stage: "response", Ambiguous: true}
 	var fields map[string]json.RawMessage
-	if !utf8.Valid(data) || json.Unmarshal(data, &fields) != nil {
+	if !utf8.Valid(data) || json.Unmarshal(data, &fields) != nil || !uniqueFields(data) {
 		return nil, invalid
 	}
 	if string(fields["ok"]) == "true" && status == 200 && fields["result"] != nil && fields["error_code"] == nil {

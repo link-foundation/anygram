@@ -165,10 +165,11 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         rows = json.loads(
             (Path(__file__).parents[1] / "contracts/envelopes.json").read_text()
         )
-        self.assertEqual(len(rows), 14)
+        self.assertEqual(len(rows), 19)
         for index, (status, body, expected, delay) in enumerate(rows):
             with self.subTest(index=index):
-                response = httpx.Response(status, json=body)
+                wire = body if isinstance(body, str) else json.dumps(body)
+                response = httpx.Response(status, content=wire)
                 transport = httpx.MockTransport(lambda _, r=response: r)
                 async with Bot("1:fixture", transport=transport) as bot:
                     with self.assertRaises(TelegramError) as caught:

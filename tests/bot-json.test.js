@@ -96,3 +96,17 @@ it('refuses broken webhook bytes and rounded numbers from middleware', async () 
   );
   assert.equal(calls, 0);
 });
+it('rejects duplicate update identifiers before dispatch', async () => {
+  let calls = 0;
+  const handler = webhookCallback(
+    {
+      handleUpdate() {
+        calls++;
+      },
+    },
+    {}
+  );
+  const res = await handler(request('{"update_id":42,"update_id":43}'));
+  assert.equal(res.status, 400);
+  assert.equal(calls, 0);
+});

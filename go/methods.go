@@ -91,7 +91,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	if err != nil {
 		return nil, err
 	}
-	if !utf8.Valid(raw) || !json.Valid(raw) || !ValidBotResult(kind, resultKind(bytes.TrimSpace(raw))) ||
+	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(kind, resultKind(bytes.TrimSpace(raw))) ||
 		(name == "getMe" && !validIdentity(raw)) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}

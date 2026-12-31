@@ -7,13 +7,17 @@ import { isolatedJournal } from './fixtures/durability.js';
 
 it('holds ambiguous Bot API writes even when the error body suggests retry', async () => {
   const rows = JSON.parse(await readFile('contracts/envelopes.json', 'utf8'));
-  assert.equal(rows.length, 14);
+  assert.equal(rows.length, 19);
   const outcomes = [];
   for (const [status, envelope] of rows) {
     const api = new BotApi({
       token: '123:fixture',
       durability: isolatedJournal(),
-      fetch: async () => new Response(JSON.stringify(envelope), { status }),
+      fetch: async () =>
+        new Response(
+          typeof envelope === 'string' ? envelope : JSON.stringify(envelope),
+          { status }
+        ),
     });
     try {
       await api.callApi('sendMessage', { chat_id: 1, text: 'test' });

@@ -61,8 +61,39 @@ impl Error {
     }
 }
 
+// serde_json keeps the last occurrence of a repeated key. Once syntax
+// is validated, every unquoted colon must correspond to one decoded field.
+fn wire_members(data: &[u8]) -> usize {
+    let mut bytes = data.iter();
+    let mut quoted = false;
+    let mut count = 0;
+    while let Some(byte) = bytes.next() {
+        match byte {
+            b'\\' => {
+                bytes.next();
+            }
+            b'"' => quoted = !quoted,
+            b':' if !quoted => count += 1,
+            _ => (),
+        }
+    }
+    count
+}
+
+// serde_json bounds nesting before this traversal.
+fn decoded_members(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => items.iter().map(decoded_members).sum(),
+        Value::Object(fields) => fields.len() + fields.values().map(decoded_members).sum::<usize>(),
+        _ => 0,
+    }
+}
+
 fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
     let mut value: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
+    if wire_members(data) != decoded_members(&value) {
+        return Err(Error::Response);
+    }
     if status == 200
         && value["ok"] == true
         && value.get("result").is_some()
@@ -238,9 +269,13 @@ mod tests {
     fn error_envelopes() {
         let rows: Vec<(u16, Value, String, i64)> =
             serde_json::from_str(include_str!("../tests/envelopes.json")).unwrap();
-        assert_eq!(rows.len(), 14);
+        assert_eq!(rows.len(), 19);
         for (status, body, expected, delay) in rows {
-            let error = result(status, &serde_json::to_vec(&body).unwrap()).unwrap_err();
+            let wire = body
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| body.to_string());
+            let error = result(status, wire.as_bytes()).unwrap_err();
             assert_eq!(error.reason(true), expected, "{body}");
             let wait = match error {
                 Error::Provider { retry_after_ms, .. } => retry_after_ms,

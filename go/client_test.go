@@ -356,7 +356,7 @@ func TestErrorEnvelopes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var rows [][]json.RawMessage
-	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 14 {
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 19 {
 		t.Fatal(err, len(rows))
 	}
 	for index, row := range rows {
@@ -364,7 +364,15 @@ func TestErrorEnvelopes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = envelope(row[1], status)
+		wire := row[1]
+		if wire[0] == '"' {
+			var text string
+			if err := json.Unmarshal(wire, &text); err != nil {
+				t.Fatal(err)
+			}
+			wire = []byte(text)
+		}
+		_, err = envelope(wire, status)
 		var provider *Error
 		if !errors.As(err, &provider) || strconv.Quote(provider.Reason(true)) != string(row[2]) || fmt.Sprint(provider.RetryAfterMs) != string(row[3]) {
 			t.Errorf("unexpected outcome for case %d", index)

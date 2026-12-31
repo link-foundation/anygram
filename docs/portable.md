@@ -126,7 +126,7 @@ For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both 
 
 All four native clients check the [Bot API envelope](https://core.telegram.org/bots/api#making-requests) before interpreting results. A successful response needs HTTP 200, boolean `ok` set to true, a result and no error code. Failures need `ok` set to false, an integer error code and no result. When present, `parameters` must be an object and `retry_after` an integer in the supported range of 0 to 2,147,483,647 seconds.
 
-A malformed envelope or a server error leaves writes uncertain. Even a valid retry delay in an HTTP 502 response with Bot API code 429 only tells the caller how long to wait. Reconcile the earlier write before sending it again. JavaScript exposes both `httpStatus` and the SDK-compatible `error_code` on provider errors. The [shared cases](../contracts/envelopes.json) exercise both contradictory responses and ordinary refusals.
+Each native decoder rejects duplicate fields at any depth, including names that match after JSON unescaping. Raw JavaScript webhook bodies and the guarded Go HTTP transports use the same checks. Middleware and SDKs that supply decoded objects may already have discarded repeated keys. A malformed envelope or a server error leaves writes uncertain. Even a valid retry delay in an HTTP 502 response with Bot API code 429 only tells the caller how long to wait. Reconcile the earlier write before sending it again. JavaScript exposes both `httpStatus` and the SDK-compatible `error_code` on provider errors. The [shared cases](../contracts/envelopes.json) exercise both contradictory responses and ordinary refusals.
 
 ### Bounded bot file downloads
 

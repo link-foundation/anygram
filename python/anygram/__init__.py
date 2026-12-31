@@ -56,10 +56,20 @@ def _finite(token: str) -> float:
     return number
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate Bot API field")
+    return fields
+
+
 def _result(data: bytes | bytearray, status: int) -> Any:
     try:
         value = json.loads(
-            data.decode("utf-8"), parse_constant=_finite, parse_float=_finite
+            data.decode("utf-8"),
+            parse_constant=_finite,
+            parse_float=_finite,
+            object_pairs_hook=_unique_fields,
         )
     except (ValueError, RecursionError):
         raise TelegramError("response") from None
