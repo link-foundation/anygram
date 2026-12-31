@@ -43,8 +43,6 @@ export function validTextSize(units) {
   return units > 0 && units <= 4096;
 }
 
-export function fitsChunk(received, size, limit) {
-  return (
-    received >= 0 && limit >= received && size >= 0 && size <= limit - received
-  );
+export function fitsChunk(used, size, limit) {
+  return used >= 0 && limit >= used && size >= 0 && size <= limit - used;
 }

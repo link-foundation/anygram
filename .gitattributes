@@ -14,3 +14,4 @@ rust/src/portable.rs text eol=lf
 rust/tests/*.lino text eol=lf
 rust/tests/bot-wire.json text eol=lf
 docs/case-studies/issue-17/**/*.lino text eol=lf
+rust/tests/download.json text eol=lf

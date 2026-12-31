@@ -1,5 +1,17 @@
 import { botTextParams } from './formatting.js';
-import { UnsupportedError } from './errors.js';
+import { TelegramError, UnsupportedError } from './errors.js';
+
+export function checkFilePath(path) {
+  if (
+    typeof path !== 'string' ||
+    /[\\?#%:\p{Cc}]/u.test(path) ||
+    path.split('/').some((part) => !part || part === '..' || part === '.')
+  ) {
+    throw new TelegramError('Invalid Bot API file path', {
+      type: 'INVALID_RESPONSE',
+    });
+  }
+}
 
 // grammY's raw zero-payload methods bind {} and accept only a signal.
 export const botNoPayloadMethods = new Set([
@@ -68,7 +80,7 @@ export class BotOperations {
       );
     }
     if (
-      typeof file.file_path === 'string' &&
+      typeof file?.file_path === 'string' &&
       /^(?:\/|[A-Za-z]:[\\/])/.test(file.file_path)
     ) {
       const url = new globalThis.URL(config.apiRoot);
@@ -77,6 +89,7 @@ export class BotOperations {
       url.protocol = 'file:';
       return url;
     }
+    checkFilePath(file?.file_path);
     const mode = config.apiMode ?? 'bot';
     const test = config.testEnv ? '/test' : '';
     return new globalThis.URL(

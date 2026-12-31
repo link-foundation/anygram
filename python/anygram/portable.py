@@ -43,5 +43,5 @@ def valid_text_size(units):
     return units > 0 and units <= 4096
 
 
-def fits_chunk(received, size, limit):
-    return received >= 0 and limit >= received and size >= 0 and size <= limit - received
+def fits_chunk(used, size, limit):
+    return used >= 0 and limit >= used and size >= 0 and size <= limit - used

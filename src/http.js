@@ -1,5 +1,6 @@
 import { TelegramError } from './errors.js';
 import { joinBytes } from './bytes.js';
+import { fitsChunk } from './portable.js';
 
 export function validateTimeout(timeout) {
   if (!Number.isFinite(timeout) || timeout <= 0 || timeout > 2147483647) {
@@ -44,27 +45,42 @@ function checkContentLength(response, maxBytes) {
 
 /** Consume finite bytes and release the reader on every exit path. */
 export async function readResponseBytes(response, { maxBytes, signal }) {
+  const chunks = [];
+  const length = await streamResponse(
+    response,
+    { maxBytes, signal },
+    (chunk) => {
+      chunks.push(chunk);
+    }
+  );
+  return joinBytes(chunks, length);
+}
+
+function checkResponse(response, maxBytes, signal) {
   validateByteLimit(maxBytes);
   if (signal?.aborted) {
     response.body?.cancel().catch(() => {});
     signal.throwIfAborted();
   }
   checkContentLength(response, maxBytes);
+}
+
+export async function streamResponse(response, { maxBytes, signal }, consume) {
+  checkResponse(response, maxBytes, signal);
   if (!response.body) {
-    return new Uint8Array();
+    return 0;
   }
   const reader = response.body.getReader();
+  let finished = false;
   const cancel = () => {
     reader.cancel().catch(() => {});
   };
   signal?.addEventListener('abort', cancel, { once: true });
   try {
-    const chunks = [];
     let length = 0;
     for (let reads = 0; ; reads++) {
       signal?.throwIfAborted();
       if (reads >= 100000) {
-        cancel();
         throw new TelegramError('HTTP response exceeds chunk limit', {
           type: 'RESPONSE_TOO_LARGE',
         });
@@ -72,23 +88,24 @@ export async function readResponseBytes(response, { maxBytes, signal }) {
       const { value, done } = await reader.read();
       signal?.throwIfAborted();
       if (done) {
-        break;
+        finished = true;
+        return length;
       }
       if (!(value instanceof Uint8Array)) {
-        cancel();
         throw new TypeError('HTTP body must yield bytes');
       }
-      length += value.byteLength;
-      if (length > maxBytes) {
-        cancel();
+      if (!fitsChunk(length, value.byteLength, maxBytes)) {
         throw tooLarge();
       }
       if (value.byteLength) {
-        chunks.push(value.slice());
+        length += value.byteLength;
+        await consume(value.slice(), signal);
       }
     }
-    return joinBytes(chunks, length);
   } finally {
+    if (!finished) {
+      cancel();
+    }
     signal?.removeEventListener('abort', cancel);
     reader.releaseLock();
   }

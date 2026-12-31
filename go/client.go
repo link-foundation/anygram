@@ -75,14 +75,33 @@ func (c *Client) Call(ctx context.Context, method string, params any) (json.RawM
 	if !methodName.MatchString(method) {
 		return nil, ErrInvalid
 	}
+	request, release, err := c.begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return c.call(request, method, params)
+}
+
+func (c *Client) begin(ctx context.Context) (context.Context, func(), error) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	if c.active || c.life.Err() != nil {
-		c.mu.Unlock()
-		return nil, ErrClosed
+		return nil, nil, ErrClosed
 	}
 	c.active = true
-	c.mu.Unlock()
-	defer func() { c.mu.Lock(); c.active = false; c.mu.Unlock() }()
+	request, cancel := context.WithCancel(ctx)
+	detach := context.AfterFunc(c.life, cancel)
+	return request, func() {
+		detach()
+		cancel()
+		c.mu.Lock()
+		c.active = false
+		c.mu.Unlock()
+	}, nil
+}
+
+func (c *Client) call(request context.Context, method string, params any) (json.RawMessage, error) {
 	if params == nil {
 		params = struct{}{}
 	}
@@ -90,10 +109,6 @@ func (c *Client) Call(ctx context.Context, method string, params any) (json.RawM
 	if err != nil {
 		return nil, ErrInvalid
 	}
-	request, cancel := context.WithCancel(ctx)
-	defer cancel()
-	detach := context.AfterFunc(c.life, cancel)
-	defer detach()
 	req, err := http.NewRequestWithContext(request, http.MethodPost, "https://api.telegram.org/bot"+c.token+"/"+method, bytes.NewReader(body))
 	if err != nil {
 		return nil, ErrInvalid

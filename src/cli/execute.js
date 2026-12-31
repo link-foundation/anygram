@@ -1,3 +1,4 @@
+import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -137,14 +138,7 @@ function act(client, o, signal) {
     delete: () => client.deleteMessages(o.chat, [o.message], { signal }),
     upload: () =>
       client.sendFile(o.chat, { file: new InputFile(o.file), signal }),
-    download: async () => {
-      const bytes = await client.downloadMedia(o.file, {
-        signal,
-        maxBytes: 16 * 1024 * 1024,
-      });
-      await writeFile(o.output, bytes, { flag: 'wx', mode: 0o600, signal });
-      return { bytes: bytes.length };
-    },
+    download: () => download(client, o, signal),
     listen: () => bot('getUpdates', { limit: o.limit, timeout: 20 }),
     'webhook info': () => bot('getWebhookInfo', {}),
     'webhook set': () => bot('setWebhook', { url: o.url }),

@@ -45,6 +45,6 @@ func ValidTextSize(units int64) bool {
 	return units > 0 && units <= 4096
 }
 
-func FitsChunk(received int64, size int64, limit int64) bool {
-	return received >= 0 && limit >= received && size >= 0 && size <= limit - received
+func FitsChunk(used int64, size int64, limit int64) bool {
+	return used >= 0 && limit >= used && size >= 0 && size <= limit - used
 }

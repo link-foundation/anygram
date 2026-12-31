@@ -16,6 +16,7 @@ npm pack --ignore-scripts --pack-destination "$dest"
 python3 -m venv "$dest/venv"
 "$dest/venv/bin/pip" install -r python/requirements.lock ./python
 "$dest/venv/bin/python" -I python/test_anygram.py
+"$dest/venv/bin/python" -I python/test_download.py
 (cd go && go test ./...)
 (cd rust && cargo test --locked --all-features -j 1 -- --include-ignored)
 ```
@@ -57,9 +58,22 @@ async fn identity(token: String) -> Result<serde_json::Value, anygram::Error> {
 }
 ```
 
-Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
+Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound JSON responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
 
 For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both imports from `@link-foundation/anygram/tl`. The default stays on 232. Verify the negotiated layer, transport and live peer separately.
+
+### Bounded bot file downloads
+
+The four native bot clients call [getFile](https://core.telegram.org/bots/api#getfile) with an opaque file ID, then fetch its relative path on the configured server. Telegram documents a 20 MB cloud download limit. A larger local byte budget does not raise that limit. The [grammY files plugin](https://grammy.dev/plugins/files) also exposes a URL and [aiogram](https://docs.aiogram.dev/en/latest/api/download_file.html) accepts file destinations. Here the client keeps credential-bearing URLs private and the application controls where bytes go.
+
+| Client     | Operation                                                                                                                                                                       | Cancel                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| JavaScript | `await client.downloadTo(id, async (chunk, active) => sink.writeFile(chunk, { signal: active }), { maxBytes, signal })` with a Node FileHandle                                  | Abort the supplied signal. Each callback receives the combined signal including the request deadline. |
+| Python     | `await bot.download_to(file_id, write_chunk, max_bytes=limit)` with an async function accepting bytes                                                                           | Cancel and await the task.                                                                            |
+| Go         | `n, err := client.DownloadTo(ctx, id, writer, limit)` with an io.Writer                                                                                                         | Cancel the context. A blocking sink must also observe cancellation.                                   |
+| Rust       | `let mut chunks = Box::pin(bot.download(id, limit).await?);` then `while let Some(chunk) = chunks.try_next().await? { consume(chunk).await?; }` with futures_util::TryStreamExt | Drop the stream or in-flight future.                                                                  |
+
+Use a nonnegative byte limit below 2⁵³. JS defaults to 64 MiB and retains the buffered `downloadMedia` method. Discard all partial output on cancellation, sink failure, unexpected length or any other error. Commit only after the transfer returns successfully or the Rust stream ends cleanly. The sink must yield control and finish each write before asking for more. A missing size and missing HTTP length leave only transport EOF as evidence of completeness. The [four-byte fixture](../contracts/download.json) checks byte order, rejection of oversized or truncated bodies, path validation and cancellation at the halfway point. Absolute local server paths remain separate from remote file downloads. JS `getFileLink` continues to support explicit local paths.
 
 ### Optional Bot API SDKs
 
@@ -100,7 +114,7 @@ anygram edit --account work-bot --chat @example --message 42 --text updated --dr
 anygram listen --account work-bot --once
 ```
 
-`auth login --account personal --write` reads private noninteractive input, one JSON object per line with a string field named `phoneNumber`, `phoneCode` and, if requested, `password`, in prompt order, up to 4096 bytes total. Use a trusted input provider. Never paste codes or passwords in commands. Import reads an authorized session on stdin (8192 bytes maximum). Export requires `--output` and creates a new private file. Logout removes the local session only. Import, export, logout, delete, webhook changes and recovery require both `--write` and `--confirm`. Upload, download, send, reply and edit require `--write` for execution. Use `--stdin` instead of `--text` for private text (16384 bytes maximum). Download uses a new output file and a 16 MiB bound. Dry runs validate the local route without constructing a client. `listen --once` requests one bot batch and does not take ownership of a long-running poller. Stop competing intake first. Preserve the journal before reconciliation.
+`auth login --account personal --write` reads private noninteractive input, one JSON object per line with a string field named `phoneNumber`, `phoneCode` and, if requested, `password`, in prompt order, up to 4096 bytes total. Use a trusted input provider. Never paste codes or passwords in commands. Import reads an authorized session on stdin (8192 bytes maximum). Export requires `--output` and creates a new private file. Logout removes the local session only. Import, export, logout, delete, webhook changes and recovery require both `--write` and `--confirm`. Upload, download, send, reply and edit require `--write` for execution. Use `--stdin` instead of `--text` for private text (16384 bytes maximum). Download streams up to 16 MiB into a private staging directory beside the output. It publishes with a hard link only on success and never replaces an existing file. Use a filesystem that supports hard links. A forced process kill may leave a private staging directory. Dry runs validate the local route without constructing a client. `listen --once` requests one bot batch and does not take ownership of a long-running poller. Stop competing intake first. Preserve the journal before reconciliation.
 
 Output is one Lino object, or JSON via `--format json`, with the same tagged representation as [journal snapshots](../src/journal.js). Use the object codec's decode operation before unpacking Lino. Integer and bytes tags preserve decimal and base64 respectively. Arrays carry a list tag. Telegram's wire encodings are unchanged. Standard error reports a redacted diagnostic. Exit codes are 0 for command completion, 1 for a request failure, 2 for invalid input, 4 for a provider 429 and 130 for cancellation. Inspect the returned receipt even on success.
 

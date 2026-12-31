@@ -260,6 +260,7 @@ const forwarded = [
   'uploadEncryptedFile',
   'downloadEncryptedFile',
   'downloadMedia',
+  'downloadTo',
   'editMessage',
   'deleteMessages',
   'forwardMessages',

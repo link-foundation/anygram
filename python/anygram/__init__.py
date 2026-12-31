@@ -2,11 +2,12 @@
 
 import json
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any, Self
 
 import httpx
 
+from .download import InvalidFile, file_info, transfer
 from .portable import (
     flood,
     next_offset,
@@ -65,6 +66,7 @@ class Bot:
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
             raise ValueError("Invalid token")
         # AsyncClient logs complete request URLs at INFO, including bot tokens.
+        self._files = f"https://api.telegram.org/file/bot{token}/"
         self._url = f"https://api.telegram.org/bot{token}/"
         self._http = transport or httpx.AsyncHTTPTransport(trust_env=False)
         self._closed = False
@@ -105,6 +107,32 @@ class Bot:
             finally:
                 await response.aclose()
         except (httpx.HTTPError, ValueError, AttributeError, OSError):
+            raise TelegramError("transport") from None
+        finally:
+            self._active = False
+
+    async def download_to(
+        self,
+        file_id: str,
+        consume: Callable[[bytes], Awaitable[None]],
+        *,
+        max_bytes: int,
+    ) -> int:
+        """Await each sink write. Only a returned count indicates completion."""
+        if not isinstance(file_id, str) or not file_id or not callable(consume):
+            raise ValueError("Invalid download")
+        if type(max_bytes) is not int or not 0 <= max_bytes < 2**53:
+            raise ValueError("Invalid download limit")
+        info = await self.call("getFile", file_id=file_id)
+        self._active = True
+        try:
+            path, size = file_info(info, max_bytes)
+            return await transfer(
+                self._http, self._files + path, size, max_bytes, consume
+            )
+        except (ValueError, InvalidFile):
+            raise TelegramError("response") from None
+        except (httpx.HTTPError, OSError):
             raise TelegramError("transport") from None
         finally:
             self._active = False

@@ -563,6 +563,11 @@ export declare class Anygram {
     options?: EncryptedFileDownloadOptions
   ): Promise<Uint8Array>;
   iterDownload(media: unknown, options?: Parameters): AsyncIterable<Uint8Array>;
+  downloadTo(
+    fileId: string,
+    consume: (bytes: Uint8Array, signal: AbortSignal) => void | Promise<void>,
+    options?: RequestOptions & { maxBytes?: number }
+  ): Promise<number>;
   downloadMedia(media: unknown, options?: Parameters): Promise<unknown>;
   editMessage(
     peer: unknown,
@@ -684,6 +689,11 @@ export declare class BotApi {
       file: BotArgument<'sendDocument', 'document'>;
     }
   ): Promise<BotApiResult<'sendDocument'>>;
+  downloadTo(
+    fileId: string,
+    consume: (bytes: Uint8Array, signal: AbortSignal) => void | Promise<void>,
+    options?: RequestOptions & { maxBytes?: number }
+  ): Promise<number>;
   downloadMedia(
     fileId: string,
     options?: RequestOptions & { maxBytes?: number }

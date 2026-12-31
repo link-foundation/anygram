@@ -1,18 +1,38 @@
 import { journal } from './journal.js';
+import { joinBytes } from './bytes.js';
 import { Pacing } from './pacing.js';
 import { TelegramError, botApiError, setupFailure } from './errors.js';
 import { methodProxy } from './requests.js';
 import { botTextParams } from './formatting.js';
 import { uploadBody } from './bot-api-upload.js';
-import { BotOperations } from './bot-operations.js';
+import { BotOperations, checkFilePath } from './bot-operations.js';
 import {
   readResponseBytes,
+  streamResponse,
   createRequestScope,
   validateByteLimit,
   validateTimeout,
 } from './http.js';
 
 export { stringify } from './bot-api-upload.js';
+
+function expectedSize(response, size) {
+  const length = response.headers.get('content-length');
+  const encoding = response.headers.get('content-encoding');
+  if (
+    response.status !== 200 ||
+    (encoding && encoding !== 'identity') ||
+    (length !== null &&
+      (!/^\d+$/.test(length) ||
+        (size !== undefined && Number(length) !== size)))
+  ) {
+    response.body?.cancel().catch(() => {});
+    throw new TelegramError('Bot API file download failed', {
+      code: response.status,
+    });
+  }
+  return size ?? (length === null ? undefined : Number(length));
+}
 
 /** Dependency-free transport for every Bot API method, including local servers. */
 export class BotApi extends BotOperations {
@@ -173,30 +193,59 @@ export class BotApi extends BotOperations {
   }
 
   async downloadMedia(fileId, options = {}) {
+    const chunks = [];
+    const length = await this.downloadTo(
+      fileId,
+      (chunk) => {
+        chunks.push(chunk);
+      },
+      options
+    );
+    return joinBytes(chunks, length);
+  }
+
+  async downloadTo(fileId, consume, options = {}) {
+    if (
+      typeof fileId !== 'string' ||
+      !fileId ||
+      typeof consume !== 'function'
+    ) {
+      throw new TypeError('A file ID and download consumer are required');
+    }
     const maxBytes = options.maxBytes ?? 64 * 1024 * 1024;
     validateByteLimit(maxBytes);
     const file = await this.callApi('getFile', { file_id: fileId }, options);
+    checkFilePath(file?.file_path);
     if (
-      !file.file_path ||
-      file.file_path.split('/').includes('..') ||
-      /^\w+:/.test(file.file_path)
+      file.file_size !== undefined &&
+      (!Number.isSafeInteger(file.file_size) || file.file_size < 0)
     ) {
-      throw new TelegramError('Invalid Bot API file path', {
+      throw new TelegramError('Invalid Bot API file size', {
         type: 'INVALID_RESPONSE',
+      });
+    }
+    if (file.file_size > maxBytes) {
+      throw new TelegramError('File exceeds byte limit', {
+        type: 'RESPONSE_TOO_LARGE',
       });
     }
     return this.request(
       `file/${this.apiMode}${this.#token}${this.testEnv ? '/test' : ''}/${file.file_path}`,
-      {},
+      { redirect: 'error', headers: { 'accept-encoding': 'identity' } },
       options,
-      (response, signal) => {
-        if (!response.ok) {
-          response.body?.cancel().catch(() => {});
-          throw new TelegramError('Bot API file download failed', {
-            code: response.status,
+      async (response, signal) => {
+        const expected = expectedSize(response, file.file_size);
+        const length = await streamResponse(
+          response,
+          { maxBytes: file.file_size ?? maxBytes, signal },
+          consume
+        );
+        if (expected !== undefined && expected !== length) {
+          throw new TelegramError('Incomplete Bot API file', {
+            type: 'INVALID_RESPONSE',
           });
         }
-        return readResponseBytes(response, { maxBytes, signal });
+        return length;
       }
     );
   }

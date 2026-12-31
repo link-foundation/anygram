@@ -1,5 +1,6 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
+mod download;
 pub mod portable;
 #[cfg(feature = "teloxide")]
 pub mod teloxide;
@@ -83,6 +84,7 @@ fn sent(chat_id: i64, text: &str, item: Value) -> Result<Value, Error> {
 pub struct Bot {
     http: reqwest::Client,
     token: String,
+    root: String,
 }
 
 impl Bot {
@@ -103,7 +105,11 @@ impl Bot {
             .timeout(Duration::from_secs(60))
             .build()
             .map_err(|_| Error::Transport)?;
-        Ok(Self { http, token })
+        Ok(Self {
+            http,
+            token,
+            root: "https://api.telegram.org".into(),
+        })
     }
     pub async fn call(&mut self, method: &str, params: Value) -> Result<Value, Error> {
         if !method.starts_with(|c: char| c.is_ascii_lowercase())
@@ -114,10 +120,7 @@ impl Bot {
         }
         let mut response = self
             .http
-            .post(format!(
-                "https://api.telegram.org/bot{}/{method}",
-                self.token
-            ))
+            .post(format!("{}/bot{}/{method}", self.root, self.token))
             .json(&params)
             .send()
             .await
