@@ -5,7 +5,7 @@ import { BotApi } from './bot-api.js';
 import { botApi } from './bot-context.js';
 import { Agent } from 'node:https';
 import { agentFetch } from './agent-fetch.js';
-import { webhookReplyScope } from './bot-webhook-reply.js';
+import { createReplyScope } from './bot-webhook-reply.js';
 
 const clone = Symbol('clone Telegraf Telegram API');
 const polling = Symbol('Telegraf polling ownership');
@@ -65,6 +65,11 @@ export function inheritTelegramMetadata(api, base, response) {
     return view;
   }
   return api;
+}
+
+// Keep transport metadata on this side of the webhook boundary.
+export function webhookReplyScope(...args) {
+  return createReplyScope(inheritTelegramMetadata, ...args);
 }
 
 export function cloneTelegramApi(api) {

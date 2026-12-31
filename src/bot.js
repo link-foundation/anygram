@@ -8,6 +8,7 @@ import {
   telegrafApi,
   cloneTelegramApi,
   telegrafPollingKey,
+  webhookReplyScope,
 } from './telegraf-api.js';
 import { launchTelegraf, stopTelegrafWebhook } from './telegraf-server.js';
 import { Context, TelegrafContext, botApi, matchText } from './bot-context.js';
@@ -19,7 +20,6 @@ import { pollingKey, acquirePolling, validatePolling } from './polling.js';
 import { joinBytes } from './bytes.js';
 import { taskContext } from './task-context.js';
 import { callBotOperation } from './bot-operations.js';
-import { webhookReplyScope } from './bot-webhook-reply.js';
 import {
   frameworkWebhook,
   webhookDeadline,
