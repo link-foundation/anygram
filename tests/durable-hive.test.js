@@ -134,3 +134,115 @@ for (const Type of [Bot, Telegraf]) {
     assert.equal((await second.bot.recovery.health()).pending, 0);
   });
 }
+
+for (const Type of [Bot, Telegraf]) {
+  it(`gates Hive Mind invitations on the exact group owner with ${Type.name}`, async () => {
+    for (const [message, member] of [
+      [{}, {}],
+      [{}, { status: 'creator' }],
+      [{}, { status: 'creator', user: { id: 25 } }],
+      [{}, { status: 'administrator', user: { id: 9 } }],
+      [{ chat: { id: 9, type: 'private' } }],
+      [{ sender_chat: { id: -12 } }],
+      [{ from: { id: 9, is_bot: true } }],
+      [{ forward_origin: { type: 'user' } }],
+      [{ reply_to_message: { message_id: 12 } }],
+    ]) {
+      const { bot, calls } = fixture(Type);
+      const command = update('/accept_invites', '');
+      Object.assign(command.message, message);
+      await installCommands(bot, {
+        authorized: () => true,
+        receipts: [],
+        invitations: {
+          member: () => member ?? assert.fail('ineligible sender'),
+          acceptOnce: () => assert.fail('unauthorized effect'),
+        },
+      });
+      await bot.handleUpdate(command);
+      assert.equal(calls.length, 0);
+      const [receipt] = (await bot.recovery.health()).receipts;
+      assert.equal(receipt.disposition, 'unauthorized');
+    }
+  });
+
+  it(`rechecks changed permissions after an invitation lookup failure with ${Type.name}`, async () => {
+    const store = isolatedJournal();
+    const first = fixture(Type, store);
+    const reads = [];
+    const options = {
+      authorized: () => true,
+      receipts: [],
+      invitations: {
+        member(ctx) {
+          reads.push(ctx.from.id);
+          if (reads.length === 1) {
+            throw Object.assign(new Error('membership timeout'), {
+              name: 'AbortError',
+            });
+          }
+          return { status: 'member', user: ctx.from };
+        },
+        acceptOnce: () => assert.fail('revoked'),
+      },
+    };
+    await installCommands(first.bot, options);
+    first.bot.catch(() => {});
+    await first.bot.handleUpdate(update('/accept_invites', ''));
+    assert.deepEqual(reads, [9]);
+    store.sleep(65000);
+    const second = fixture(Type, store);
+    await installCommands(second.bot, options);
+    await second.bot.recovery.reconcile();
+    assert.deepEqual(reads, [9, 9]);
+    assert.equal(first.calls.length + second.calls.length, 0);
+    assert.equal(
+      (await second.bot.recovery.health()).receipts[0].disposition,
+      'unauthorized'
+    );
+  });
+
+  it(`reconciles a lost invitation receipt on restart with ${Type.name}`, async () => {
+    const store = isolatedJournal();
+    const first = fixture(Type, store);
+    const accepted = [];
+    const result = { summary: 'Accepted one reviewed invitation' };
+    const options = {
+      authorized: (ctx) => ctx.message.message_thread_id === 7,
+      receipts: [],
+      peerGroup: 'pool',
+      invitations: {
+        member: () => Promise.resolve({ status: 'creator', user: { id: 9 } }),
+        acceptOnce(key) {
+          accepted.push(key);
+          throw Object.assign(new Error('lost response'), {
+            code: 'ECONNRESET',
+          });
+        },
+        lookup(key) {
+          assert.deepEqual(accepted, [key]);
+          return { value: result };
+        },
+      },
+    };
+    const command = update('/acceptinvites@HelperBot', '');
+    await installCommands(first.bot, options);
+    first.bot.catch(() => {});
+    await first.bot.handleUpdate(command);
+    assert.equal(accepted.length, 1);
+    assert.equal(first.calls.length, 0);
+    store.sleep(65000);
+    const second = fixture(Type, store);
+    await installCommands(second.bot, options);
+    await second.bot.recovery.reconcile();
+    await second.bot.handleUpdate(command);
+    assert.equal(accepted.length, 1);
+    assert.equal(second.calls.length, 1);
+    const [[method, params]] = second.calls;
+    assert.equal(method, 'sendMessage');
+    assert.equal(params.text, result.summary);
+    assert.equal(params.reply_parameters.message_id, 17);
+    assert.equal(params.message_thread_id, 7);
+    assert.equal((await second.bot.recovery.health()).pending, 0);
+  });
+}

@@ -10,10 +10,62 @@ export function commandArguments(message) {
   return { args, offset: message.text.length - args.length };
 }
 
+// Only a verified group owner can ask the host to apply reviewed invitations.
+// A failed read propagates so recovery can recheck membership after restart.
+async function invitationOwner(ctx, invitations) {
+  const message = ctx.message;
+  if (
+    !['group', 'supergroup'].includes(message?.chat.type) ||
+    !Number.isSafeInteger(message.from?.id) ||
+    message.from.id <= 0 ||
+    message.from.is_bot ||
+    message.sender_chat ||
+    message.forward_origin ||
+    message.forward_date ||
+    message.reply_to_message
+  ) {
+    return false;
+  }
+  const member = await invitations.member(ctx);
+  return member?.status === 'creator' && member.user?.id === message.from.id;
+}
+
+function registerInvitations(bot, invitations, claim) {
+  bot.command(
+    ['accept_invites', 'acceptinvites', 'accept-invites'],
+    async (ctx, next) => {
+      if (!(await invitationOwner(ctx, invitations))) {
+        ctx.delivery.disposition('unauthorized');
+        return;
+      }
+      await next();
+    },
+    claim,
+    async (ctx) => {
+      const result = await ctx.delivery.effect(
+        'invitations',
+        (key) => invitations.acceptOnce(key, ctx),
+        (key) => invitations.lookup(key)
+      );
+      ctx.delivery.result(result);
+      ctx.delivery.reply(result.summary);
+    }
+  );
+}
+
 // The application owns authorization, scheduling and the old receipt format.
 export async function installCommands(
   bot,
-  { receipts, authorized, jobs, limits, peerGroup, tools = [], queue }
+  {
+    receipts,
+    authorized,
+    jobs,
+    limits,
+    peerGroup,
+    tools = [],
+    queue,
+    invitations,
+  }
 ) {
   for await (const { update, job, request, response } of receipts) {
     await bot.recovery.importReceipt(update, {
@@ -56,6 +108,9 @@ export async function installCommands(
       ctx.delivery.status(`Scheduled job ${job.id}`);
     }
   );
+  if (invitations) {
+    registerInvitations(bot, invitations, claim);
+  }
   if (queue) {
     bot.command('queue', claim, async (ctx) => {
       const { summary, buttons } = await queue.list(ctx);
