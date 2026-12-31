@@ -302,7 +302,8 @@ export async function inspectFixture(
   client,
   locale,
   mobile,
-  scenario = exercise
+  scenario = exercise,
+  verify
 ) {
   const context = await offlineContext(browser, locale, mobile);
   const url = `https://web.telegram.org/${client}/`;
@@ -317,7 +318,7 @@ export async function inspectFixture(
   const account = '11';
   const profile = 'offline';
   const build = 'fixture';
-  const peer = '-100123';
+  const peer = '-1000000000123';
   const request = {
     account,
     client,
@@ -368,7 +369,7 @@ export async function inspectFixture(
         .click();
       submitted.push(input.key);
     },
-    verify: fixtureReader(page, text, account, verified, submitted),
+    verify: verify ?? fixtureReader(page, text, account, verified, submitted),
   };
   const result = Promise.withResolvers();
   const close = mountTelegramWeb(

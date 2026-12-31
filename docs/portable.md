@@ -298,6 +298,21 @@ Stop competing intake before changing modes. Execute a verified webhook change w
 
 An authorized host creates an isolated profile and mounts `mountTelegramWeb(options, ready)` from `@link-foundation/anygram/web` before navigation. See [the typed contract](../src/web.d.ts) and [offline fixture](../experiments/web-trigger.mjs). Supply a private WorkerJournal, a client with shared pacing, exact signed-in user ID, client a or k, known build, profile, explicit operations and an authenticated driver. `inspect` reports session, tab count and peer facts. `count` checks a unique stable message target. `submit` owns the client's UI interaction. `verify` must obtain server evidence correlated to the original key, independently of the rendered text. A DOM observation alone cannot establish that correlation. Disable unsupported operations and unknown builds. Treat page content as untrusted. Never substitute a bot credential, bypass a challenge, capture a private screen or retry a write on another route.
 
+To check outcomes independently, provide a dedicated signed-in native MTProto user client for the same account. Keep the session in the trusted helper. The following driver method uses [readWebEvidence](../src/web-evidence.js) from the web export. The host supplies the correlation and permission checks.
+
+```js
+import { readWebEvidence } from '@link-foundation/anygram/web';
+
+function nativeVerifier(api, observations) {
+  return async (context, request, signal) => {
+    const hints = await observations(context, request, signal);
+    return readWebEvidence(api, request, signal, hints);
+  };
+}
+```
+
+Set `driver.verify` to the returned function. For a send or reply supply `sent: { key, message }` from the server acknowledgement for that exact intent. Never select an ID by text, position or a recent timestamp. If the mapping is missing, the result remains uncertain. For a reaction supply `availableFree: true` only after checking cost and whether other selections will be preserved. Other reads need no hints. The verifier never submits a write. It rechecks the user, resolves arithmetic dialog IDs and uses [server dialogs](https://core.telegram.org/method/messages.getPeerDialogs), message ID lookups or [search](https://core.telegram.org/method/messages.search). Partial searches, more than 100 results, ambiguous threads, missing explicit authorship on text writes and minimal reaction summaries cannot verify an action. A [reaction count](https://core.telegram.org/constructor/reactionCount) with `chosen_order` zero is a selection. Keep the independently authorized API client pinned to its native backend and close it on shutdown.
+
 For Playwright, pass the isolated page as `page` to invalidate the mount on crash or tab closure. For other hosts, bind the same events to the unregister function. A new page needs a new mount. For K, `inspect` must also return the verified boolean `channel`, true for channels and supergroups. Always pass the server message ID. Only the selector uses the [local K channel offset](https://github.com/morethanwords/tweb/blob/1ae8c3d000d58329e23e92a64edfe5a7ca48c83e/src/lib/appManagers/appMessagesIdsManager.ts). Fractional pending messages and client-local IDs cannot confirm a write.
 
 In the action call `await serveWeb(invoke, signal)` for a single request. Await the unregister function on shutdown, destroy Commander and close the browser context in a finally block. The trusted executable must own its profile exclusively and clean up on disconnect. Version 1 reads a single JSON envelope from stdin to EOF (65536 bytes), ending with one JSON output (4096 bytes maximum). Go calls `anygram.Web(ctx, absoluteExecutable, request)`. Python uses `await anygram.web.web(executable, request)` after importing the submodule. Rust enables the optional `web` feature and calls `anygram::web::web(path, &request).await` in a Tokio runtime with I/O enabled. Cancel with the Go context, Python task cancellation or dropping the Rust future. Each bridge runs one child process with only PATH inherited. The workspace conformance helper needs Node and accepts only synthetic fixtures. For the CLI use a private user profile with `backend web-k` and `identity 123`, set `ANYGRAM_PERSONAL_WEB_HELPER` to the trusted absolute path and explicitly select the same backend. Configure its private storage independently.

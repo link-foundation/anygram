@@ -45,7 +45,7 @@ async fn bridge() {
             let edit = WebRequest {
                 key: "matrix",
                 account: "11",
-                peer: "-100123",
+                peer: "-1000000000123",
                 message: Some("42"),
                 operation: Operation::Edit,
                 ..request

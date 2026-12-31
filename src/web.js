@@ -14,6 +14,8 @@ import { UnsupportedError } from './errors.js';
 import { input as readInput } from './input.js';
 import { abortable } from './cancellation.js';
 
+export { readWebEvidence } from './web-evidence.js';
+
 function allowed(value, reason) {
   if (!value) {
     const error = new UnsupportedError(reason, 'web');

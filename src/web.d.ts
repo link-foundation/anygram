@@ -1,3 +1,4 @@
+import type { Anygram } from './index.js';
 import type { Admission, JournalStore } from './durability.js';
 export type WebRequest = Readonly<
   {
@@ -141,3 +142,19 @@ export declare function serveWeb(
   input?: AsyncIterable<Uint8Array>,
   output?: { write(text: string): unknown }
 ): Promise<void>;
+
+/** Use with a dedicated authenticated native MTProto user client. */
+export declare function readWebEvidence(
+  client: Pick<
+    Anygram,
+    'getMe' | 'getInputEntity' | 'iterDialogs' | 'getMessages' | 'invoke'
+  >,
+  request: WebRequest,
+  signal: AbortSignal,
+  observation?: {
+    /** A server ID correlated to this exact send/reply intent by the host. */
+    sent?: { key: string; message: string };
+    /** Host confirmed this reaction is free and preserves other selections. */
+    availableFree?: boolean;
+  }
+): ReturnType<WebOptions<unknown>['driver']['verify']>;

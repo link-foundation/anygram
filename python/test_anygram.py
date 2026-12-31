@@ -321,7 +321,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     **request,
                     "key": "matrix",
                     "account": "11",
-                    "peer": "-100123",
+                    "peer": "-1000000000123",
                     "message": "42",
                 }
                 self.assertEqual(
