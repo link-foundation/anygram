@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict';
 import { Composer, Context } from 'telegraf';
 import { TelegrafComposer, TelegrafContext } from '../src/index.js';
-import { pinned, observed, upstream, workspace } from './hive-source.mjs';
+import {
+  pinned,
+  observed,
+  upstream,
+  workspace,
+  installSolveParser,
+} from './hive-source.mjs';
 
 const files = [
   [
@@ -16,29 +22,14 @@ const files = [
     'b93739a808e7ad12b647a43edc34978e08d07ff7ac8c4394da799ea6e5bf6437',
   ],
   [
-    'telegram/solve/command',
-    'f4ba759a0f3a6490d3a30d602c6f2b4f194fb7141d822915c1d4d432d1bc135b',
-    'dd5f6725a80b7d3a2820380a9bbee7b808c22777deb75b5743a14ab8eed289a7',
-  ],
-  [
     'cli/fix/args',
     '326e07e71a26967922f1ecb84473560c4cc182e2959484af13c9a7d0c566025c',
     '374f317c2a181760ebfaf41959a6ec44608b02ff93e7aab8b1810bd69c9c8cbd',
   ],
   [
-    'cli/argument-normalization',
-    '120ccf704a9d628000e05cab53db96acde3910df67837b2143b7da2afffb5215',
-    '16082371f641e78d7a5f228ee37de2e8dc7307e7cf69ba202adcec1979469aca',
-  ],
-  [
     'cli/args-overrides',
     '6767dffe2d350a5665162e9d5be28413da0168b867501657d3730b2cbeb8e542',
     'a173b3986ff040671971d2ed949b93db0e01bbbaa50efc0fa5444c00e7861067',
-  ],
-  [
-    'cli/option-suggestions',
-    'e81c147e9ba613ee243753f86e07cf4e2c9223850b6e05e15553f5dc99901857',
-    'e81c147e9ba613ee243753f86e07cf4e2c9223850b6e05e15553f5dc99901857',
   ],
   [
     'git-hosting/hosts',
@@ -66,8 +57,6 @@ const fixtures = {
    })`,
   'lib/cli/solve/forwarded-args':
     'export const SOLVE_CLI_OPTION_DEFINITIONS={};',
-  'lib/runtime/errors/input-diagnostics':
-    'export const enhanceArgumentError=e=>e;',
   'orchestrator/lib/options': 'export const normalizeRouting=args=>args;',
   'lib/telegram/messages/telegram-command-args': `
    export const getCommandTool=()=>'codex', validateRuntimeModelInArgs=()=>null,
@@ -254,10 +243,7 @@ for (const rev of [
   '494f274156ac6f9a67fa83983254a85938eeab83',
 ]) {
   await workspace(async (install, parser) => {
-    await install(
-      'lib/telegram/messages/telegram-command-text',
-      `export * from ${JSON.stringify(parser)};`
-    );
+    await installSolveParser(rev, install, parser);
     for (const [path, content] of Object.entries(fixtures)) {
       await install(path, content);
     }
