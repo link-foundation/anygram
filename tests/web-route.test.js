@@ -357,6 +357,51 @@ for (const client of ['a', 'k']) {
     });
     assert.equal(trace.filter((m) => m === 'getMessages').length, 3);
   });
+  it(`web ${client} rejects drift during the final selector lookup`, async () => {
+    for (const patch of [
+      { account: '2' },
+      { profile: 'other' },
+      { peer: '-101' },
+      { topic: '6' },
+      { tabs: 2 },
+      { online: false },
+      { editAuthor: '2' },
+      ...(client === 'k' ? [{ channel: false }] : []),
+    ]) {
+      const { request, options, session, trace, run } = fixture(client);
+      let persisted = false;
+      const transaction = options.store.transaction;
+      options.store.transaction = (key, change) =>
+        transaction(key, (state) => {
+          const result = change(state);
+          persisted = Boolean(state.fingerprint);
+          return result;
+        });
+      options.driver.inspect = async () => ({ ...session });
+      options.driver.count = async () => {
+        if (persisted) {
+          Object.assign(session, patch);
+        }
+        return 1;
+      };
+      await run(async (invoke) =>
+        assert.equal((await invoke(request)).state, 'uncertain')
+      );
+      assert.deepEqual(trace, ['editMessageText']);
+    }
+  });
+  it(`web ${client} binds the profile and build for the lifetime of the mount`, async () => {
+    const { request, options, session, trace, run } = fixture(client);
+    await run(async (invoke) => {
+      for (const field of ['profile', 'build']) {
+        const original = options[field];
+        session[field] = options[field] = 'replacement';
+        await assert.rejects(invoke(request), { reason: 'route-mismatch' });
+        session[field] = options[field] = original;
+      }
+    });
+    assert.deepEqual(trace, []);
+  });
   it(`web ${client} refuses ambiguous and unauthorized targets`, async () => {
     const { request, options, session, trace, run } = fixture(client);
     await run(async (invoke) => {
@@ -423,14 +468,18 @@ it('selects a Web K channel message by its local ID and checks server IDs', asyn
     assert.equal((await invoke(request)).message, '7');
   });
 });
-for (const event of ['crash', 'close']) {
+for (const event of ['crash', 'close', 'disconnected']) {
   it(`holds the submitted intent when the browser reports ${event}`, async () => {
     const { request, options, run, trace } = fixture('k');
     const page = Object.assign(new EventEmitter(), { isClosed: () => false });
+    const browser = Object.assign(new EventEmitter(), {
+      isConnected: () => true,
+    });
+    page.context = () => ({ browser: () => browser });
     options.page = page;
     options.driver.submit = () => {
       trace.push('submit');
-      page.emit(event);
+      (event === 'disconnected' ? browser : page).emit(event);
     };
     let outcome;
     await run(async (invoke) => {
@@ -439,11 +488,13 @@ for (const event of ['crash', 'close']) {
     });
     assert.equal((await outcome).state, 'uncertain');
     assert.deepEqual(page.eventNames(), []);
+    assert.deepEqual(browser.eventNames(), []);
     await run(async (invoke) =>
       assert.equal((await invoke(request)).state, 'verified')
     );
     assert.deepEqual(trace, ['editMessageText', 'submit', 'getMessages']);
     assert.deepEqual(page.eventNames(), []);
+    assert.deepEqual(browser.eventNames(), []);
   });
 }
 it('accepts only versioned local bridge requests', async () => {

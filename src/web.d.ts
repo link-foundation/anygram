@@ -54,6 +54,13 @@ export interface WebOptions<T> extends Session {
     on(event: 'crash' | 'close', listener: () => void): unknown;
     off(event: 'crash' | 'close', listener: () => void): unknown;
     isClosed(): boolean;
+    context?(): {
+      browser(): {
+        on(event: 'disconnected', listener: () => void): unknown;
+        off(event: 'disconnected', listener: () => void): unknown;
+        isConnected(): boolean;
+      } | null;
+    };
   };
   commander: {
     pageTrigger(config: {

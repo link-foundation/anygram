@@ -48,7 +48,8 @@ function selector(client, message, channel) {
 }
 
 // The driver supplies authenticated facts. A DOM match alone has no authority.
-async function target(config, ctx, request, signal, found) {
+async function inspect(config, ctx, request, signal) {
+  validate(config, request);
   signal.throwIfAborted();
   const facts = await config.driver.inspect(ctx, signal, request);
   validate(config, request);
@@ -68,19 +69,30 @@ async function target(config, ctx, request, signal, found) {
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
     'unavailable'
   );
-  if (isArchive(request.operation)) {
-    allowed(facts.exactDialogs === 1, 'ambiguous-dialog');
-  } else if (found || !['send', 'search'].includes(request.operation)) {
-    const count = await config.driver.count(
-      ctx,
-      selector(config.client, found ?? request.message, facts.channel),
-      signal
-    );
-    allowed(count === 1, 'ambiguous-message');
-    validate(config, request);
-  }
   signal.throwIfAborted();
   return facts;
+}
+
+async function target(config, ctx, request, signal, found) {
+  const facts = await inspect(config, ctx, request, signal);
+  if (isArchive(request.operation)) {
+    allowed(facts.exactDialogs === 1, 'ambiguous-dialog');
+    return facts;
+  }
+  if (!found && ['send', 'search'].includes(request.operation)) {
+    return facts;
+  }
+  const message = found ?? request.message;
+  const query = selector(config.client, message, facts.channel);
+  const count = await config.driver.count(ctx, query, signal);
+  allowed(count === 1, 'ambiguous-message');
+  // A virtualized lookup can outlive the session or the selected dialog.
+  const current = await inspect(config, ctx, request, signal);
+  allowed(
+    selector(config.client, message, current.channel) === query,
+    'wrong-target'
+  );
+  return current;
 }
 
 // Reconciliation remains possible if the right to post has since expired.
@@ -125,6 +137,14 @@ function trace(config, stage) {
 }
 
 function validate(config, request) {
+  const { binding } = config;
+  allowed(
+    binding.account === config.account &&
+      binding.client === config.client &&
+      binding.profile === config.profile &&
+      binding.build === config.build,
+    'route-mismatch'
+  );
   allowed(
     config.enabled === true &&
       config.role === 'user' &&
@@ -267,14 +287,12 @@ async function run(config, ctx, request, store, signal) {
       params,
       { signal },
       async () => {
-        await target(config, ctx, request, signal);
         if (!write) {
           await change((state) => {
             state.fingerprint = fingerprint;
           });
         }
-        validate(config, request);
-        signal.throwIfAborted();
+        await target(config, ctx, request, signal);
         return config.driver.verify(ctx, request, signal);
       }
     );
@@ -307,6 +325,7 @@ async function run(config, ctx, request, store, signal) {
   // have a durable receipt, including when opening an older journal.
   const saved = await change((state) => write && state.result);
   if (saved) {
+    await target(config, ctx, request, signal);
     return saved;
   }
   try {
@@ -360,14 +379,19 @@ async function run(config, ctx, request, store, signal) {
 }
 
 /** Register before navigation. The host owns and closes the isolated profile. */
-export function mountTelegramWeb(config, ready) {
+export function mountTelegramWeb(options, ready) {
+  const { account, client, profile, build } = options;
+  // Keep policy revocation live while pinning the authorized route.
+  const config = Object.create(options, {
+    binding: { value: { account, client, profile, build } },
+  });
   const { commander, store = new WorkerJournal() } = config;
   const lifetime = new globalThis.AbortController();
   let running;
   const stop = () => lifetime.abort();
   const unregister = commander.pageTrigger({
-    name: `anygram-web-${config.client}`,
-    condition: ({ url }) => matches(url, config.client),
+    name: `anygram-web-${client}`,
+    condition: ({ url }) => matches(url, client),
     action: async (ctx) => {
       const action = new globalThis.AbortController();
       const signal = globalThis.AbortSignal.any([
@@ -424,16 +448,18 @@ export function mountTelegramWeb(config, ready) {
       }
     },
   });
-  // A renderer crash or closed tab can occur without a navigation event.
-  // Require a fresh mount after either, even if the page is later reloaded.
+  // Loss of a renderer, tab or browser may not emit a navigation event.
   const { page } = config;
+  const browser = page?.context?.().browser();
+  browser?.on('disconnected', stop);
   page?.on('crash', stop);
   page?.on('close', stop);
-  if (page?.isClosed()) {
+  if (page?.isClosed() || browser?.isConnected() === false) {
     stop();
   }
   return async () => {
     stop();
+    browser?.off('disconnected', stop);
     page?.off('crash', stop);
     page?.off('close', stop);
     unregister();
