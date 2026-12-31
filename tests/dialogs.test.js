@@ -111,6 +111,22 @@ it('streams complete dialog pages with peer-qualified messages and the exact dat
   assert.equal((await operations.resolvePeer('-1009')).channel_id, 9n);
 });
 
+it('keeps the last peer cursor when a community ends the dialog slice', async () => {
+  const replies = pages();
+  replies[0].dialogs.push({ _: 'dialogCommunity', community_id: 1n });
+  const calls = [];
+  const operations = new RpcOperations(async ({ params }) => {
+    calls.push(params);
+    return replies.shift();
+  });
+  const entries = await collect(operations.iterDialogs({ pageSize: 3 }));
+  assert.equal(entries.length, 4);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].offset_peer.user_id, 7n);
+  assert.equal(calls[1].offset_id, 10);
+  assert.equal(calls[1].offset_date, 30);
+});
+
 it('bounds dialog requests and deduplicates overlapping peers rather than colliding numeric IDs', async () => {
   const replies = pages();
   replies[1].dialogs.unshift(replies[0].dialogs[1]);

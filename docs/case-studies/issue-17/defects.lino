@@ -1,0 +1,392 @@
+defects 1 2026-12-31
+source PaulSonOfLars/gotgbot indexed
+  reactions 4 "https://github.com/PaulSonOfLars/gotgbot/issues/310" closed 1 4 "2026-12-03T08:01:41Z" unverified
+  comments 4 "https://github.com/PaulSonOfLars/gotgbot/issues/8" closed 0 8 "2020-05-28T20:11:37Z" unverified
+  created 4 "https://github.com/PaulSonOfLars/gotgbot/issues/310" closed 1 4 "2026-12-03T08:01:41Z" unverified
+  release unknown
+source mymmrac/telego indexed
+  reactions 7 "https://github.com/mymmrac/telego/issues/304" closed 1 1 "2025-10-03T03:03:23Z" unverified
+  comments 7 "https://github.com/mymmrac/telego/issues/331" closed 0 3 "2026-02-01T09:12:15Z" unverified
+  created 7 "https://github.com/mymmrac/telego/issues/398" closed 0 2 "2026-12-23T15:53:02Z" unverified
+  release "https://github.com/mymmrac/telego/releases/tag/v1.14.0" "2026-11-22T14:49:50Z" 0 unverified
+source go-telegram/bot indexed
+  reactions 19 "https://github.com/go-telegram/bot/issues/220" closed 2 1 "2025-10-16T15:00:17Z" unverified
+  comments 19 "https://github.com/go-telegram/bot/issues/106" closed 0 9 "2024-08-19T19:47:53Z" unverified
+  created 19 "https://github.com/go-telegram/bot/issues/271" closed 0 1 "2026-04-14T10:51:51Z" unverified
+  release "https://github.com/go-telegram/bot/releases/tag/v1.33.0" "2026-12-28T08:02:52Z" 2 unverified
+source enetx/tg unavailable
+source meinside/telegram-bot-go indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source zzisler/gogrammy indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source kbgod/lumex indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/kbgod/lumex/releases/tag/v2.5.0" "2026-11-22T11:42:56Z" 6 unverified
+source TrixiS/goram indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source mr-linch/go-tg indexed
+  reactions 10 "https://github.com/mr-linch/go-tg/issues/123" closed 2 2 "2023-05-19T22:22:58Z" unverified
+  comments 10 "https://github.com/mr-linch/go-tg/issues/113" closed 0 3 "2023-02-06T13:27:29Z" unverified
+  created 10 "https://github.com/mr-linch/go-tg/issues/124" closed 0 1 "2023-05-21T09:31:32Z" unverified
+  release "https://github.com/mr-linch/go-tg/releases/tag/v0.18.0" "2026-02-09T16:53:01Z" 2 unverified
+source temoon/telegram-bots-api indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source NicoNex/echotron indexed
+  reactions 2 "https://github.com/NicoNex/echotron/issues/13" closed 1 2 "2021-08-15T19:30:33Z" unverified
+  comments 2 "https://github.com/NicoNex/echotron/issues/32" closed 0 7 "2023-03-09T16:26:21Z" unverified
+  created 2 "https://github.com/NicoNex/echotron/issues/32" closed 0 7 "2023-03-09T16:26:21Z" unverified
+  release unknown
+source tucnak/telebot indexed
+  reactions 42 "https://github.com/tucnak/telebot/issues/584" closed 3 6 "2023-03-13T08:24:57Z" unverified
+  comments 42 "https://github.com/tucnak/telebot/issues/214" closed 0 6 "2019-07-24T19:56:52Z" unverified
+  created 42 "https://github.com/tucnak/telebot/issues/797" closed 0 1 "2025-11-26T04:53:42Z" unverified
+  release "https://github.com/tucnak/telebot/releases/tag/v4.0.0" "2026-11-18T22:57:00Z" 3 unverified
+source go-telegram-bot-api/telegram-bot-api indexed
+  reactions 51 "https://github.com/go-telegram-bot-api/telegram-bot-api/issues/236" closed 6 2 "2019-05-24T06:12:07Z" unverified
+  comments 51 "https://github.com/go-telegram-bot-api/telegram-bot-api/issues/156" open 2 8 "2018-03-20T14:34:18Z" unverified
+  created 51 "https://github.com/go-telegram-bot-api/telegram-bot-api/issues/781" open 0 0 "2025-06-19T12:39:40Z" unverified
+  release "https://github.com/go-telegram-bot-api/telegram-bot-api/releases/tag/v5.5.1" "2021-12-13T13:58:37Z" 1 unverified
+source gotd/td indexed
+  reactions 127 "https://github.com/gotd/td/issues/1030" closed 11 16 "2023-03-25T10:39:15Z" unverified
+  comments 127 "https://github.com/gotd/td/issues/1711" closed 0 19 "2026-05-17T04:11:07Z" unverified
+  created 127 "https://github.com/gotd/td/issues/1980" closed 0 0 "2026-11-13T02:14:54Z" unverified
+  release "https://github.com/gotd/td/releases/tag/v0.180.0" "2026-12-13T18:30:32Z" 0 unverified
+source xelaj/mtproto indexed
+  reactions 37 "https://github.com/xelaj/mtproto/issues/119" open 8 3 "2021-12-05T16:39:38Z" unverified
+  comments 37 "https://github.com/xelaj/mtproto/issues/49" open 0 28 "2020-12-17T10:53:36Z" unverified
+  created 37 "https://github.com/xelaj/mtproto/issues/150" closed 0 3 "2024-04-02T08:47:46Z" unverified
+  release "https://github.com/xelaj/mtproto/releases/tag/v1.0.0" "2021-01-23T15:11:25Z" 0 unverified
+source celestix/gotgproto indexed
+  reactions 12 "https://github.com/celestix/gotgproto/issues/145" open 0 0 "2026-12-21T12:21:43Z" unverified
+  comments 12 "https://github.com/celestix/gotgproto/issues/119" closed 0 5 "2025-06-08T08:45:13Z" unverified
+  created 12 "https://github.com/celestix/gotgproto/issues/145" open 0 0 "2026-12-21T12:21:43Z" unverified
+  release "https://github.com/celestix/gotgproto/releases/tag/v1.0.0-beta22" "2025-10-28T08:00:35Z" 8 unverified
+source KaoriEl/go-tdlib indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/KaoriEl/go-tdlib/releases/tag/v2.0.0" "2021-12-23T16:43:17Z" 0 unverified
+source go-telegram/ui indexed
+  reactions 1 "https://github.com/go-telegram/ui/issues/15" open 0 2 "2024-11-07T11:12:15Z" unverified
+  comments 1 "https://github.com/go-telegram/ui/issues/15" open 0 2 "2024-11-07T11:12:15Z" unverified
+  created 1 "https://github.com/go-telegram/ui/issues/15" open 0 2 "2024-11-07T11:12:15Z" unverified
+  release "https://github.com/go-telegram/ui/releases/tag/v0.5.1" "2025-05-06T18:30:22Z" 0 unverified
+source aiogram/aiogram indexed
+  reactions 256 "https://github.com/aiogram/aiogram/issues/1513" open 4 3 "2024-06-15T10:36:08Z" unverified
+  comments 256 "https://github.com/aiogram/aiogram/issues/591" closed 1 15 "2021-05-24T23:20:36Z" unverified
+  created 256 "https://github.com/aiogram/aiogram/issues/2237" open 0 0 "2026-12-29T08:25:57Z" unverified
+  release "https://github.com/aiogram/aiogram/releases/tag/v3.34.0" "2026-11-22T21:54:41Z" 0 unverified
+source python-telegram-bot/python-telegram-bot indexed
+  reactions 441 "https://github.com/python-telegram-bot/python-telegram-bot/issues/682" closed 5 4 "2017-06-20T20:42:12Z" unverified
+  comments 441 "https://github.com/python-telegram-bot/python-telegram-bot/issues/1077" closed 3 31 "2018-04-18T09:28:19Z" unverified
+  created 441 "https://github.com/python-telegram-bot/python-telegram-bot/issues/5490" closed 0 1 "2026-12-27T22:01:35Z" unverified
+  release "https://github.com/python-telegram-bot/python-telegram-bot/releases/tag/v22.8" "2026-06-12T08:11:08Z" 0 unverified
+source eternnoir/pyTelegramBotAPI indexed
+  reactions 165 "https://github.com/eternnoir/pyTelegramBotAPI/issues/168" closed 5 11 "2016-05-21T12:06:19Z" unverified
+  comments 165 "https://github.com/eternnoir/pyTelegramBotAPI/issues/453" closed 0 34 "2018-01-29T11:35:22Z" unverified
+  created 165 "https://github.com/eternnoir/pyTelegramBotAPI/issues/2634" closed 0 4 "2026-10-16T18:19:08Z" unverified
+  release "https://github.com/eternnoir/pyTelegramBotAPI/releases/tag/4.38.1" "2026-12-27T19:30:30Z" 1 unverified
+source telegrinder/telegrinder indexed
+  reactions 30 "https://github.com/telegrinder/telegrinder/issues/333" closed 1 0 "2026-01-15T00:49:15Z" unverified
+  comments 30 "https://github.com/telegrinder/telegrinder/issues/396" closed 0 5 "2026-04-30T19:13:02Z" unverified
+  created 30 "https://github.com/telegrinder/telegrinder/issues/450" closed 0 0 "2026-08-19T10:40:13Z" unverified
+  release "https://github.com/telegrinder/telegrinder/releases/tag/v1.1.3" "2026-05-19T16:04:43Z" 0 unverified
+source Romashkaa/telekit indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/Romashkaa/telekit/releases/tag/v2.6.5" "2026-11-28T01:10:22Z" 16 unverified
+source nouzumoto/shingram indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source ferranb/telegram-easy indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/ferranb/telegram-easy/releases/tag/0.2.0" "2026-01-30T21:25:56Z" 0 unverified
+source AntonOvsyannikov/pure-teleapi indexed
+  reactions 1 "https://github.com/AntonOvsyannikov/pure-teleapi/issues/1" closed 0 0 "2024-12-17T12:33:09Z" unverified
+  comments 1 "https://github.com/AntonOvsyannikov/pure-teleapi/issues/1" closed 0 0 "2024-12-17T12:33:09Z" unverified
+  created 1 "https://github.com/AntonOvsyannikov/pure-teleapi/issues/1" closed 0 0 "2024-12-17T12:33:09Z" unverified
+  release "https://github.com/AntonOvsyannikov/pure-teleapi/releases/tag/v1.8.3" "2025-03-12T15:47:39Z" 0 unverified
+source nthnwj/telegram.py indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/nthnwj/telegram.py/releases/tag/v0.3.1" "2020-11-18T20:32:28Z" 1 unverified
+source antirez/micropython-telegram-bot indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source SKY-ALIN/telegram-text indexed
+  reactions 1 "https://github.com/SKY-ALIN/telegram-text/issues/39" closed 0 3 "2023-05-26T13:41:02Z" unverified
+  comments 1 "https://github.com/SKY-ALIN/telegram-text/issues/39" closed 0 3 "2023-05-26T13:41:02Z" unverified
+  created 1 "https://github.com/SKY-ALIN/telegram-text/issues/39" closed 0 3 "2023-05-26T13:41:02Z" unverified
+  release "https://github.com/SKY-ALIN/telegram-text/releases/tag/v0.2.0" "2024-01-13T15:28:07Z" 0 unverified
+source cmd410/OrigamiBot indexed
+  reactions 3 "https://github.com/cmd410/OrigamiBot/issues/43" open 0 2 "2024-03-11T18:30:43Z" unverified
+  comments 3 "https://github.com/cmd410/OrigamiBot/issues/43" open 0 2 "2024-03-11T18:30:43Z" unverified
+  created 3 "https://github.com/cmd410/OrigamiBot/issues/43" open 0 2 "2024-03-11T18:30:43Z" unverified
+  release "https://github.com/cmd410/OrigamiBot/releases/tag/v2.3.6" "2023-06-25T07:23:08Z" 1 unverified
+source LonamiWebs/Telethon indexed
+  reactions 291 "https://github.com/LonamiWebs/Telethon/issues/3215" closed 86 68 "2021-12-01T03:54:23Z" unverified
+  comments 291 "https://github.com/LonamiWebs/Telethon/issues/3215" closed 86 68 "2021-12-01T03:54:23Z" unverified
+  created 291 "https://github.com/LonamiWebs/Telethon/issues/4739" closed 0 2 "2026-01-30T10:53:20Z" unverified
+  release unknown
+source pyrogram/pyrogram disabled
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source kurigram-org/kurigram indexed
+  reactions 14 "https://github.com/kurigram-org/kurigram/issues/195" closed 1 3 "2025-07-15T12:32:33Z" unverified
+  comments 14 "https://github.com/kurigram-org/kurigram/issues/393" closed 0 5 "2026-09-04T16:38:04Z" unverified
+  created 14 "https://github.com/kurigram-org/kurigram/issues/582" closed 0 0 "2026-11-26T13:13:26Z" unverified
+  release "https://github.com/kurigram-org/kurigram/releases/tag/v2.2.28" "2026-11-27T21:11:54Z" 9 unverified
+source TelegramPlayground/PyroTGFork indexed
+  reactions 34 "https://github.com/TelegramPlayground/PyroTGFork/issues/192" closed 1 0 "2025-08-19T10:39:03Z" unverified
+  comments 34 "https://github.com/TelegramPlayground/PyroTGFork/issues/30" closed 0 15 "2024-05-29T15:23:18Z" unverified
+  created 34 "https://github.com/TelegramPlayground/PyroTGFork/issues/229" closed 0 4 "2026-03-15T10:03:53Z" unverified
+  release unknown
+source alexander-akhmetov/python-telegram indexed
+  reactions 25 "https://github.com/alexander-akhmetov/python-telegram/issues/637" closed 0 0 "2026-05-26T06:22:41Z" unverified
+  comments 25 "https://github.com/alexander-akhmetov/python-telegram/issues/152" closed 0 8 "2021-02-05T16:31:31Z" unverified
+  created 25 "https://github.com/alexander-akhmetov/python-telegram/issues/637" closed 0 0 "2026-05-26T06:22:41Z" unverified
+  release "https://github.com/alexander-akhmetov/python-telegram/releases/tag/2.0.0" "2026-08-23T08:23:55Z" 0 unverified
+source Tishka17/aiogram_dialog indexed
+  reactions 56 "https://github.com/Tishka17/aiogram_dialog/issues/155" closed 1 2 "2022-06-20T18:20:43Z" unverified
+  comments 56 "https://github.com/Tishka17/aiogram_dialog/issues/418" open 0 15 "2024-07-23T14:33:44Z" unverified
+  created 56 "https://github.com/Tishka17/aiogram_dialog/issues/490" open 0 1 "2025-07-10T14:46:33Z" unverified
+  release "https://github.com/Tishka17/aiogram_dialog/releases/tag/2.6.0" "2026-03-22T12:29:57Z" 1 unverified
+source MarshalX/tgcalls indexed
+  reactions 22 "https://github.com/MarshalX/tgcalls/issues/160" closed 4 1 "2021-09-04T16:46:38Z" unverified
+  comments 22 "https://github.com/MarshalX/tgcalls/issues/179" closed 0 6 "2022-05-08T17:47:16Z" unverified
+  created 22 "https://github.com/MarshalX/tgcalls/issues/206" closed 0 0 "2024-10-18T07:56:32Z" unverified
+  release "https://github.com/MarshalX/tgcalls/releases/tag/v2.1.0" "2021-08-22T18:38:22Z" 0 unverified
+source grammyjs/grammY indexed
+  reactions 52 "https://github.com/grammyjs/grammY/issues/137" closed 2 0 "2021-12-18T04:00:45Z" unverified
+  comments 52 "https://github.com/grammyjs/grammY/issues/799" closed 0 13 "2025-05-08T05:55:56Z" unverified
+  created 52 "https://github.com/grammyjs/grammY/issues/940" open 0 0 "2026-08-14T18:05:47Z" unverified
+  release "https://github.com/grammyjs/grammY/releases/tag/v1.48.1" "2026-12-25T13:59:34Z" 1 unverified
+source yagop/node-telegram-bot-api indexed
+  reactions 122 "https://github.com/yagop/node-telegram-bot-api/issues/1193" closed 3 2 "2024-04-22T17:49:11Z" unverified
+  comments 122 "https://github.com/yagop/node-telegram-bot-api/issues/1136" closed 0 36 "2023-10-07T08:01:51Z" unverified
+  created 122 "https://github.com/yagop/node-telegram-bot-api/issues/1373" closed 0 1 "2026-10-25T21:20:11Z" unverified
+  release "https://github.com/yagop/node-telegram-bot-api/releases/tag/v2.5.1" "2026-12-26T20:59:52Z" 2 unverified
+source AyoFemi10/ayotbl indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source kondaurovDev/tg-bot-sdk indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/kondaurovDev/tg-bot-sdk/releases/tag/tsgram%402.1.0" "2026-12-29T13:20:50Z" 0 unverified
+source gramiojs/wrappergram indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/gramiojs/wrappergram/releases/tag/v2.1.0" "2026-12-27T21:20:28Z" 2 unverified
+source Borodin/typescript-telegram-bot-api indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source gramiojs/gramio indexed
+  reactions 6 "https://github.com/gramiojs/gramio/issues/17" closed 1 21 "2025-06-28T14:07:50Z" unverified
+  comments 6 "https://github.com/gramiojs/gramio/issues/17" closed 1 21 "2025-06-28T14:07:50Z" unverified
+  created 6 "https://github.com/gramiojs/gramio/issues/25" closed 0 3 "2026-02-27T07:25:22Z" unverified
+  release "https://github.com/gramiojs/gramio/releases/tag/v0.15.3" "2026-10-21T00:48:27Z" 2 unverified
+source puregram/puregram indexed
+  reactions 6 "https://github.com/puregram/puregram/issues/96" closed 1 4 "2024-02-01T23:50:04Z" unverified
+  comments 6 "https://github.com/puregram/puregram/issues/96" closed 1 4 "2024-02-01T23:50:04Z" unverified
+  created 6 "https://github.com/puregram/puregram/issues/117" closed 1 0 "2026-06-16T11:00:48Z" unverified
+  release "https://github.com/puregram/puregram/releases/tag/puregram%403.14.0" "2026-12-15T06:14:00Z" 0 unverified
+source telegramsjs/TelegramsJS indexed
+  reactions 3 "https://github.com/telegramsjs/TelegramsJS/issues/43" closed 2 2 "2025-02-12T09:21:06Z" unverified
+  comments 3 "https://github.com/telegramsjs/TelegramsJS/issues/43" closed 2 2 "2025-02-12T09:21:06Z" unverified
+  created 3 "https://github.com/telegramsjs/TelegramsJS/issues/50" closed 0 0 "2025-06-15T08:39:45Z" unverified
+  release "https://github.com/telegramsjs/TelegramsJS/releases/tag/4.18.0" "2026-12-25T14:53:48Z" 2 unverified
+source telegraf/telegraf indexed
+  reactions 144 "https://github.com/telegraf/telegraf/issues/1457" closed 14 2 "2021-05-18T06:32:24Z" unverified
+  comments 144 "https://github.com/telegraf/telegraf/issues/1241" closed 0 23 "2020-12-15T14:01:24Z" unverified
+  created 144 "https://github.com/telegraf/telegraf/issues/2101" closed 0 2 "2026-10-29T08:37:31Z" unverified
+  release "https://github.com/telegraf/telegraf/releases/tag/v4.16.3" "2024-02-29T07:50:45Z" 2 unverified
+source gram-js/gramjs indexed
+  reactions 71 "https://github.com/gram-js/gramjs/issues/338" closed 4 0 "2022-06-13T06:17:59Z" unverified
+  comments 71 "https://github.com/gram-js/gramjs/issues/303" closed 0 31 "2022-04-20T12:39:09Z" unverified
+  created 71 "https://github.com/gram-js/gramjs/issues/806" open 0 1 "2025-08-20T09:34:37Z" unverified
+  release "https://github.com/gram-js/gramjs/releases/tag/v2.17.4" "2023-05-14T17:26:53Z" 0 unverified
+source sanyok12345/teleproto indexed
+  reactions 7 "https://github.com/sanyok12345/teleproto/issues/14" closed 1 0 "2026-06-09T18:08:02Z" unverified
+  comments 7 "https://github.com/sanyok12345/teleproto/issues/43" closed 0 2 "2026-09-30T12:51:09Z" unverified
+  created 7 "https://github.com/sanyok12345/teleproto/issues/52" closed 0 0 "2026-10-25T13:31:01Z" unverified
+  release "https://github.com/sanyok12345/teleproto/releases/tag/v1.237.1" "2026-12-24T19:43:36Z" 1 unverified
+source mtcute/mtcute indexed
+  reactions 28 "https://github.com/mtcute/mtcute/issues/28" closed 1 0 "2024-04-06T15:20:44Z" unverified
+  comments 28 "https://github.com/mtcute/mtcute/issues/89" closed 0 6 "2025-02-21T18:39:11Z" unverified
+  created 28 "https://github.com/mtcute/mtcute/issues/192" closed 0 0 "2026-11-14T05:06:31Z" unverified
+  release "https://github.com/mtcute/mtcute/releases/tag/v0.32.9" "2026-12-05T12:32:04Z" 6 unverified
+source alik0211/mtproto-core indexed
+  reactions 33 "https://github.com/alik0211/mtproto-core/issues/218" closed 4 19 "2021-12-01T07:18:08Z" unverified
+  comments 33 "https://github.com/alik0211/mtproto-core/issues/218" closed 4 19 "2021-12-01T07:18:08Z" unverified
+  created 33 "https://github.com/alik0211/mtproto-core/issues/280" closed 0 0 "2023-05-08T15:23:22Z" unverified
+  release unknown
+source eilvelia/tdl indexed
+  reactions 24 "https://github.com/eilvelia/tdl/issues/18" closed 3 22 "2018-07-22T07:56:05Z" unverified
+  comments 24 "https://github.com/eilvelia/tdl/issues/18" closed 3 22 "2018-07-22T07:56:05Z" unverified
+  created 24 "https://github.com/eilvelia/tdl/issues/171" closed 0 5 "2024-08-14T14:20:41Z" unverified
+  release unknown
+source zerobias/telegram-mtproto indexed
+  reactions 44 "https://github.com/zerobias/telegram-mtproto/issues/125" closed 4 1 "2017-11-29T11:16:51Z" unverified
+  comments 44 "https://github.com/zerobias/telegram-mtproto/issues/124" closed 0 19 "2017-11-28T22:40:10Z" unverified
+  created 44 "https://github.com/zerobias/telegram-mtproto/issues/233" closed 0 0 "2019-06-12T07:11:34Z" unverified
+  release unknown
+source codehz/deno-mtproto indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source mullwar/telebot indexed
+  reactions 15 "https://github.com/mullwar/telebot/issues/82" open 1 2 "2017-08-06T22:42:12Z" unverified
+  comments 15 "https://github.com/mullwar/telebot/issues/177" open 0 5 "2020-05-29T20:02:29Z" unverified
+  created 15 "https://github.com/mullwar/telebot/issues/240" open 0 0 "2023-10-06T01:36:13Z" unverified
+  release "https://github.com/mullwar/telebot/releases/tag/v1.4.0" "2020-06-13T07:27:59Z" 0 unverified
+source adityash4rma/flaregram indexed
+  reactions 1 "https://github.com/adityash4rma/flaregram/issues/1" open 0 0 "2024-05-15T17:07:52Z" unverified
+  comments 1 "https://github.com/adityash4rma/flaregram/issues/1" open 0 0 "2024-05-15T17:07:52Z" unverified
+  created 1 "https://github.com/adityash4rma/flaregram/issues/1" open 0 0 "2024-05-15T17:07:52Z" unverified
+  release unknown
+source ayrat555/frankenstein indexed
+  reactions 2 "https://github.com/ayrat555/frankenstein/issues/164" closed 0 3 "2024-04-25T18:52:39Z" unverified
+  comments 2 "https://github.com/ayrat555/frankenstein/issues/164" closed 0 3 "2024-04-25T18:52:39Z" unverified
+  created 2 "https://github.com/ayrat555/frankenstein/issues/164" closed 0 3 "2024-04-25T18:52:39Z" unverified
+  release "https://github.com/ayrat555/frankenstein/releases/tag/0.54.0" "2026-11-28T08:58:42Z" 0 unverified
+source fmeef/botapi-rs indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/fmeef/botapi-rs/releases/tag/0.0.2" "2022-10-17T05:18:54Z" 1 unverified
+source Meh7an/rustigram indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/Meh7an/rustigram/releases/tag/rustigram-v0.14.0" "2026-12-31T12:48:02Z" 1 unverified
+source Desiders/telers indexed
+  reactions 6 "https://github.com/Desiders/telers/issues/180" closed 0 1 "2026-09-09T19:16:12Z" unverified
+  comments 6 "https://github.com/Desiders/telers/issues/17" closed 0 2 "2024-05-28T05:49:52Z" unverified
+  created 6 "https://github.com/Desiders/telers/issues/180" closed 0 1 "2026-09-09T19:16:12Z" unverified
+  release unknown
+source tg-rs/carapax indexed
+  reactions 2 "https://github.com/tg-rs/carapax/issues/42" closed 0 0 "2019-12-08T17:54:14Z" unverified
+  comments 2 "https://github.com/tg-rs/carapax/issues/37" closed 0 25 "2019-07-17T10:39:05Z" unverified
+  created 2 "https://github.com/tg-rs/carapax/issues/42" closed 0 0 "2019-12-08T17:54:14Z" unverified
+  release "https://github.com/tg-rs/carapax/releases/tag/0.41.0" "2026-12-01T03:52:32Z" 0 unverified
+source teloxide/teloxide indexed
+  reactions 64 "https://github.com/teloxide/teloxide/issues/1058" closed 1 0 "2024-05-02T09:31:28Z" unverified
+  comments 64 "https://github.com/teloxide/teloxide/issues/1120" closed 0 12 "2024-07-31T19:36:46Z" unverified
+  created 64 "https://github.com/teloxide/teloxide/issues/1490" open 0 0 "2026-11-24T17:30:15Z" unverified
+  release "https://github.com/teloxide/teloxide/releases/tag/v0.17.0" "2025-07-11T16:10:36Z" 0 unverified
+source Syfaro/tgbotapi-rs indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release unknown
+source ferrisgram/ferrisgram indexed
+  reactions 7 "https://github.com/ferrisgram/ferrisgram/issues/22" open 0 0 "2024-09-13T09:51:22Z" unverified
+  comments 7 "https://github.com/ferrisgram/ferrisgram/issues/18" open 0 7 "2024-04-06T18:11:15Z" unverified
+  created 7 "https://github.com/ferrisgram/ferrisgram/issues/24" open 0 1 "2024-12-08T16:36:04Z" unverified
+  release "https://github.com/ferrisgram/ferrisgram/releases/tag/v0.2.1" "2024-06-29T19:16:09Z" 0 unverified
+source Lonami/grammers indexed
+  reactions 16 "https://github.com/Lonami/grammers/issues/166" closed 1 2 "2023-02-22T02:16:47Z" unverified
+  comments 16 "https://github.com/Lonami/grammers/issues/237" closed 1 17 "2024-05-13T13:27:06Z" unverified
+  created 16 "https://github.com/Lonami/grammers/issues/404" closed 0 0 "2026-02-09T07:34:48Z" unverified
+  release unknown
+source tg-rs/tgbot indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/tg-rs/tgbot/releases/tag/0.49.0" "2026-12-01T03:52:29Z" 1 unverified
+source ark0f/tg-bot-api indexed
+  reactions 2 "https://github.com/ark0f/tg-bot-api/issues/24" open 0 0 "2025-04-11T15:38:47Z" unverified
+  comments 2 "https://github.com/ark0f/tg-bot-api/issues/23" closed 0 2 "2024-11-17T12:13:33Z" unverified
+  created 2 "https://github.com/ark0f/tg-bot-api/issues/24" open 0 0 "2025-04-11T15:38:47Z" unverified
+  release unknown
+source tbot-rs/tbot indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/tbot-rs/tbot/releases/tag/v0.5.2" "2020-03-31T15:55:14Z" 1 unverified
+source Timon2306/oxigram indexed
+  reactions 7 "https://github.com/Timon2306/oxigram/issues/38" closed 1 1 "2026-12-10T12:30:17Z" unverified
+  comments 7 "https://github.com/Timon2306/oxigram/issues/39" closed 0 3 "2026-12-11T16:07:23Z" unverified
+  created 7 "https://github.com/Timon2306/oxigram/issues/51" closed 0 3 "2026-12-27T09:01:57Z" unverified
+  release "https://github.com/Timon2306/oxigram/releases/tag/v0.5.7" "2026-12-29T04:16:00Z" 2 unverified
+source ankit-chaubey/ferogram indexed
+  reactions 2 "https://github.com/ankit-chaubey/ferogram/issues/15" closed 0 0 "2026-09-23T20:46:27Z" unverified
+  comments 2 "https://github.com/ankit-chaubey/ferogram/issues/15" closed 0 0 "2026-09-23T20:46:27Z" unverified
+  created 2 "https://github.com/ankit-chaubey/ferogram/issues/15" closed 0 0 "2026-09-23T20:46:27Z" unverified
+  release "https://github.com/ankit-chaubey/ferogram/releases/tag/v0.7.0" "2026-12-30T23:15:32Z" 3 unverified
+source EdJoPaTo/telegram-format indexed
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/EdJoPaTo/telegram-format/releases/tag/v3.1.0" "2024-01-06T14:15:06Z" 0 unverified
+source tdlib/td indexed
+  reactions 347 "https://github.com/tdlib/td/issues/3274" closed 5 1 "2025-03-13T14:01:20Z" unverified
+  comments 347 "https://github.com/tdlib/td/issues/902" open 1 34 "2020-01-24T06:18:51Z" unverified
+  created 347 "https://github.com/tdlib/td/issues/3803" closed 0 7 "2026-11-13T16:33:15Z" unverified
+  release unknown
+source tdlib/telegram-bot-api indexed
+  reactions 112 "https://github.com/tdlib/telegram-bot-api/issues/944" closed 42 34 "2026-11-09T16:19:05Z" unverified
+  comments 112 "https://github.com/tdlib/telegram-bot-api/issues/597" closed 11 54 "2024-06-09T20:26:59Z" unverified
+  created 112 "https://github.com/tdlib/telegram-bot-api/issues/1162" open 0 0 "2026-12-30T16:55:26Z" unverified
+  release unknown
+source danog/MadelineProto indexed
+  reactions 221 "https://github.com/danog/MadelineProto/issues/1121" closed 6 6 "2022-03-01T12:29:21Z" unverified
+  comments 221 "https://github.com/danog/MadelineProto/issues/74" closed 0 32 "2017-03-26T07:14:14Z" unverified
+  created 221 "https://github.com/danog/MadelineProto/issues/1930" closed 0 6 "2026-10-28T11:16:17Z" unverified
+  release "https://github.com/danog/MadelineProto/releases/tag/8.27.1" "2026-12-30T18:41:59Z" 5 unverified
+source TelegramMessenger/Telegram-Android disabled
+  reactions 0 unknown
+  comments 0 unknown
+  created 0 unknown
+  release "https://github.com/TelegramMessenger/Telegram-Android/releases/tag/release-11.4.2-5469" "2024-11-20T14:20:11Z" 0 unverified
+source TelegramMessenger/Telegram-iOS indexed
+  reactions 1310 "https://github.com/TelegramMessenger/Telegram-iOS/issues/1410" open 49 49 "2024-06-03T16:30:29Z" unverified
+  comments 1310 "https://github.com/TelegramMessenger/Telegram-iOS/issues/267" open 2 146 "2020-03-30T19:08:50Z" unverified
+  created 1310 "https://github.com/TelegramMessenger/Telegram-iOS/issues/2704" open 0 0 "2026-12-30T23:06:14Z" unverified
+  release "https://github.com/TelegramMessenger/Telegram-iOS/releases/tag/build-26855" "2023-09-13T15:36:17Z" 0 unverified
+source telegramdesktop/tdesktop indexed
+  reactions 6339 "https://github.com/telegramdesktop/tdesktop/issues/3640" closed 98 116 "2017-07-09T17:05:03Z" unverified
+  comments 6339 "https://github.com/telegramdesktop/tdesktop/issues/1041" closed 30 285 "2015-08-28T14:16:17Z" unverified
+  created 6339 "https://github.com/telegramdesktop/tdesktop/issues/31956" open 0 0 "2026-12-31T09:01:07Z" unverified
+  release "https://github.com/telegramdesktop/tdesktop/releases/tag/v7.6.0" "2026-12-29T20:12:04Z" 2 unverified
+source Ajaxy/telegram-tt indexed
+  reactions 53 "https://github.com/Ajaxy/telegram-tt/issues/153" closed 2 2 "2022-08-15T16:36:25Z" unverified
+  comments 53 "https://github.com/Ajaxy/telegram-tt/issues/320" open 0 9 "2023-11-24T02:47:19Z" unverified
+  created 53 "https://github.com/Ajaxy/telegram-tt/issues/550" open 0 0 "2026-10-10T18:22:39Z" unverified
+  release "https://github.com/Ajaxy/telegram-tt/releases/tag/air_v2.13.1" "2026-12-19T01:31:48Z" 0 unverified
+source morethanwords/tweb indexed
+  reactions 202 "https://github.com/morethanwords/tweb/issues/106" closed 6 12 "2022-03-25T22:33:09Z" unverified
+  comments 202 "https://github.com/morethanwords/tweb/issues/106" closed 6 12 "2022-03-25T22:33:09Z" unverified
+  created 202 "https://github.com/morethanwords/tweb/issues/801" open 0 0 "2026-12-29T08:20:48Z" unverified
+  release unknown

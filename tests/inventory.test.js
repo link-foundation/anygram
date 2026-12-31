@@ -25,6 +25,13 @@ const counts = {
   routes: { module: 79, site: 3219 },
   discovery: { query: 11, candidate: 4995 },
   candidates: { repository: 79 },
+  defects: {
+    source: 79,
+    reactions: 78,
+    comments: 78,
+    created: 78,
+    release: 78,
+  },
   applications: { application: 6, module: 732 },
   architecture: { principle: 86, component: 18 },
 };
@@ -193,4 +200,50 @@ it('checks the actual migration source bytes against both application revisions'
       assert.ok(modules.includes(`  module "${path}" ${oid} ${oid}`), path);
     }
   }
+});
+
+it('keeps each ranked defect query and release attached to a canonical candidate', async () => {
+  const candidates = sourceRows(
+    await read(`${root}/candidates.lino`),
+    'repository'
+  ).map((line) => line.split('"')[1].slice('https://github.com/'.length));
+  const groups = (await read(`${root}/defects.lino`))
+    .trim()
+    .split(/\r?\nsource /)
+    .slice(1);
+  const reports = new Set();
+  assert.equal(groups.length, candidates.length);
+  for (const [i, group] of groups.entries()) {
+    const [header, ...rows] = group.split(/\r?\n/);
+    const [repo, state] = header.split(' ');
+    assert.equal(repo, candidates[i]);
+    if (state === 'unavailable') {
+      assert.equal(rows.length, 0);
+      assert.equal(repo, 'enetx/tg');
+      continue;
+    }
+    assert.ok(['indexed', 'disabled'].includes(state));
+    assert.deepEqual(
+      rows.map((line) => line.trim().split(' ')[0]),
+      ['reactions', 'comments', 'created', 'release']
+    );
+    const [release] = rows.splice(3);
+    const base = `"https://github.com/${repo}/`;
+    assert.ok(
+      release === '  release unknown' ||
+        release.startsWith(`  release ${base}releases/`)
+    );
+    for (const line of rows) {
+      const [, count, url, ...metadata] = line.trim().split(' ');
+      assert.equal(count, rows[0].trim().split(' ')[1]);
+      if (count === '0') {
+        assert.equal(url, 'unknown');
+      } else {
+        assert.ok(Number(count) > 0 && url.startsWith(`${base}issues/`));
+        assert.equal(metadata.at(-1), 'unverified');
+        reports.add(url);
+      }
+    }
+  }
+  assert.equal(reports.size, 134);
 });
