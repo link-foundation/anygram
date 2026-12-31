@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 
 	tg "github.com/PaulSonOfLars/gotgbot/v2"
 	"github.com/link-foundation/anygram/go"
@@ -14,6 +15,20 @@ import (
 )
 
 type Adapter struct{ SDK *tg.Bot }
+
+// New creates a bot without an initialization request. It checks response
+// status and size before SDK decoding. The caller owns the transport.
+func New(token string, transport http.RoundTripper) (*Adapter, error) {
+	if !anygram.ValidBotToken(token) {
+		return nil, anygram.ErrInvalid
+	}
+	httpClient := sdk.HTTPClient(transport)
+	client, err := tg.NewBot(token, &tg.BotOpts{DisableTokenCheck: true, BotClient: &tg.BaseBotClient{Client: *httpClient}})
+	if err != nil {
+		return nil, anygram.ErrInvalid
+	}
+	return &Adapter{SDK: client}, nil
+}
 
 func failure(err error) error {
 	var reply *tg.TelegramError

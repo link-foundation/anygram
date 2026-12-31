@@ -10,12 +10,23 @@ import (
 )
 
 func TestSDK(t *testing.T) {
+	t.Run("existing", func(t *testing.T) { compare(t, false) })
+	t.Run("guarded", func(t *testing.T) { compare(t, true) })
+}
+
+func compare(t *testing.T, guarded bool) {
 	sdktest.Compare(t, "../testdata/bot-wire.json", func(transport sdktest.Transport) sdktest.Calls {
 		client, err := tg.NewBot("1:fixture", &tg.BotOpts{DisableTokenCheck: true, BotClient: &tg.BaseBotClient{Client: http.Client{Transport: transport}}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		adapter := Adapter{SDK: client}
+		adapter := &Adapter{SDK: client}
+		if guarded {
+			adapter, err = New(sdktest.LongToken(), transport)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
 		return sdktest.Calls{
 			GetMe: func(ctx context.Context) (int64, error) {
 				me, err := adapter.GetMe(ctx)
@@ -40,4 +51,12 @@ func TestSDK(t *testing.T) {
 			},
 		}
 	})
+}
+
+func TestEnvelope(t *testing.T) {
+	sdktest.Envelope(t, New, func(a *Adapter) error { _, err := a.GetMe(context.Background()); return err })
+}
+
+func TestCancelledUpload(t *testing.T) {
+	sdktest.CancelledUpload(t, New)
 }

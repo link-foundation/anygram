@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	tg "github.com/PaulSonOfLars/gotgbot/v2"
 	"github.com/link-foundation/anygram/go"
 	"github.com/link-foundation/anygram/go/gotg"
 	"github.com/link-foundation/anygram/go/gotgbot"
@@ -56,11 +55,11 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 	if b != "gotgbot" {
 		t.Fatal(b)
 	}
-	sdk, err := tg.NewBot("1:fixture", &tg.BotOpts{DisableTokenCheck: true, BotClient: &tg.BaseBotClient{Client: http.Client{Transport: transport}}})
+	client, err := gotgbot.New(b.token(), transport)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return gotgbot.Adapter{SDK: sdk}.Methods(), func() {}
+	return client.Methods(), func() {}
 }
 
 func TestMethods(t *testing.T) {

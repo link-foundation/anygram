@@ -2,7 +2,6 @@ package sdk
 
 import (
 	"bytes"
-	"errors"
 	"io"
 	"net/http"
 	"time"
@@ -44,9 +43,5 @@ func (t checkedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // HTTPFailure discards SDK errors and URL wrappers that could expose a token.
 func HTTPFailure(err error) error {
-	var checked *anygram.Error
-	if errors.As(err, &checked) {
-		return checked
-	}
 	return Failure(err, 0, 0)
 }

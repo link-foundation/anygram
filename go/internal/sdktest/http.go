@@ -34,7 +34,7 @@ func Envelope[T any](t *testing.T, newAdapter func(string, http.RoundTripper) (T
 		err = checkMe(client)
 		var failure *anygram.Error
 		if !errors.As(err, &failure) || !failure.Ambiguous {
-			t.Fatal(err)
+			t.Fatalf("expected uncertainty for HTTP %d, got %v", test.status, err)
 		}
 	}
 }

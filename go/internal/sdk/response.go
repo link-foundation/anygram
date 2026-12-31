@@ -11,6 +11,10 @@ import (
 // Failure keeps provider data out of the returned error. A lost or invalid
 // provider status cannot establish that a write was rejected.
 func Failure(err error, code, seconds int64) error {
+	var checked *anygram.Error
+	if errors.As(err, &checked) {
+		return checked
+	}
 	switch {
 	case errors.Is(err, context.Canceled):
 		return context.Canceled

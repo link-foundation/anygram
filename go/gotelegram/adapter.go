@@ -5,6 +5,7 @@ package gotelegram
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -13,6 +14,20 @@ import (
 )
 
 type Adapter struct{ SDK *bot.Bot }
+
+// New creates a bot without an initialization request. It checks response
+// status and size before SDK decoding. The caller owns the transport.
+func New(token string, transport http.RoundTripper) (*Adapter, error) {
+	if !anygram.ValidBotToken(token) {
+		return nil, anygram.ErrInvalid
+	}
+	httpClient := sdk.HTTPClient(transport)
+	client, err := bot.New(token, bot.WithSkipGetMe(), bot.WithHTTPClient(httpClient.Timeout, httpClient))
+	if err != nil {
+		return nil, anygram.ErrInvalid
+	}
+	return &Adapter{SDK: client}, nil
+}
 
 func failure(err error) error {
 	var flood *bot.TooManyRequestsError
