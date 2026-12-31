@@ -3,29 +3,14 @@
 import { Composer, Context } from 'telegraf';
 import { TelegrafComposer, TelegrafContext } from '../src/index.js';
 import { commandArguments } from '../examples/hive-mind.mjs';
-import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { pinned, observed, upstream, workspace } from './hive-source.mjs';
 
-const pinned = '0076dd113f08b9036d262848cfa8843a9ef8ba85';
-const observed = '4e2ddd3fef757dbe281d74b8471dd267468d5afe';
 const revisions = {
   [pinned]: '6142a7ce6819eb0dfd4d87ae5d81e8a87e7d10e0345c4b98336f07766ba996ad',
   [observed]:
     'ad73b150821feaac9c0a349d9c291504ed796741232f05f3c41dabed3dce4205',
 };
-
-async function upstream(rev, path, digest) {
-  const url = `https://raw.githubusercontent.com/link-assistant/hive-mind/${rev}/src/lib/telegram/${path}.mjs`;
-  const response = await globalThis.fetch(url);
-  assert.equal(response.status, 200, path);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, path);
-  return bytes;
-}
 
 const scenarios = [
   'plain',
@@ -46,14 +31,14 @@ async function run(register, Bot, Ctx, scenario, revision) {
     { addressed: '/QUEUE@Helper_Bot', elsewhere: '/queue@other' }[scenario] ??
     '/queue';
   const message = {
-    chat: {
-      id: -1001234567890,
-      type: scenario === 'private' ? 'private' : 'supergroup',
-    },
+    chat:
+      scenario === 'private'
+        ? { id: 20, type: 'private' }
+        : { id: -1001234567890, type: 'supergroup' },
     from: { id: 20 },
     text: word,
     message_id: 15,
-    message_thread_id: 7,
+    message_thread_id: scenario === 'private' ? undefined : 7,
     entities: [{ type: 'bot_command', offset: 0, length: word.length }],
   };
   const ctx = new Ctx({ update_id: 1, message }, {}, me);
@@ -83,7 +68,7 @@ async function run(register, Bot, Ctx, scenario, revision) {
     },
     safeReply(c, body, options) {
       assert.equal(c, ctx);
-      assert.equal(options.message_thread_id, 7);
+      assert.equal(options.message_thread_id, message.message_thread_id);
       assert.equal(options.reply_to_message_id, 15);
       assert.ok(body.length <= 4096);
       replies.push(body);
@@ -120,14 +105,7 @@ async function run(register, Bot, Ctx, scenario, revision) {
   return replies;
 }
 
-const root = await mkdtemp(join(tmpdir(), 'queue-'));
-async function install(path, content) {
-  const file = join(root, `${path}.mjs`);
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, content, { flag: 'wx' });
-  return pathToFileURL(file).href;
-}
-try {
+await workspace(async (install, parser) => {
   await install('i18n/i18n', 'export const t = key => key;');
   await install('limits/i18n', 'export const lt = () => "continued";');
   await install(
@@ -137,14 +115,6 @@ try {
     export function safeReply() { throw new Error("Unexpected network path"); }
     export function splitTelegramMessageText() { throw new Error("Unexpected hard split"); }
   `
-  );
-  const parser = await install(
-    'telegram/messages/telegram-command-text',
-    await upstream(
-      pinned,
-      'messages/telegram-command-text',
-      '452c90ca58569321ef173582128398ae5c09068b71f34f5811e4b93d3e8b3564'
-    )
   );
   const { parseTelegramCommandPrefix } = await import(parser);
   for (const gap of [' ', '\u200b \u2060', '\n', '\u0085']) {
@@ -161,14 +131,14 @@ try {
     'telegram/solve/queue-status-split',
     await upstream(
       pinned,
-      'solve/queue-status-split',
+      'telegram/solve/queue-status-split',
       '2b2ee79723784f4bbdbd35c06b2fa2fd600303ba331d8c3d4b669231c82c091f'
     )
   );
   for (const [rev, digest] of Object.entries(revisions)) {
     const url = await install(
       `telegram/solve/${rev}`,
-      await upstream(rev, 'solve/queue-command', digest)
+      await upstream(rev, 'telegram/solve/queue-command', digest)
     );
     const { registerSolveQueueCommand: register } = await import(url);
     for (const scenario of scenarios) {
@@ -184,6 +154,4 @@ try {
       console.log(rev, scenario, migrated.length);
     }
   }
-} finally {
-  await rm(root, { recursive: true, force: true });
-}
+});
