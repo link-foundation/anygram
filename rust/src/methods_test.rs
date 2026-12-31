@@ -5,8 +5,11 @@ use std::{
     thread,
 };
 
-fn params(name: &str, keys: &[&str]) -> Value {
+fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
+    if kind == "6" {
+        args["inline_message_id"] = json!("a");
+    }
     if name == "sendMessage" {
         args["chat_id"] = json!("1");
     }
@@ -93,14 +96,14 @@ async fn checked_bot_methods() {
                     .next()
                     .unwrap()
                     .unwrap();
-                assert_eq!(request, params(row[0], &row[2..]));
+                assert_eq!(request, params(row[0], row[1], &row[2..]));
                 reply(reader, result);
             }
         }
     });
     let mut methods = bot.methods();
     for row in rows {
-        let args = params(row[0], &row[2..]);
+        let args = params(row[0], row[1], &row[2..]);
         for key in &row[2..] {
             let mut partial = args.clone();
             partial.as_object_mut().unwrap().remove(*key);
@@ -224,6 +227,43 @@ async fn checked_sends() {
                 Ok(result)
             } else {
                 Err(Error::Response)
+            }
+        );
+    }
+    server.join().unwrap();
+}
+
+#[tokio::test]
+async fn checked_edits() {
+    let rows: Vec<(String, Value, Value, String)> =
+        serde_json::from_str(include_str!("../tests/edit.json")).unwrap();
+    assert_eq!(rows.len(), 22);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut bot = Bot::new("1:fixture".into()).unwrap();
+    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let cases = rows.clone();
+    let server = thread::spawn(move || {
+        for (name, params, result, status) in cases {
+            if status != "invalid" {
+                let (mut reader, _) = receive(&listener, &name);
+                let body = serde_json::Deserializer::from_reader(&mut reader)
+                    .into_iter::<Value>()
+                    .next()
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(body, params);
+                reply(reader, result);
+            }
+        }
+    });
+    for (name, params, result, status) in rows {
+        assert_eq!(
+            bot.methods().exercise(&name, params).await,
+            match status.as_str() {
+                "ok" => Ok(result),
+                "invalid" => Err(Error::Invalid),
+                "uncertain" => Err(Error::Response),
+                _ => panic!("unknown expectation"),
             }
         );
     }

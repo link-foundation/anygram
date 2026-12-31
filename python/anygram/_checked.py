@@ -1,7 +1,7 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from .portable import server_message_id, valid_bot_result
+from .portable import server_message_id, valid_bot_result, valid_edit_target
 
 
 def _kind(value: Any) -> int:
@@ -32,7 +32,7 @@ def _addressed(params: dict[str, Any]) -> bool:
     return True
 
 
-def _matches(item: dict[str, Any], params: dict[str, Any]) -> bool:
+def _peer(item: dict[str, Any], params: dict[str, Any]) -> bool:
     peer = item.get("chat")
     if not isinstance(peer, dict) or type(peer.get("id")) is not int or not peer["id"]:
         return False
@@ -42,6 +42,44 @@ def _matches(item: dict[str, Any], params: dict[str, Any]) -> bool:
         if not isinstance(username, str) or username.lower() != chat_id[1:].lower():
             return False
     elif str(chat_id) != str(peer["id"]):
+        return False
+    return item.get("business_connection_id") == params.get("business_connection_id")
+
+
+def _edit_kind(params: dict[str, Any]) -> int:
+    key = params.get("inline_message_id")
+    message = params.get("message_id")
+    inline = key is not None
+    if (
+        (inline and (not isinstance(key, str) or not key))
+        or (message is not None and (type(message) is not int or not message))
+        or not valid_edit_target(
+            int(inline), int(params.get("chat_id") is not None), message or 0
+        )
+    ):
+        raise ValueError("Expected exactly one Bot API edit target")
+    return 1 if inline else 4
+
+
+def _edited(item: dict[str, Any], params: dict[str, Any]) -> bool:
+    if (
+        not _peer(item, params)
+        or type(item.get("message_id")) is not int
+        or item["message_id"] != params["message_id"]
+    ):
+        return False
+    for key in ("text", "caption"):
+        if (
+            params.get(key) is not None
+            and not params.get("parse_mode")
+            and item.get(key, "") != params[key]
+        ):
+            return False
+    return True
+
+
+def _matches(item: dict[str, Any], params: dict[str, Any]) -> bool:
+    if not _peer(item, params):
         return False
     topic = item.get("direct_messages_topic", {})
     if not isinstance(topic, dict):
@@ -71,9 +109,12 @@ class Checked:
         if any(params.get(key) is None for key in required.split()):
             raise ValueError("Missing Bot API parameter")
         addressed = name == "sendMessage" and _addressed(params)
+        expected = _edit_kind(params) if kind == 6 else kind
         result = await self._send(name, params)
-        if not valid_bot_result(kind, _kind(result)) or (
-            addressed and not _matches(result, params)
+        if (
+            not valid_bot_result(expected, _kind(result))
+            or (kind == 6 and expected == 4 and not _edited(result, params))
+            or (addressed and not _matches(result, params))
         ):
             from . import TelegramError
 

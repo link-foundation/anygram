@@ -85,6 +85,9 @@ func (b backend) checkMethods(t *testing.T) {
 		for _, key := range fields[2:] {
 			params[key] = "🙂"
 		}
+		if fields[1] == "6" {
+			params["inline_message_id"] = "a"
+		}
 		if name == "sendMessage" {
 			params["chat_id"] = "1"
 		}
@@ -205,6 +208,49 @@ func TestNamedSend(t *testing.T) {
 					}
 				} else if !errors.As(err, &failure) || failure.Reason(true) != "uncertain" {
 					t.Errorf("case %d should be uncertain: %v", index, err)
+				}
+			}
+		})
+	}
+}
+
+func TestNamedEdit(t *testing.T) {
+	data, err := os.ReadFile("testdata/edit.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases [][]json.RawMessage
+	if err := json.Unmarshal(data, &cases); err != nil || len(cases) != 22 {
+		t.Fatal(err, len(cases))
+	}
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
+		t.Run(string(b), func(t *testing.T) {
+			var response string
+			calls := 0
+			methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
+				defer req.Body.Close()
+				calls++
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response))}, nil
+			})
+			defer closeClient()
+			for index, row := range cases {
+				var name, status string
+				var params map[string]any
+				if json.Unmarshal(row[0], &name) != nil || json.Unmarshal(row[1], &params) != nil || json.Unmarshal(row[3], &status) != nil {
+					t.Fatal(index)
+				}
+				response = `{"ok":true,"result":` + string(row[2]) + "}"
+				calls = 0
+				op := reflect.ValueOf(methods).MethodByName(strings.ToUpper(name[:1]) + name[1:])
+				out := op.Call([]reflect.Value{reflect.ValueOf(context.Background()), reflect.ValueOf(params)})
+				failure, _ := out[1].Interface().(error)
+				var provider *anygram.Error
+				if status == "invalid" {
+					if calls != 0 || !errors.Is(failure, anygram.ErrInvalid) {
+						t.Errorf("case %d: %d calls, %v", index, calls, failure)
+					}
+				} else if calls != 1 || (status == "ok" && failure != nil) || (status == "uncertain" && (!errors.As(failure, &provider) || provider.Reason(true) != "uncertain")) {
+					t.Errorf("case %d: %d calls, %v", index, calls, failure)
 				}
 			}
 		})

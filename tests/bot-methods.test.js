@@ -59,6 +59,7 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     const [name, kind, ...required] = line.trim().split(' ');
     const payload = {
       extension: false,
+      ...(kind === '6' ? { inline_message_id: 'a' } : {}),
       ...(name === 'sendMessage' ? { chat_id: '1' } : {}),
       ...Object.fromEntries(required.map((key) => [key, '🙂'])),
     };
@@ -94,16 +95,30 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
 
 it('checks named results through the selected native or adapter syntax', async () => {
   for (const style of ['grammy', 'telegraf']) {
-    const results = [[{}, null], true, {}, false, 1.2];
+    const message = { chat: { id: 1 }, message_id: 7, text: 'a' };
+    const results = [[{}, null], true, message, false, 1.2];
     const api = botApi({ callApi: async () => results.shift() }, style);
     await assert.rejects(api.methods.getUpdates(), {
       type: 'INVALID_RESPONSE',
     });
-    assert.equal(await api.methods.editMessageText(), true);
-    assert.deepEqual(await api.methods.editMessageText(), {});
-    await assert.rejects(api.methods.editMessageText(), {
-      type: 'INVALID_RESPONSE',
-    });
+    assert.equal(
+      await api.methods.editMessageText({ inline_message_id: 'a', text: 'a' }),
+      true
+    );
+    assert.deepEqual(
+      await api.methods.editMessageText({
+        chat_id: 1,
+        message_id: 7,
+        text: 'a',
+      }),
+      message
+    );
+    await assert.rejects(
+      api.methods.editMessageText({ inline_message_id: 'a', text: 'a' }),
+      {
+        type: 'INVALID_RESPONSE',
+      }
+    );
     await assert.rejects(api.methods.getChatMemberCount({ chat_id: 1 }), {
       type: 'INVALID_RESPONSE',
     });
@@ -171,5 +186,30 @@ it('checks addressed sendMessage receipts across named call styles', async () =>
         await assert.rejects(operation, { type: 'INVALID_RESPONSE' });
       }
     }
+  }
+});
+
+it('binds Message or True to the requested edit target', async () => {
+  const cases = JSON.parse(await readFile('contracts/edit.json', 'utf8'));
+  assert.equal(cases.length, 22);
+  for (const [name, params, result, status] of cases) {
+    let calls = 0;
+    const client = new BotApi({
+      token: '1:fixture',
+      durability: false,
+      fetch: async () => {
+        calls++;
+        return new Response(JSON.stringify({ ok: true, result }));
+      },
+    });
+    const task = client.methods[name](params);
+    if (status === 'ok') {
+      assert.deepEqual(await task, result);
+    } else if (status === 'invalid') {
+      await assert.rejects(task, TypeError);
+    } else {
+      await assert.rejects(task, { type: 'INVALID_RESPONSE' });
+    }
+    assert.equal(calls, status === 'invalid' ? 0 : 1, name);
   }
 });

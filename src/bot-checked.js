@@ -1,4 +1,9 @@
-import { addressedSend, checkSentMessage } from './bot-destination.js';
+import {
+  addressedSend,
+  checkSentMessage,
+  editTarget,
+  checkEdit,
+} from './bot-destination.js';
 import { bindings } from './bot-bindings.js';
 import { TelegramError } from './errors.js';
 import { validBotId, validBotResult } from './portable.js';
@@ -55,11 +60,15 @@ for (const binding of bindings) {
       }
     }
     const destination = name === 'sendMessage' && addressedSend(payload);
+    const edit = kind === '6' && editTarget(payload);
     const result = await transports.get(this)(name, payload, options);
-    if (!validBotResult(Number(kind), resultKind(result))) {
+    if (!validBotResult(edit || Number(kind), resultKind(result))) {
       throw new TelegramError('Bot API returned an unexpected result', {
         type: 'INVALID_RESPONSE',
       });
+    }
+    if (edit === 4) {
+      checkEdit(result, payload);
     }
     if (destination) {
       checkSentMessage(result, destination);

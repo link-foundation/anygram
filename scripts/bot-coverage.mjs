@@ -40,7 +40,11 @@ function addRoute(state, syntax, features, test) {
       state.backend === 'native' ? 'native' : 'delegated',
       'simulated',
       features === state.methods ? 'named-suite' : features.join(' '),
-      syntax === 'callBotApi' ? 'flood' : 'checked-pair',
+      syntax === 'callBotApi'
+        ? 'flood'
+        : syntax === 'named'
+          ? 'checked-named'
+          : 'checked-pair',
       test,
     ].join(' ')
   );
@@ -48,10 +52,18 @@ function addRoute(state, syntax, features, test) {
 
 async function named(state, test) {
   const evidence = await read(test);
-  for (const fixture of ['bot-methods.lino', 'bot-wire.json', 'send.json']) {
+  for (const fixture of [
+    'bot-methods.lino',
+    'bot-wire.json',
+    'send.json',
+    'edit.json',
+  ]) {
     assert.ok(evidence.includes(fixture), test);
   }
   addRoute(state, 'named', state.methods, test);
+  for (const name of state.edits) {
+    state.checked.add(name);
+  }
 }
 
 async function record(state, route, packages, dependencies) {
@@ -100,10 +112,21 @@ export async function botCoverage(methods) {
     routes.map((row) => [[row[1], row[2]].join(' '), row])
   );
   assert.equal(pending.size, routes.length);
+  const edits = (await rows('contracts/bot-methods.lino'))
+    .filter(([, kind]) => kind === '6')
+    .map(([name]) => name);
+  const cases = JSON.parse(await read('contracts/edit.json'));
+  assert.deepEqual(
+    new Set(
+      cases.filter((row) => row[3] === 'uncertain').map(([name]) => name)
+    ),
+    new Set(edits)
+  );
   const lines = [
     'matrix 1 bot-api 10.5 bot',
     `named-suite: operations contracts/bot-methods.lino ${methods.size}`,
     'checked-pair: validation getMe sendMessage contracts/bot-wire.json',
+    `checked-named: validation checked-pair ${edits.join(' ')} contracts/edit.json`,
     'columns language repository evidence distinct inventory gap checked unchecked live applicability',
   ];
   const union = new Set();
@@ -128,6 +151,7 @@ export async function botCoverage(methods) {
       backend: route[3],
       version: 'checkout',
       methods,
+      edits,
       lines,
       syntax: new Set(),
       covered: new Set(),

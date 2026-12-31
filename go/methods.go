@@ -75,6 +75,13 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 			return nil, err
 		}
 	}
+	expected := kind
+	if kind == 6 {
+		expected, err = editKind(fields)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var raw json.RawMessage
 	if a.client != nil {
 		var body []byte
@@ -98,7 +105,8 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	if err != nil {
 		return nil, err
 	}
-	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(kind, resultKind(bytes.TrimSpace(raw))) ||
+	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
+		(kind == 6 && expected == 4 && !validEdited(raw, fields)) ||
 		(name == "getMe" && !validIdentity(raw)) || (addressed && !validSent(raw, fields)) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}

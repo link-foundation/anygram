@@ -74,3 +74,46 @@ func validSent(data json.RawMessage, fields messageFields) bool {
 		sameField(item["message_thread_id"], fields["message_thread_id"]) &&
 		sameField(topic["topic_id"], fields["direct_messages_topic_id"])
 }
+
+func editKind(fields messageFields) (int64, error) {
+	var inline, chat, id int64
+	if !absent(fields["inline_message_id"]) {
+		var key string
+		if json.Unmarshal(fields["inline_message_id"], &key) != nil || key == "" {
+			return 0, ErrInvalid
+		}
+		inline = 1
+	}
+	if !absent(fields["chat_id"]) {
+		chat = 1
+	}
+	if !absent(fields["message_id"]) && (json.Unmarshal(fields["message_id"], &id) != nil || id == 0) {
+		return 0, ErrInvalid
+	}
+	if !ValidEditTarget(inline, chat, id) {
+		return 0, ErrInvalid
+	}
+	if inline == 1 {
+		return 1, nil
+	}
+	return 4, nil
+}
+
+func validEdited(raw json.RawMessage, fields messageFields) bool {
+	var item, peer messageFields
+	if json.Unmarshal(raw, &item) != nil || json.Unmarshal(item["chat"], &peer) != nil || !matchesChat(peer, fields["chat_id"]) ||
+		!sameField(item["message_id"], fields["message_id"]) ||
+		!sameField(item["business_connection_id"], fields["business_connection_id"]) {
+		return false
+	}
+	var mode string
+	if json.Unmarshal(fields["parse_mode"], &mode) == nil && mode != "" {
+		return true
+	}
+	for _, key := range []string{"text", "caption"} {
+		if !absent(fields[key]) && !(absent(item[key]) && string(fields[key]) == `""`) && !sameField(item[key], fields[key]) {
+			return false
+		}
+	}
+	return true
+}

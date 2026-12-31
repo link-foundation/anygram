@@ -144,6 +144,8 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             name, kind, *keys = row.split()
             call = operation(name)
             params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+            if kind == "6":
+                params["inline_message_id"] = "a"
             if name == "sendMessage":
                 params["chat_id"] = "1"
             for key in keys:
@@ -183,6 +185,21 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
                     await methods.send_message(**params)
                 self.assertTrue(failure.exception.ambiguous)
             self.assertEqual(wire.sent.pop()[0], "sendMessage")
+        edits = json.loads((CONTRACTS / "edit.json").read_text())
+        self.assertEqual(len(edits), 22)
+        for name, params, wire.result, status in edits:
+            call = operation(name)
+            if status == "ok":
+                self.assertEqual(await call(**params), wire.result)
+            elif status == "invalid":
+                with self.assertRaises(ValueError):
+                    await call(**params)
+            else:
+                with self.assertRaises(TelegramError) as failure:
+                    await call(**params)
+                self.assertTrue(failure.exception.ambiguous)
+            self.assertEqual(len(wire.sent), 0 if status == "invalid" else 1)
+            wire.sent.clear()
         wire.result = [{}]
         media = [{"type": "photo", "media": "fixture"}]
         await methods.send_media_group(chat_id=1, media=media)

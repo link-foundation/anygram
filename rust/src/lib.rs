@@ -121,7 +121,7 @@ fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
     })
 }
 
-fn sent(params: &Value, item: Value) -> Result<Value, Error> {
+fn check_chat(params: &Value, item: &Value) -> Result<(), Error> {
     let peer = &item["chat"];
     let id = peer["id"]
         .as_i64()
@@ -134,13 +134,19 @@ fn sent(params: &Value, item: Value) -> Result<Value, Error> {
         Some(target) => target == id.to_string(),
         None => params["chat_id"].as_i64() == Some(id),
     };
+    if !matches || item["business_connection_id"] != params["business_connection_id"] {
+        return Err(Error::Response);
+    }
+    Ok(())
+}
+
+fn sent(params: &Value, item: Value) -> Result<Value, Error> {
+    check_chat(params, &item)?;
     let formatted = params["parse_mode"]
         .as_str()
         .is_some_and(|mode| !mode.is_empty());
-    if !matches
-        || !item["text"].is_string()
+    if !item["text"].is_string()
         || (!formatted && item["text"] != params["text"])
-        || item["business_connection_id"] != params["business_connection_id"]
         || item["message_thread_id"] != params["message_thread_id"]
         || item["direct_messages_topic"]["topic_id"] != params["direct_messages_topic_id"]
         || !item["message_id"]

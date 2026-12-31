@@ -21,6 +21,51 @@ fn kind(value: &Value) -> i64 {
     }
 }
 
+fn edit_kind(fields: &Value) -> Result<i64, Error> {
+    let inline = &fields["inline_message_id"];
+    if !inline.is_null() && !inline.as_str().is_some_and(|s| !s.is_empty()) {
+        return Err(Error::Invalid);
+    }
+    let message = &fields["message_id"];
+    let id = if message.is_null() {
+        0
+    } else {
+        message
+            .as_i64()
+            .filter(|id| *id != 0)
+            .ok_or(Error::Invalid)?
+    };
+    if !crate::portable::valid_edit_target(
+        i64::from(!inline.is_null()),
+        i64::from(!fields["chat_id"].is_null()),
+        id,
+    ) {
+        return Err(Error::Invalid);
+    }
+    Ok(if inline.is_null() { 4 } else { 1 })
+}
+
+fn edited(fields: &Value, item: Value) -> Result<Value, Error> {
+    crate::check_chat(fields, &item)?;
+    if item["message_id"].as_i64() != fields["message_id"].as_i64() {
+        return Err(Error::Response);
+    }
+    if !fields["parse_mode"]
+        .as_str()
+        .is_some_and(|mode| !mode.is_empty())
+    {
+        for key in ["text", "caption"] {
+            if !fields[key].is_null()
+                && fields[key] != item[key]
+                && !(fields[key] == "" && item[key].is_null())
+            {
+                return Err(Error::Response);
+            }
+        }
+    }
+    Ok(item)
+}
+
 impl Methods<'_> {
     async fn invoke(
         &mut self,
@@ -32,7 +77,14 @@ impl Methods<'_> {
         if required.split_whitespace().any(|key| params.missing(key)) {
             return Err(Error::Invalid);
         }
-        let destination = if name == "sendMessage" {
+        let category = if expected == 6 {
+            edit_kind(&params.fields)?
+        } else {
+            expected
+        };
+        let destination = if expected == 6 && category == 4 {
+            Some(params.fields.clone())
+        } else if name == "sendMessage" {
             let ephemeral = &params.fields["ephemeral_message_parameters"];
             if ephemeral["receiver_user_id"].is_null()
                 && ephemeral["callback_query_id"]
@@ -49,7 +101,7 @@ impl Methods<'_> {
             None
         };
         let result = self.0.request(name, params).await?;
-        if !valid_bot_result(expected, kind(&result)) {
+        if !valid_bot_result(category, kind(&result)) {
             return Err(Error::Response);
         }
         if name == "getMe"
@@ -61,6 +113,7 @@ impl Methods<'_> {
             return Err(Error::Response);
         }
         match destination {
+            Some(fields) if expected == 6 => edited(&fields, result),
             Some(fields) => crate::sent(&fields, result),
             None => Ok(result),
         }
