@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 export async function uploadServer({
   trace = () => {},
   result = () => true,
+  envelope = (received) => ({ ok: true, result: result(received) }),
   maxRequests = 8,
 } = {}) {
   if (!Number.isInteger(maxRequests) || maxRequests < 1 || maxRequests > 32) {
@@ -40,7 +41,7 @@ export async function uploadServer({
       };
       requests.push(received);
       response.setHeader('content-type', 'application/json');
-      response.end(JSON.stringify({ ok: true, result: result(received) }));
+      response.end(JSON.stringify(envelope(received)));
     });
   });
   server.requestTimeout = 5000;

@@ -26,6 +26,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: |
           node experiments/architecture-check.mjs
+          node experiments/bot-comparison.mjs
           node experiments/hive-queue.mjs
           node experiments/follow-links.mjs
           node scripts/translate-portable.mjs --check
