@@ -34,6 +34,13 @@ export async function readTextFile(
   path,
   { maxBytes = maximumBytes, signal, privateFile = false } = {}
 ) {
+  const data = await readBytesFile(path, { maxBytes, signal, privateFile });
+  return privateFile
+    ? new globalThis.TextDecoder('utf-8', { fatal: true }).decode(data)
+    : data.toString('utf8');
+}
+
+export async function readBytesFile(path, { maxBytes, signal, privateFile }) {
   checkLimit(maxBytes);
   signal?.throwIfAborted();
   const original = privateFile && (await lstat(path));
@@ -57,10 +64,7 @@ export async function readTextFile(
       );
       signal?.throwIfAborted();
       if (!bytesRead) {
-        const data = Buffer.concat(chunks, length);
-        return privateFile
-          ? new globalThis.TextDecoder('utf-8', { fatal: true }).decode(data)
-          : data.toString('utf8');
+        return Buffer.concat(chunks, length);
       }
       length += bytesRead;
       checkSize(length, maxBytes);

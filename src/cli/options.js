@@ -12,6 +12,8 @@ const strings = [
   'text',
   'message',
   'file',
+  'directory',
+  'checksum',
   'output',
   'url',
   'limit',
@@ -53,6 +55,9 @@ export const commands = {
   'webhook delete': ['bot', 'confirm'],
   limits: ['both'],
   journal: ['both'],
+  'journal backup': ['offline', 'confirm', 'directory', 'output'],
+  'journal restore': ['offline', 'confirm', 'directory', 'checksum', 'output'],
+  'journal verify': ['offline', 'directory', 'checksum'],
   recover: ['both', 'confirm'],
 };
 export function requireOption(ok) {
@@ -70,9 +75,23 @@ function validateTokens(args) {
       seen.add(key);
     }
   }
+  return seen;
+}
+function offlineOptions(parsed, supplied, required) {
+  const allowed = new Set([...required, 'format']);
+  if (required.includes('confirm')) {
+    allowed.add('dry-run');
+    allowed.add('write');
+  }
+  for (const key of supplied) {
+    requireOption(allowed.has(key));
+  }
+  if (required.includes('checksum')) {
+    requireOption(/^[0-9a-f]{64}$/u.test(parsed.checksum ?? ''));
+  }
 }
 export function argumentsOf(args) {
-  validateTokens(args);
+  const supplied = validateTokens(args);
   const parsed = makeConfig({
     argv: ['node', 'anygram', ...args],
     includePositionals: true,
@@ -102,7 +121,12 @@ export function argumentsOf(args) {
   requireOption(
     ['native', 'web-a', 'web-k'].includes(parsed.backend ?? 'native')
   );
-  if (role !== 'any') {
+  if (role === 'offline') {
+    offlineOptions(parsed, supplied, required);
+  } else if (role !== 'any') {
+    requireOption(
+      parsed.directory === undefined && parsed.checksum === undefined
+    );
     requireOption(/^[a-z][a-z0-9-]{0,62}$/.test(parsed.account ?? ''));
   }
   return validate(

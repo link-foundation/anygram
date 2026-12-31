@@ -5,6 +5,11 @@ export interface TextFileOptions {
   privateFile?: boolean;
   signal?: AbortSignal;
 }
+/** Read raw bytes with the same file ownership and size checks, without UTF-8 decoding. */
+export declare function readBytesFile(
+  path: string | URL,
+  options: TextFileOptions & { maxBytes: number }
+): Promise<Uint8Array>;
 export declare function readTextFile(
   path: string | URL,
   options?: TextFileOptions

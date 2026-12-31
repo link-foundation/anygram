@@ -349,3 +349,11 @@ export interface Recovery {
     options?: { duplicateRisk?: boolean }
   ): MaybePromise<void>;
 }
+
+export declare function snapshotJournal(
+  source: string,
+  options: (
+    | { output: string; checksum?: string }
+    | { checksum: string; output?: string }
+  ) & { signal?: AbortSignal }
+): Promise<{ version: 1; sections: number; checksum: string }>;

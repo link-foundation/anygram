@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { encodeRecord } from '../records.js';
-import { createClient, InputFile } from '../index.js';
+import { createClient, InputFile, snapshotJournal } from '../index.js';
 import { checkIdentity, pendingSession } from './identity.js';
 import { input } from '../input.js';
 import { readTextFile } from '../storage.js';
@@ -89,6 +89,20 @@ function act(client, o, signal) {
   return actions[o.command]();
 }
 
+async function localCommand(o, signal) {
+  if (o.role === 'any') {
+    return describe(o);
+  }
+  if (o.dryRun) {
+    return { command: o.command, dryRun: true };
+  }
+  return await snapshotJournal(o.directory, {
+    output: o.output,
+    checksum: o.checksum,
+    signal,
+  });
+}
+
 export async function runCommand(
   args,
   {
@@ -101,8 +115,8 @@ export async function runCommand(
 ) {
   const o = argumentsOf(args);
   signal.throwIfAborted();
-  if (o.role === 'any') {
-    return { format: o.format, value: describe(o) };
+  if (['offline', 'any'].includes(o.role)) {
+    return { format: o.format, value: await localCommand(o, signal) };
   }
   const home = env.ANYGRAM_HOME ?? join(homedir(), '.anygram', 'profiles');
   const profile = await readProfile(home, o, signal);

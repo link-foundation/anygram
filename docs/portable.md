@@ -272,6 +272,8 @@ anygram auth import --account personal --write --confirm < trusted.session
 anygram auth export --account personal --write --confirm --output backup.session
 ```
 
+See [offline backup and rollback](durability.md#offline-backup-and-rollback) for whole-store `journal backup`, `journal verify` and `journal restore`.
+
 Import, export, logout, delete, webhook changes and recovery require both `--write` and `--confirm`. Upload, download, send, reply and edit require `--write` for execution. Use `--stdin` instead of `--text` for private text (16384 bytes maximum). Download streams up to 16 MiB into a private staging directory beside the output. It publishes with a hard link only on success and never replaces an existing file. Use a filesystem that supports hard links. A forced process kill may leave a private staging directory. Dry runs validate the local route without constructing a client. `listen --once` requests one bot batch and does not take ownership of a long-running poller. Stop competing intake first. Preserve the journal before reconciliation.
 
 For native user commands, supply a username or a [Bot API dialog ID](https://core.telegram.org/api/bots/ids). For example, `-1007` selects basic group 1007 and `-1000000000007` selects channel 7. Secret chat IDs are unsupported. When a session lacks an access hash, numeric lookup searches up to 100 pages and 10,000 dialogs for the exact peer. Reply, edit and delete first read the selected message and check its ID, peer kind and peer ID. This matters because [messages.deleteMessages](https://core.telegram.org/method/messages.deleteMessages) for users and basic groups carries only message IDs. The CLI also requires a positive update count after deletion. This cannot eliminate races with another client.

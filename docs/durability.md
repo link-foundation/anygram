@@ -31,6 +31,23 @@ Replicas on separate hosts need the same `durability.store` implementing [Journa
 
 For intentional compatibility with process-local behavior set `durability: false` consistently on all layers. This also disables shared admission. Deno needs read/write permission to the journal and system permission for uid and homedir. Supply an explicit directory to avoid default home lookup.
 
+### Offline backup and rollback
+
+Stop **all writers** to the directory, including workers on other hosts. Keep exclusive control of the source and destination parent through the copy. Use private directories with owner-only permissions or equivalent Windows ACLs. The following commands operate on **every account** using the file journal. They reject account and backend options and never load a Telegram profile. Choose new sibling directories under a private parent.
+
+```sh
+anygram journal backup --directory ./journal --output ./backup --write --confirm
+# Save the returned checksum separately as CHECKSUM in a trusted location.
+anygram journal verify --directory ./backup --checksum "$CHECKSUM"
+anygram journal restore --directory ./backup --output ./trial --checksum "$CHECKSUM" --write --confirm
+```
+
+The JS equivalent is `await snapshotJournal(source, { output, signal })` followed by `await snapshotJournal(output, { checksum, signal })`. To restore, add a fresh `output` path to the verification options. A backup or restore stages a separate copy, verifies the bytes and publishes it by rename. The receipt contains the format version, committed section count and SHA-256 checksum. Retain that checksum separately to detect changes. The checksum does not authenticate an untrusted source.
+
+Only the latest committed generation per section is included. The digest covers sorted section keys, revision numbers and state hashes. For chunked sections the state binds the ordered chunk hashes. Copies check each chunk and preserve repeated references. Staging directories, credentials stored next to the journal and session files are excluded. Protect the backup like the original because application state and media can contain private data. The copy uses the existing layout and supports up to 128 MiB per chunked section and 16 MiB per legacy single file. It fails on empty stores, inaccessible generations, changed generation lists or a checksum mismatch. This is a byte integrity check. Also test the restored data with the intended reader.
+
+For an offline upgrade rehearsal, open only the trial directory with the new reader. Version 1 sections upgrade on their first transaction. Verify pending effects, offsets and receipt identities before allowing any network access. To roll back the rehearsal, point the old reader at the untouched original and discard the trial. After a live cutover, first reconcile all later receipts and respect the [ownership transfer procedure](#import-inspect-and-reverse-a-cutover). Replaying a stale snapshot could repeat external effects. The [snapshot tests](../tests/journal-snapshot.test.js) cover interrupted staging, tampering and independent upgrades.
+
 ### Handlers and outcomes
 
 - Incoming slash commands require a result by default. Middleware can call `ctx.delivery.requireReply(boolean)` or `disposition('filtered' | 'unsupported' | 'unauthorized' | 'cancelled' | 'no-reply')`. Return immediately after a disposition. The asynchronous `durability.replyPolicy(update, work)` can return a boolean or a disposition before dispatch. Unmatched middleware falls through as filtered. An accepted command with no required response remains visible as `missing-reply`.
