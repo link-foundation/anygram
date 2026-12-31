@@ -163,6 +163,18 @@ anygram listen --account work-bot --once
 
 Output is one Lino object, or JSON via `--format json`, using the [record APIs](#interchange-records). Ordinary trees retain the tags of [journal snapshots](../src/journal.js). Integer and bytes tags preserve decimal and base64 respectively. Arrays carry a list tag. Telegram's wire encodings are unchanged. Standard error reports a redacted diagnostic. Exit codes are 0 for command completion, 1 for a request failure, 2 for invalid input, 4 for a provider 429 and 130 for cancellation. Inspect the returned receipt even on success.
 
+### Webhook management
+
+For a bot profile named `work-bot`, set `ANYGRAM_WORK_BOT_WEBHOOK_URL` privately to the HTTPS endpoint. Use `--url` only for a public URL and leave the environment setting unset in that case. Set `ANYGRAM_WORK_BOT_WEBHOOK_SECRET` privately for the [Telegram secret header](https://core.telegram.org/bots/api#setwebhook). Validate that header at the receiver before accepting an update. Neither input is printed by a dry run. The info command reports configuration state and counters without paths, addresses or provider messages.
+
+```sh
+anygram webhook info --account work-bot
+anygram webhook set --account work-bot --allowed-updates message,callback_query --dry-run
+anygram listen --account work-bot --once --allowed-updates default --dry-run
+```
+
+Stop competing intake before changing modes. Execute a verified webhook change with `--write --confirm` in place of `--dry-run`. Delete uses the same consent and leaves queued updates intact. [Update filters persist](https://core.telegram.org/bots/api#getupdates). An omitted list keeps the previous filter. The value `default` sends an empty list, which excludes membership and reaction updates by default. Older queued updates can still arrive. Changing the filter on `listen --once` requires `--write`.
+
 ## Web host contract
 
 An authorized host creates an isolated profile and mounts `mountTelegramWeb(options, ready)` from `@link-foundation/anygram/web` before navigation. See [the typed contract](../src/web.d.ts) and [offline fixture](../experiments/web-trigger.mjs). Supply a private WorkerJournal, a client with shared pacing, exact signed-in user ID, client a or k, known build, profile, explicit operations and an authenticated driver. `inspect` reports session, tab count and peer facts. `count` checks a unique stable message target. `submit` owns the client's UI interaction. `verify` must obtain server evidence correlated to the original key, independently of the rendered text. A DOM observation alone cannot establish that correlation. Disable unsupported operations and unknown builds. Treat page content as untrusted. Never substitute a bot credential, bypass a challenge, capture a private screen or retry a write on another route.

@@ -1,3 +1,9 @@
+import {
+  updateFilter,
+  webhookInfo,
+  webhookTarget,
+  webhookChange,
+} from './webhook.js';
 import { webOperations, isPin } from '../web-request.js';
 import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
@@ -139,10 +145,12 @@ function act(client, o, signal) {
     upload: () =>
       client.sendFile(o.chat, { file: new InputFile(o.file), signal }),
     download: () => download(client, o, signal),
-    listen: () => bot('getUpdates', { limit: o.limit, timeout: 20 }),
-    'webhook info': () => bot('getWebhookInfo', {}),
-    'webhook set': () => bot('setWebhook', { url: o.url }),
-    'webhook delete': () => bot('deleteWebhook', {}),
+    listen: () =>
+      bot('getUpdates', { limit: o.limit, timeout: 20, ...o.filter }),
+    'webhook info': async () => webhookInfo(await bot('getWebhookInfo', {})),
+    'webhook set': () =>
+      webhookChange(bot('setWebhook', { ...o.target, ...o.filter })),
+    'webhook delete': () => webhookChange(bot('deleteWebhook', {})),
     limits: () => client.pacing.health(),
     journal: () => client.recovery.health(),
     recover: () =>
@@ -175,6 +183,11 @@ export async function runCommand(
     o.format = profile.format ?? 'lino';
   }
   const web = checkRoute(profile, o);
+  const key = `ANYGRAM_${o.account.toUpperCase().replaceAll('-', '_')}_`;
+  o.filter = updateFilter(o);
+  if (o.command === 'webhook set') {
+    o.target = webhookTarget(o, env, key);
+  }
   if (o.dryRun) {
     return {
       format: o.format,
@@ -190,7 +203,6 @@ export async function runCommand(
   if (o.stdin) {
     o.text = await input(stdin, 16384, signal);
   }
-  const key = `ANYGRAM_${o.account.toUpperCase().replaceAll('-', '_')}_`;
   if (web) {
     return {
       format: o.format,
@@ -276,7 +288,18 @@ function describe(o) {
     return { node: process.version, backend };
   }
   if (o.command === 'help') {
-    return { version: 1, commands };
+    return {
+      version: 1,
+      commands,
+      options: {
+        'webhook set': [
+          '--url or account WEBHOOK_URL',
+          'account WEBHOOK_SECRET',
+          '--allowed-updates',
+        ],
+        listen: ['--allowed-updates with --write'],
+      },
+    };
   }
   const web = backend !== 'native';
   return {

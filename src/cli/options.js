@@ -4,6 +4,7 @@ import { makeConfig } from 'lino-arguments';
 import { checkDocument, Parser } from 'links-notation';
 
 const strings = [
+  'allowed-updates',
   'account',
   'backend',
   'format',
@@ -43,7 +44,7 @@ export const commands = {
   download: ['bot', 'write', 'file', 'output'],
   listen: ['bot', 'once'],
   'webhook info': ['bot'],
-  'webhook set': ['bot', 'confirm', 'url'],
+  'webhook set': ['bot', 'confirm'],
   'webhook delete': ['bot', 'confirm'],
   limits: ['both'],
   journal: ['both'],
@@ -112,6 +113,7 @@ function validate(o, required) {
       requireOption(o.confirm === true);
     }
   }
+  requireOption(o.url === undefined || o.command === 'webhook set');
   if (o.stdin) {
     requireOption(!o.text && required.includes('text'));
   }
