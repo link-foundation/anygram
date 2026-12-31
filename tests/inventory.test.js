@@ -1,0 +1,87 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { readFile, access } from 'node:fs/promises';
+import { Parser } from 'links-notation';
+import { classify } from '../src/receipts.js';
+import { TelegramError } from '../src/errors.js';
+
+const root = 'docs/case-studies/issue-17';
+const read = (path) => readFile(path, 'utf8');
+const counts = {
+  'bot-api': { method: 194, model: 426, field: 2989 },
+  tdlib: { method: 1147, type: 2402 },
+  mtproto: { method: 936, constructor: 1872 },
+  routes: { module: 79, site: 3219 },
+  candidates: { repository: 79 },
+  applications: { application: 6, module: 732 },
+  architecture: { principle: 86, component: 18 },
+};
+it('retains the reviewed protocol, design, candidate and application denominators', async () => {
+  const parser = new Parser();
+  const sources = await read(`${root}/sources.lino`);
+  for (const [file, required] of Object.entries(counts)) {
+    const lines = (await read(`${root}/${file}.lino`)).trimEnd().split('\n');
+    for (const line of lines) {
+      assert.ok(parser.parse(line.trim()).length, `${file} ${line}`);
+    }
+    for (const [kind, count] of Object.entries(required)) {
+      const rows = lines.filter((l) => l.trimStart().startsWith(`${kind} `));
+      assert.equal(rows.length, count, `${file} ${kind}`);
+      if (
+        [
+          'method',
+          'model',
+          'constructor',
+          'repository',
+          'application',
+        ].includes(kind)
+      ) {
+        assert.equal(
+          new Set(rows.map((l) => l.split(' ')[kind === 'repository' ? 2 : 1]))
+            .size,
+          count,
+          kind
+        );
+      }
+    }
+    if (file === 'architecture') {
+      for (const f of new Set(
+        lines
+          .join(' ')
+          .match(/(?:src|tests|scripts|experiments|examples)\/[\w./-]+/g)
+      )) {
+        await access(f);
+      }
+    }
+    if (file === 'candidates' || file === 'applications') {
+      const kind = file === 'candidates' ? 'candidate' : 'application';
+      for (const row of sources
+        .trim()
+        .split('\n')
+        .filter((l) => l.startsWith(kind))) {
+        assert.ok(
+          lines.some((l) =>
+            l.startsWith(`${row.replace(/^candidate/, 'repository')} `)
+          ),
+          row
+        );
+      }
+    }
+  }
+});
+it('classifies reads and ambiguous writes for every tracked error', async () => {
+  const rows = (await read('contracts/errors.lino'))
+    .trim()
+    .split('\n')
+    .slice(1);
+  assert.equal(rows.length, 17);
+  for (const row of rows) {
+    const [kind, id, readReason, writeReason] = row.trim().split(' ');
+    const err = new TelegramError(
+      'test',
+      kind === 'type' ? { type: id } : { code: Number(id) }
+    );
+    assert.equal(classify(err), readReason, id);
+    assert.equal(classify(err, true), writeReason, id);
+  }
+});

@@ -1,5 +1,5 @@
 finding rules-103
-  upstream https://github.com/link-foundation/universal-translator/issues/103
+  upstream "https://github.com/link-foundation/universal-translator/issues/103"
   affected npm-0.33.0 javascript python
   stage readRules
   reproduce experiments/portable-probe.mjs contracts/meta-stages.lino

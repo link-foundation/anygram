@@ -1,0 +1,3299 @@
+routes 1 link-foundation/meta-sovereign c3a2409441b4f34a51d3e8e80e73039dbfb92066
+module js/src/server/routes-telegram-account-data.js 8e10f72a5f09fdc76ef160452a30883d90541a62
+  site 36 3 handler "phone-change-send" unverified
+  site 37 5 branch "ConditionalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 call "test" unverified
+  site 37 16 helper "String" unverified
+  site 37 23 branch "LogicalExpression" unverified
+  site 39 21 call "phoneChangeSend" unverified
+  site 39 54 helper "String" unverified
+  site 40 9 helper "bad" unverified
+  site 41 3 handler "phone-change-confirm" unverified
+  site 42 5 branch "ConditionalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 call "test" unverified
+  site 42 16 helper "String" unverified
+  site 42 23 branch "LogicalExpression" unverified
+  site 43 5 call "test" unverified
+  site 43 15 helper "String" unverified
+  site 43 22 branch "LogicalExpression" unverified
+  site 44 5 call "test" unverified
+  site 44 27 helper "String" unverified
+  site 44 34 branch "LogicalExpression" unverified
+  site 48 17 call "phoneChangeConfirm" unverified
+  site 49 20 helper "String" unverified
+  site 50 19 helper "String" unverified
+  site 51 28 helper "String" unverified
+  site 54 9 helper "bad" unverified
+  site 55 3 handler "data-export-start" unverified
+  site 56 5 branch "ConditionalExpression" unverified
+  site 56 5 branch "LogicalExpression" unverified
+  site 56 5 helper "parseDataExport" unverified
+  site 57 21 call "dataExportStart" unverified
+  site 58 9 helper "bad" unverified
+  site 59 25 helper "plain dataExportStatus" unverified
+  site 60 25 helper "plain dataExportCancel" unverified
+  site 61 25 helper "plain dataExportReveal" unverified
+module js/src/server/routes-telegram-account-extras.js e3173128136b41ae5dc270014579d747ef94e7cc
+  site 33 3 branch "ConditionalExpression" unverified
+  site 34 19 dynamic "method" unverified
+  site 38 3 call "every" unverified
+  site 38 3 call "keys" unverified
+  site 41 3 handler "archive-settings" unverified
+  site 41 36 helper "run archiveSettings" unverified
+  site 42 3 handler "archive-settings-set" unverified
+  site 43 5 branch "ConditionalExpression" unverified
+  site 43 5 helper "validSettings" unverified
+  site 44 9 helper "run setArchiveSettings" unverified
+  site 47 11 call "fromEntries" unverified
+  site 48 13 call "map" unverified
+  site 48 13 call "keys" unverified
+  site 51 9 helper "bad" unverified
+  site 52 3 handler "web-sessions" unverified
+  site 52 32 helper "run webSessions" unverified
+  site 53 3 handler "web-session-reset" unverified
+  site 54 5 branch "ConditionalExpression" unverified
+  site 54 5 call "test" unverified
+  site 54 25 helper "String" unverified
+  site 54 32 branch "LogicalExpression" unverified
+  site 55 9 helper "run webSessionReset" unverified
+  site 55 49 helper "String" unverified
+  site 56 9 helper "bad" unverified
+  site 57 3 handler "web-sessions-reset-all" unverified
+  site 57 42 helper "run webSessionsResetAll" unverified
+  site 58 3 handler "saved-pin" unverified
+  site 59 5 branch "ConditionalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 call "test" unverified
+  site 59 25 helper "String" unverified
+  site 59 32 branch "LogicalExpression" unverified
+  site 61 9 helper "run savedPin" unverified
+  site 62 17 helper "String" unverified
+  site 65 9 helper "bad" unverified
+  site 66 3 handler "saved-reorder" unverified
+  site 67 5 branch "ConditionalExpression" unverified
+  site 67 5 branch "LogicalExpression" unverified
+  site 67 5 branch "LogicalExpression" unverified
+  site 67 5 branch "LogicalExpression" unverified
+  site 67 5 branch "LogicalExpression" unverified
+  site 67 5 call "isArray" unverified
+  site 70 5 call "every" unverified
+  site 70 29 branch "LogicalExpression" unverified
+  site 70 54 call "test" unverified
+  site 72 9 helper "run savedReorder" unverified
+  site 73 9 helper "bad" unverified
+module js/src/server/routes-telegram-accounts.js f6ad5f85efc0bd3f651cf2cc99146b76a65643b8
+  site 75 3 branch "IfStatement" unverified
+  site 75 7 call "has" unverified
+  site 78 16 helper "accountSlot" unverified
+  site 79 3 branch "IfStatement" unverified
+  site 82 3 branch "IfStatement" unverified
+  site 83 12 branch "ConditionalExpression" unverified
+  site 85 3 branch "IfStatement" unverified
+  site 85 8 call "has" unverified
+  site 90 19 call "get" unverified
+  site 91 3 branch "IfStatement" unverified
+  site 92 25 handler "dialogs" unverified
+  site 92 40 helper "storeDialogs" unverified
+  site 94 23 call "resolve" unverified
+  site 95 10 branch "ConditionalExpression" unverified
+  site 100 23 call "heads" unverified
+  site 103 24 call "get" unverified
+  site 104 5 call "push" unverified
+  site 105 13 helper "String" unverified
+  site 106 13 branch "LogicalExpression" unverified
+  site 106 13 branch "LogicalExpression" unverified
+  site 107 13 helper "String" unverified
+  site 107 20 branch "LogicalExpression" unverified
+  site 108 13 branch "LogicalExpression" unverified
+  site 108 13 call "parse" unverified
+  site 108 24 branch "LogicalExpression" unverified
+  site 109 15 helper "Number" unverified
+  site 109 22 branch "LogicalExpression" unverified
+  site 110 14 helper "Number" unverified
+  site 110 21 branch "LogicalExpression" unverified
+  site 110 52 call "now" unverified
+  site 113 3 call "sort" unverified
+  site 113 24 branch "LogicalExpression" unverified
+  site 113 40 branch "LogicalExpression" unverified
+  site 116 9 call "now" unverified
+  site 118 19 helper "unreadOfStore" unverified
+  site 124 5 branch "ConditionalExpression" unverified
+  site 125 15 call "catch" unverified
+  site 125 15 call "accountMe" unverified
+  site 130 9 branch "ConditionalExpression" unverified
+  site 130 19 branch "LogicalExpression" unverified
+  site 131 11 branch "ConditionalExpression" unverified
+  site 131 21 branch "LogicalExpression" unverified
+  site 132 15 branch "ConditionalExpression" unverified
+  site 132 25 branch "LogicalExpression" unverified
+  site 133 14 helper "Boolean" unverified
+  site 133 22 branch "LogicalExpression" unverified
+  site 139 3 branch "IfStatement" unverified
+  site 142 23 helper "firstAccount" unverified
+  site 144 28 helper "extraSlots" unverified
+  site 145 27 call "get" unverified
+  site 145 37 helper "profileId" unverified
+  site 146 5 call "push" unverified
+  site 148 13 branch "LogicalExpression" unverified
+  site 149 17 branch "LogicalExpression" unverified
+  site 150 11 branch "ConditionalExpression" unverified
+  site 153 17 helper "limitFor" unverified
+  site 155 22 helper "nextFreeSlot" unverified
+  site 172 3 branch "IfStatement" unverified
+  site 172 7 branch "LogicalExpression" unverified
+  site 173 5 call "push" unverified
+  site 173 45 call "homeUnread" unverified
+  site 175 22 branch "ConditionalExpression" unverified
+  site 175 36 helper "extraSlots" unverified
+  site 178 23 call "unread" unverified
+  site 179 5 branch "IfStatement" unverified
+  site 179 9 branch "LogicalExpression" unverified
+  site 180 7 call "push" unverified
+  site 183 26 call "dialogs" unverified
+  site 184 5 call "push" unverified
+  site 184 42 branch "ConditionalExpression" unverified
+  site 190 16 helper "accountSlot" unverified
+  site 192 3 branch "IfStatement" unverified
+  site 192 7 branch "LogicalExpression" unverified
+  site 192 7 branch "LogicalExpression" unverified
+  site 198 9 call "stopSlot" unverified
+  site 199 9 call "revoke" unverified
+  site 200 25 helper "removeExtraAccount" unverified
+  site 201 9 call "remove" unverified
+  site 208 3 branch "IfStatement" unverified
+  site 208 7 helper "classifyOrigin" unverified
+  site 208 27 branch "LogicalExpression" unverified
+  site 209 12 branch "LogicalExpression" unverified
+  site 209 12 helper "json" unverified
+  site 211 3 branch "IfStatement" unverified
+  site 211 7 branch "LogicalExpression" unverified
+  site 211 30 call "locked" unverified
+  site 212 12 branch "LogicalExpression" unverified
+  site 212 12 helper "json" unverified
+  site 214 16 helper "eventWireType" unverified
+  site 215 3 branch "IfStatement" unverified
+  site 217 7 branch "LogicalExpression" unverified
+  site 217 7 helper "json" unverified
+  site 223 3 call "writeHead" unverified
+  site 227 9 branch "ConditionalExpression" unverified
+  site 230 3 call "write" unverified
+  site 231 16 call "watch" unverified
+  site 232 5 branch "IfStatement" unverified
+  site 233 7 call "write" unverified
+  site 233 17 helper "eventFrame message" unverified
+  site 236 16 call "setInterval" unverified
+  site 236 45 call "write" unverified
+  site 237 3 call "unref" unverified
+  site 240 5 branch "IfStatement" unverified
+  site 244 5 call "clearInterval" unverified
+  site 245 5 helper "stop" unverified
+  site 247 3 call "on" unverified
+  site 248 3 call "on" unverified
+  site 258 3 handler "accounts-dialogs" unverified
+  site 258 54 call "dialogs" unverified
+module js/src/server/routes-telegram-admin-extras.js aba78273cedbe968370f4b0d97bcae8b09e1ef05
+  site 36 5 branch "ConditionalExpression" unverified
+  site 36 5 branch "LogicalExpression" unverified
+  site 36 5 helper "ok" unverified
+  site 37 21 dynamic "method" unverified
+  site 37 37 helper "pick" unverified
+  site 38 9 helper "invalid" unverified
+  site 41 20 helper "route moderateUser" unverified
+  site 46 15 helper "route notSpam" unverified
+  site 49 12 branch "LogicalExpression" unverified
+  site 49 12 call "test" unverified
+  site 49 25 helper "String" unverified
+  site 49 32 branch "LogicalExpression" unverified
+  site 49 50 call "test" unverified
+  site 49 59 helper "String" unverified
+  site 49 66 branch "LogicalExpression" unverified
+  site 51 24 helper "route convertToGigagroup" unverified
+  site 54 12 branch "LogicalExpression" unverified
+  site 54 12 call "test" unverified
+  site 54 25 helper "String" unverified
+  site 54 32 branch "LogicalExpression" unverified
+  site 56 25 helper "route transferOwnership" unverified
+  site 60 7 branch "LogicalExpression" unverified
+  site 60 7 branch "LogicalExpression" unverified
+  site 60 7 branch "LogicalExpression" unverified
+  site 60 7 branch "LogicalExpression" unverified
+  site 60 7 call "test" unverified
+  site 60 17 helper "String" unverified
+  site 60 24 branch "LogicalExpression" unverified
+  site 61 7 call "test" unverified
+  site 61 17 helper "String" unverified
+  site 61 24 branch "LogicalExpression" unverified
+  site 66 20 helper "route leftChannels" unverified
+  site 69 12 branch "LogicalExpression" unverified
+  site 69 38 call "test" unverified
+  site 69 50 helper "String" unverified
+module js/src/server/routes-telegram-admin.js d1323ac630c323e566ce7a4c8d4d28209eea5e19
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 helper "Boolean" unverified
+  site 22 4 call "isArray" unverified
+  site 23 3 call "keys" unverified
+  site 24 3 call "every" unverified
+  site 24 3 call "entries" unverified
+  site 25 17 branch "LogicalExpression" unverified
+  site 25 17 call "includes" unverified
+  site 29 3 handler "chat-permissions" unverified
+  site 30 5 branch "ConditionalExpression" unverified
+  site 30 5 branch "LogicalExpression" unverified
+  site 30 5 call "test" unverified
+  site 30 21 helper "String" unverified
+  site 30 28 branch "LogicalExpression" unverified
+  site 32 21 call "chatPermissions" unverified
+  site 34 3 handler "chat-permissions-set" unverified
+  site 35 5 branch "ConditionalExpression" unverified
+  site 35 5 branch "LogicalExpression" unverified
+  site 35 5 branch "LogicalExpression" unverified
+  site 35 5 call "test" unverified
+  site 35 21 helper "String" unverified
+  site 35 28 branch "LogicalExpression" unverified
+  site 36 5 helper "validRightsBody" unverified
+  site 40 17 call "setPermissions" unverified
+  site 46 3 handler "slow-mode" unverified
+  site 47 5 branch "ConditionalExpression" unverified
+  site 47 5 branch "LogicalExpression" unverified
+  site 47 5 branch "LogicalExpression" unverified
+  site 47 5 call "test" unverified
+  site 47 21 helper "String" unverified
+  site 47 28 branch "LogicalExpression" unverified
+  site 48 5 call "includes" unverified
+  site 52 17 call "setSlowMode" unverified
+  site 58 3 handler "admin-log" unverified
+  site 59 5 branch "ConditionalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 call "test" unverified
+  site 59 21 helper "String" unverified
+  site 59 28 branch "LogicalExpression" unverified
+  site 60 6 branch "LogicalExpression" unverified
+  site 60 34 call "test" unverified
+  site 60 52 helper "String" unverified
+  site 64 17 call "adminLog" unverified
+  site 66 17 branch "ConditionalExpression" unverified
+  site 66 58 helper "String" unverified
+module js/src/server/routes-telegram-apps.js 64a4d5af80fd2e91d4ed5c794fb5aeae66cf8490
+  site 31 3 branch "LogicalExpression" unverified
+  site 31 4 branch "LogicalExpression" unverified
+  site 32 6 branch "LogicalExpression" unverified
+  site 32 41 call "test" unverified
+  site 33 4 branch "LogicalExpression" unverified
+  site 34 6 branch "LogicalExpression" unverified
+  site 34 6 branch "LogicalExpression" unverified
+  site 34 6 call "isInteger" unverified
+  site 39 3 handler "apps-popular" unverified
+  site 40 5 branch "ConditionalExpression" unverified
+  site 40 5 branch "LogicalExpression" unverified
+  site 40 5 helper "popularOk" unverified
+  site 43 17 call "appsPopular" unverified
+  site 44 17 branch "ConditionalExpression" unverified
+  site 45 17 branch "ConditionalExpression" unverified
+  site 48 9 helper "bad" unverified
+  site 49 3 handler "bot-similar" unverified
+  site 50 5 branch "ConditionalExpression" unverified
+  site 50 5 branch "LogicalExpression" unverified
+  site 50 5 call "test" unverified
+  site 50 13 helper "String" unverified
+  site 50 20 branch "LogicalExpression" unverified
+  site 51 21 call "botSimilar" unverified
+  site 51 48 helper "String" unverified
+  site 52 9 helper "bad" unverified
+  site 53 3 handler "prepared-message" unverified
+  site 54 5 branch "ConditionalExpression" unverified
+  site 54 5 branch "LogicalExpression" unverified
+  site 54 5 branch "LogicalExpression" unverified
+  site 54 5 branch "LogicalExpression" unverified
+  site 54 5 call "test" unverified
+  site 54 13 helper "String" unverified
+  site 54 20 branch "LogicalExpression" unverified
+  site 56 5 call "test" unverified
+  site 60 17 call "preparedMessage" unverified
+  site 60 48 helper "String" unverified
+  site 62 9 helper "bad" unverified
+  site 63 3 handler "collectible-info" unverified
+  site 64 5 branch "ConditionalExpression" unverified
+  site 64 5 branch "LogicalExpression" unverified
+  site 64 5 branch "LogicalExpression" unverified
+  site 64 5 call "includes" unverified
+  site 65 5 helper "collectibleOk" unverified
+  site 69 17 call "collectibleInfo" unverified
+  site 71 9 helper "bad" unverified
+module js/src/server/routes-telegram-boosts.js 62c8dbfc111c9613db6e4a3c005f5912a4da9c88
+  site 25 5 branch "ConditionalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 call "test" unverified
+  site 25 18 helper "String" unverified
+  site 25 25 branch "LogicalExpression" unverified
+  site 26 5 helper "valid" unverified
+  site 28 21 dynamic "method" unverified
+  site 28 54 helper "String" unverified
+  site 32 20 helper "route boostsStatus" unverified
+  site 33 16 helper "route myBoosts" unverified
+  site 34 18 helper "route boostApply" unverified
+  site 36 15 branch "LogicalExpression" unverified
+  site 36 15 call "isInteger" unverified
+  site 38 13 helper "route boostersList" unverified
+  site 41 7 branch "LogicalExpression" unverified
+  site 42 8 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-bot-login.js 0194f55749443c936efebfe32a1865a77f7cd1c9
+  site 31 33 branch "LogicalExpression" unverified
+  site 31 56 helper "ok" unverified
+  site 35 3 branch "ConditionalExpression" unverified
+  site 36 7 branch "LogicalExpression" unverified
+  site 36 7 branch "LogicalExpression" unverified
+  site 38 7 helper "webUrl" unverified
+  site 39 7 branch "LogicalExpression" unverified
+  site 39 7 branch "LogicalExpression" unverified
+  site 39 7 branch "LogicalExpression" unverified
+  site 39 7 call "test" unverified
+  site 39 17 helper "String" unverified
+  site 39 24 branch "LogicalExpression" unverified
+  site 40 7 call "test" unverified
+  site 40 25 helper "String" unverified
+  site 40 32 branch "LogicalExpression" unverified
+  site 41 7 call "test" unverified
+  site 41 27 helper "String" unverified
+  site 41 34 branch "LogicalExpression" unverified
+  site 42 7 helper "optional" unverified
+  site 42 38 branch "LogicalExpression" unverified
+  site 42 63 helper "webUrl" unverified
+  site 45 3 call "fromEntries" unverified
+  site 46 5 call "map" unverified
+  site 46 5 call "filter" unverified
+  site 53 3 branch "ConditionalExpression" unverified
+  site 54 19 dynamic "name" unverified
+  site 55 7 helper "bad" unverified
+  site 58 3 branch "ConditionalExpression" unverified
+  site 59 14 helper "String" unverified
+  site 63 3 handler "bot-url-auth" unverified
+  site 64 5 branch "ConditionalExpression" unverified
+  site 64 5 helper "targetOk" unverified
+  site 65 9 helper "ask botUrlAuth" unverified
+  site 65 36 helper "pick" unverified
+  site 66 9 helper "bad" unverified
+  site 67 3 handler "bot-url-accept" unverified
+  site 68 5 branch "ConditionalExpression" unverified
+  site 68 5 branch "LogicalExpression" unverified
+  site 68 5 helper "targetOk" unverified
+  site 69 9 helper "ask botUrlAccept" unverified
+  site 70 14 helper "pick" unverified
+  site 73 9 helper "bad" unverified
+  site 74 3 handler "url-auth-domains" unverified
+  site 74 36 helper "ask urlAuthDomains" unverified
+  site 75 3 handler "attach-menu-bots" unverified
+  site 75 36 helper "ask attachMenuBots" unverified
+  site 76 3 handler "attach-menu-bot" unverified
+  site 77 5 branch "ConditionalExpression" unverified
+  site 77 5 call "test" unverified
+  site 77 13 helper "String" unverified
+  site 77 20 branch "LogicalExpression" unverified
+  site 77 41 call "test" unverified
+  site 77 51 helper "String" unverified
+  site 77 58 branch "LogicalExpression" unverified
+  site 78 9 helper "ask attachMenuBot" unverified
+  site 78 39 helper "botArgs" unverified
+  site 79 9 helper "bad" unverified
+  site 80 3 handler "attach-menu-toggle" unverified
+  site 81 5 branch "ConditionalExpression" unverified
+  site 81 5 branch "LogicalExpression" unverified
+  site 81 5 branch "LogicalExpression" unverified
+  site 81 5 call "test" unverified
+  site 81 13 helper "String" unverified
+  site 81 20 branch "LogicalExpression" unverified
+  site 83 5 helper "optional" unverified
+  site 84 9 helper "ask attachMenuToggle" unverified
+  site 85 16 helper "String" unverified
+  site 87 15 branch "ConditionalExpression" unverified
+  site 91 9 helper "bad" unverified
+module js/src/server/routes-telegram-business.js 5c5a8a92f5495daa659459b487323032f8960147
+  site 44 22 branch "LogicalExpression" unverified
+  site 44 22 branch "LogicalExpression" unverified
+  site 44 59 call "isArray" unverified
+  site 45 30 call "every" unverified
+  site 45 30 call "keys" unverified
+  site 45 61 call "includes" unverified
+  site 48 3 branch "ConditionalExpression" unverified
+  site 48 3 branch "LogicalExpression" unverified
+  site 48 3 branch "LogicalExpression" unverified
+  site 48 3 helper "is" unverified
+  site 48 15 helper "valid" unverified
+  site 49 19 dynamic "method" unverified
+  site 50 7 helper "bad" unverified
+  site 52 24 call "keys" unverified
+  site 53 24 branch "LogicalExpression" unverified
+  site 53 24 helper "only" unverified
+  site 53 48 call "test" unverified
+  site 53 58 helper "String" unverified
+  site 54 24 call "test" unverified
+  site 54 34 helper "String" unverified
+  site 54 41 branch "LogicalExpression" unverified
+  site 55 23 branch "LogicalExpression" unverified
+  site 55 48 call "isFinite" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 helper "only" unverified
+  site 62 4 branch "LogicalExpression" unverified
+  site 63 6 branch "LogicalExpression" unverified
+  site 63 6 branch "LogicalExpression" unverified
+  site 63 6 branch "LogicalExpression" unverified
+  site 63 6 helper "number" unverified
+  site 64 7 helper "number" unverified
+  site 65 7 call "abs" unverified
+  site 66 7 call "abs" unverified
+  site 69 3 branch "LogicalExpression" unverified
+  site 69 3 branch "LogicalExpression" unverified
+  site 69 3 branch "LogicalExpression" unverified
+  site 69 3 branch "LogicalExpression" unverified
+  site 69 3 branch "LogicalExpression" unverified
+  site 69 3 helper "only" unverified
+  site 74 4 branch "LogicalExpression" unverified
+  site 74 4 branch "LogicalExpression" unverified
+  site 76 5 call "test" unverified
+  site 76 23 helper "String" unverified
+  site 79 21 helper "route businessHours" unverified
+  site 80 25 helper "route businessHoursSet" unverified
+  site 83 7 branch "LogicalExpression" unverified
+  site 83 7 branch "LogicalExpression" unverified
+  site 83 7 helper "only" unverified
+  site 84 7 helper "validZone" unverified
+  site 85 7 helper "validWeekly" unverified
+  site 88 24 helper "route businessLocation" unverified
+  site 89 28 helper "route businessLocationSet" unverified
+  site 94 21 helper "route businessIntro" unverified
+  site 95 30 helper "route businessIntroStickers" unverified
+  site 100 25 helper "route businessIntroSet" unverified
+  site 105 23 helper "route businessProfile" unverified
+  site 106 21 helper "route businessLinks" unverified
+  site 107 27 helper "route businessLinkCreate" unverified
+  site 109 12 branch "LogicalExpression" unverified
+  site 109 12 helper "only" unverified
+  site 109 45 helper "validLinkBody" unverified
+  site 112 25 helper "route businessLinkEdit" unverified
+  site 114 12 branch "LogicalExpression" unverified
+  site 114 12 branch "LogicalExpression" unverified
+  site 114 12 helper "only" unverified
+  site 114 53 helper "slug" unverified
+  site 114 64 helper "validLinkBody" unverified
+  site 117 27 helper "route businessLinkDelete" unverified
+  site 119 12 branch "LogicalExpression" unverified
+  site 119 12 helper "only" unverified
+  site 119 33 helper "slug" unverified
+  site 122 28 helper "route businessLinkResolve" unverified
+  site 124 12 branch "LogicalExpression" unverified
+  site 124 12 helper "only" unverified
+  site 124 33 helper "slug" unverified
+  site 127 19 helper "route businessBot" unverified
+  site 128 23 helper "route businessBotSet" unverified
+  site 131 7 branch "LogicalExpression" unverified
+  site 131 7 branch "LogicalExpression" unverified
+  site 131 7 branch "LogicalExpression" unverified
+  site 131 7 branch "LogicalExpression" unverified
+  site 131 7 helper "only" unverified
+  site 134 7 helper "validRecipients" unverified
+  site 138 26 helper "route businessBotRemove" unverified
+  site 139 24 helper "route businessBotChat" unverified
+  site 140 25 helper "route businessBotPause" unverified
+  site 143 7 branch "LogicalExpression" unverified
+  site 143 7 branch "LogicalExpression" unverified
+  site 143 7 helper "only" unverified
+  site 144 7 call "test" unverified
+  site 144 17 helper "String" unverified
+  site 148 27 helper "route businessBotDisable" unverified
+  site 153 23 helper "route foldersTagsSet" unverified
+  site 155 12 branch "LogicalExpression" unverified
+  site 155 12 helper "only" unverified
+module js/src/server/routes-telegram-calls.js ce4f2f85164318c61ff0821dcc540e62e8e8dab1
+  site 14 3 handler "calls" unverified
+  site 15 5 branch "ConditionalExpression" unverified
+  site 15 5 branch "LogicalExpression" unverified
+  site 15 5 helper "validCallsRequest" unverified
+  site 16 21 call "callsList" unverified
+module js/src/server/routes-telegram-channel-dm.js 293f0a581894149ff424cdac00c21a38d6d6756a
+  site 24 3 branch "LogicalExpression" unverified
+  site 24 3 branch "LogicalExpression" unverified
+  site 24 3 call "isInteger" unverified
+  site 26 29 call "test" unverified
+  site 26 44 helper "String" unverified
+  site 26 51 branch "LogicalExpression" unverified
+  site 28 29 branch "LogicalExpression" unverified
+  site 28 51 call "test" unverified
+  site 28 61 helper "String" unverified
+  site 31 3 branch "LogicalExpression" unverified
+  site 32 4 branch "LogicalExpression" unverified
+  site 32 4 branch "LogicalExpression" unverified
+  site 32 4 branch "LogicalExpression" unverified
+  site 32 4 helper "Boolean" unverified
+  site 34 5 helper "count" unverified
+  site 35 6 branch "LogicalExpression" unverified
+  site 36 7 helper "count" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 40 3 call "trim" unverified
+  site 42 3 helper "validPeer" unverified
+  site 43 4 branch "LogicalExpression" unverified
+  site 43 32 helper "count" unverified
+  site 44 3 helper "validSuggested" unverified
+  site 47 3 branch "LogicalExpression" unverified
+  site 47 3 branch "LogicalExpression" unverified
+  site 47 3 branch "LogicalExpression" unverified
+  site 47 3 helper "count" unverified
+  site 49 4 branch "LogicalExpression" unverified
+  site 50 5 helper "count" unverified
+  site 51 4 branch "LogicalExpression" unverified
+  site 52 6 branch "LogicalExpression" unverified
+  site 55 3 branch "ConditionalExpression" unverified
+  site 55 3 branch "LogicalExpression" unverified
+  site 55 3 branch "LogicalExpression" unverified
+  site 55 3 helper "validChat" unverified
+  site 55 22 helper "valid" unverified
+  site 56 19 dynamic "method" unverified
+  site 60 25 helper "run channelDmThreads" unverified
+  site 61 25 helper "run channelDmHistory" unverified
+  site 64 7 branch "LogicalExpression" unverified
+  site 64 7 helper "validPeer" unverified
+  site 65 8 branch "LogicalExpression" unverified
+  site 65 37 helper "count" unverified
+  site 67 22 helper "run channelDmSend" unverified
+  site 68 24 helper "run channelDmDecide" unverified
+module js/src/server/routes-telegram-channel-manage.js 0c17ad0a922c5359e13bfec330f48c5875473eb7
+  site 34 26 call "test" unverified
+  site 34 39 helper "String" unverified
+  site 34 46 branch "LogicalExpression" unverified
+  site 35 23 branch "LogicalExpression" unverified
+  site 35 57 call "test" unverified
+  site 39 29 helper "route channelUsernameCheck" unverified
+  site 42 12 branch "LogicalExpression" unverified
+  site 42 12 helper "channelOf" unverified
+  site 42 28 helper "nameOf" unverified
+  site 44 28 helper "route channelUsernameSave" unverified
+  site 47 12 branch "LogicalExpression" unverified
+  site 47 12 helper "channelOf" unverified
+  site 47 29 branch "LogicalExpression" unverified
+  site 47 50 helper "nameOf" unverified
+  site 49 22 helper "route publicChannels" unverified
+  site 50 25 helper "route publicLinkRevoke" unverified
+  site 51 27 helper "route usernamesDeactivate" unverified
+  site 52 25 helper "route channelColorSave" unverified
+  site 56 7 branch "LogicalExpression" unverified
+  site 56 7 branch "LogicalExpression" unverified
+  site 56 7 branch "LogicalExpression" unverified
+  site 56 7 helper "channelOf" unverified
+  site 58 8 branch "LogicalExpression" unverified
+  site 58 33 call "isInteger" unverified
+  site 59 8 branch "LogicalExpression" unverified
+  site 59 33 call "test" unverified
+  site 59 45 helper "String" unverified
+  site 61 27 helper "route channelEmojiStatusSet" unverified
+  site 65 7 branch "LogicalExpression" unverified
+  site 65 7 branch "LogicalExpression" unverified
+  site 65 7 helper "channelOf" unverified
+  site 66 8 branch "LogicalExpression" unverified
+  site 66 33 call "test" unverified
+  site 66 45 helper "String" unverified
+  site 67 8 branch "LogicalExpression" unverified
+  site 67 33 call "isInteger" unverified
+  site 69 24 helper "route inactiveChannels" unverified
+  site 70 21 helper "route leaveChannels" unverified
+  site 74 7 branch "LogicalExpression" unverified
+  site 74 7 branch "LogicalExpression" unverified
+  site 74 7 branch "LogicalExpression" unverified
+  site 74 7 call "isArray" unverified
+  site 77 7 call "every" unverified
+  site 77 28 call "test" unverified
+  site 77 41 helper "String" unverified
+module js/src/server/routes-telegram-chat-admins.js 3afed4e52db249694485d3a3ef06672430788f6a
+  site 33 9 helper "String" unverified
+  site 34 7 branch "ConditionalExpression" unverified
+  site 35 7 branch "ConditionalExpression" unverified
+  site 36 7 branch "ConditionalExpression" unverified
+  site 37 7 branch "ConditionalExpression" unverified
+  site 43 5 branch "ConditionalExpression" unverified
+  site 43 5 branch "LogicalExpression" unverified
+  site 43 5 branch "LogicalExpression" unverified
+  site 43 5 call "test" unverified
+  site 43 15 helper "String" unverified
+  site 43 22 branch "LogicalExpression" unverified
+  site 43 43 helper "extra" unverified
+  site 43 58 helper "has" unverified
+  site 44 21 dynamic "name" unverified
+  site 44 35 helper "shape" unverified
+  site 45 9 helper "bad" unverified
+  site 48 26 helper "withChat addCandidates" unverified
+  site 55 18 helper "withChat addMembers" unverified
+  site 57 12 helper "validUsers" unverified
+  site 60 14 call "map" unverified
+  site 63 26 helper "withChat sendInviteLink" unverified
+  site 65 12 helper "validUsers" unverified
+  site 66 36 call "map" unverified
+  site 68 18 helper "withChat chatAdmins" unverified
+  site 73 3 handler "admin-set" unverified
+  site 76 19 helper "adminRequest" unverified
+  site 77 12 branch "ConditionalExpression" unverified
+  site 77 12 branch "LogicalExpression" unverified
+  site 77 13 branch "LogicalExpression" unverified
+  site 78 7 helper "has setAdmin" unverified
+  site 79 21 call "setAdmin" unverified
+  site 79 38 helper "adminBody" unverified
+  site 80 9 helper "bad" unverified
+  site 82 21 helper "withChat setHistoryHidden" unverified
+  site 87 20 helper "withChat upgradeGroup" unverified
+  site 89 13 call "startsWith" unverified
+  site 89 13 helper "String" unverified
+module js/src/server/routes-telegram-chat-reactions.js c67f111d52f036305447d328e8c72ec53c249ea3
+  site 17 3 handler "available-reactions" unverified
+  site 18 5 branch "ConditionalExpression" unverified
+  site 19 21 call "availableReactions" unverified
+  site 21 3 handler "chat-reactions-set" unverified
+  site 22 5 branch "ConditionalExpression" unverified
+  site 22 5 branch "LogicalExpression" unverified
+  site 22 5 helper "validSetting" unverified
+  site 25 17 call "chatReactionsSet" unverified
+  site 28 17 branch "ConditionalExpression" unverified
+module js/src/server/routes-telegram-chat-settings.js ee9037c4c388bcd0045ed9fad892248815a9e002
+  site 20 3 handler "chat-setting" unverified
+  site 21 5 branch "ConditionalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 5 helper "validSetting" unverified
+  site 24 17 call "chatSettingSet" unverified
+  site 31 3 handler "discussion-groups" unverified
+  site 32 5 branch "ConditionalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 call "test" unverified
+  site 32 18 helper "String" unverified
+  site 32 25 branch "LogicalExpression" unverified
+  site 34 21 call "discussionGroups" unverified
+  site 36 3 handler "discussion-set" unverified
+  site 37 5 branch "ConditionalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 call "test" unverified
+  site 37 18 helper "String" unverified
+  site 37 25 branch "LogicalExpression" unverified
+  site 38 6 branch "LogicalExpression" unverified
+  site 38 29 call "test" unverified
+  site 38 42 helper "String" unverified
+  site 38 49 branch "LogicalExpression" unverified
+  site 42 17 call "discussionSet" unverified
+module js/src/server/routes-telegram-chat-themes.js 836a568d835e2c288787c69aff5e7633298d2251
+  site 24 3 branch "LogicalExpression" unverified
+  site 24 30 call "test" unverified
+  site 24 43 helper "String" unverified
+  site 26 27 branch "ConditionalExpression" unverified
+  site 29 3 branch "ConditionalExpression" unverified
+  site 30 19 dynamic "method" unverified
+  site 34 3 handler "chat-themes" unverified
+  site 35 5 branch "ConditionalExpression" unverified
+  site 35 5 branch "LogicalExpression" unverified
+  site 36 9 helper "call chatThemes" unverified
+  site 38 3 handler "chat-theme-set" unverified
+  site 39 5 branch "ConditionalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 39 5 call "test" unverified
+  site 39 20 helper "String" unverified
+  site 39 27 branch "LogicalExpression" unverified
+  site 42 9 helper "call setChatTheme" unverified
+  site 43 17 helper "String" unverified
+  site 47 3 handler "username-toggle" unverified
+  site 48 5 branch "ConditionalExpression" unverified
+  site 48 5 branch "LogicalExpression" unverified
+  site 48 5 branch "LogicalExpression" unverified
+  site 48 5 call "test" unverified
+  site 48 15 helper "String" unverified
+  site 48 22 branch "LogicalExpression" unverified
+  site 50 5 helper "optionalChat" unverified
+  site 51 9 helper "call toggleUsername" unverified
+  site 54 14 helper "target" unverified
+  site 57 3 handler "usernames-reorder" unverified
+  site 58 5 branch "ConditionalExpression" unverified
+  site 58 5 branch "LogicalExpression" unverified
+  site 58 5 helper "validOrder" unverified
+  site 58 31 helper "optionalChat" unverified
+  site 59 9 helper "call reorderUsernames" unverified
+  site 61 14 helper "target" unverified
+module js/src/server/routes-telegram-chat-users.js bc1377aec2bd0d02bf00c3e67595cdfcd9d3c84d
+  site 17 5 branch "IfStatement" unverified
+  site 18 7 branch "LogicalExpression" unverified
+  site 18 7 branch "LogicalExpression" unverified
+  site 18 7 branch "LogicalExpression" unverified
+  site 20 7 call "isArray" unverified
+  site 21 8 helper "valid" unverified
+  site 25 5 branch "IfStatement" unverified
+  site 28 24 dynamic "method" unverified
+  site 31 33 helper "route chatUsersGreetingsStart" unverified
+  site 32 5 helper "Boolean" unverified
+  site 33 7 branch "LogicalExpression" unverified
+  site 33 7 helper "exportTarget" unverified
+  site 33 34 helper "scanOptions" unverified
+  site 36 35 helper "route chatUsersGreetingsPreview" unverified
+  site 39 7 branch "LogicalExpression" unverified
+  site 39 41 helper "Boolean" unverified
+  site 39 49 helper "groupGreetingOptions" unverified
+  site 41 33 helper "route chatUsersGreetingsApply" unverified
+  site 43 15 branch "LogicalExpression" unverified
+  site 45 28 helper "route greetingSendPreview" unverified
+  site 46 5 helper "Boolean" unverified
+  site 46 13 helper "greetingSendRequest" unverified
+  site 48 26 helper "route greetingSendApply" unverified
+  site 50 15 branch "LogicalExpression" unverified
+  site 52 27 helper "route greetingSendCancel" unverified
+  site 53 32 helper "route greetingStickersRefresh" unverified
+  site 54 5 helper "Boolean" unverified
+  site 54 13 helper "stickerRefreshOptions" unverified
+  site 56 31 helper "route greetingStickersStatus" unverified
+  site 57 5 helper "Boolean" unverified
+  site 57 13 helper "stickerPageOptions" unverified
+  site 59 31 helper "route greetingStickersCancel" unverified
+  site 60 23 helper "route chatUsersStart" unverified
+  site 61 5 helper "Boolean" unverified
+  site 61 13 branch "LogicalExpression" unverified
+  site 61 13 helper "exportTarget" unverified
+  site 61 40 helper "scanOptions" unverified
+  site 63 24 helper "route chatUsersStatus" unverified
+  site 66 7 branch "LogicalExpression" unverified
+  site 66 8 branch "LogicalExpression" unverified
+  site 67 10 branch "LogicalExpression" unverified
+  site 67 10 call "isInteger" unverified
+  site 68 8 branch "LogicalExpression" unverified
+  site 69 10 branch "LogicalExpression" unverified
+  site 69 10 branch "LogicalExpression" unverified
+  site 69 10 call "isInteger" unverified
+  site 71 24 helper "route chatUsersCancel" unverified
+  site 72 34 helper "route chatUsersContactsPreview" unverified
+  site 74 15 branch "LogicalExpression" unverified
+  site 74 49 helper "Boolean" unverified
+  site 74 57 helper "contactOptions" unverified
+  site 76 32 helper "route chatUsersContactsApply" unverified
+  site 78 15 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-chatlists.js 1cad40cdb748064f7869b6040eae9dfe708e8cae
+  site 30 3 branch "ConditionalExpression" unverified
+  site 31 19 dynamic "name" unverified
+  site 32 7 helper "bad" unverified
+  site 34 26 branch "LogicalExpression" unverified
+  site 34 54 call "test" unverified
+  site 38 3 branch "ConditionalExpression" unverified
+  site 38 3 helper "valid" unverified
+  site 38 17 helper "answer" unverified
+  site 38 39 helper "pick" unverified
+  site 38 53 helper "bad" unverified
+  site 43 23 helper "route chatlistInvites" unverified
+  site 45 12 helper "validFolderId" unverified
+  site 49 22 helper "route chatlistExport" unverified
+  site 52 7 branch "LogicalExpression" unverified
+  site 52 7 branch "LogicalExpression" unverified
+  site 52 7 helper "validFolderId" unverified
+  site 53 7 helper "validLinkTitle" unverified
+  site 54 7 helper "validChats" unverified
+  site 58 27 helper "route chatlistInviteEdit" unverified
+  site 61 7 branch "LogicalExpression" unverified
+  site 61 7 branch "LogicalExpression" unverified
+  site 61 7 branch "LogicalExpression" unverified
+  site 61 7 branch "LogicalExpression" unverified
+  site 61 7 helper "validFolderId" unverified
+  site 62 7 helper "slugOk" unverified
+  site 63 7 helper "validLinkTitle" unverified
+  site 64 8 branch "LogicalExpression" unverified
+  site 64 33 helper "validChats" unverified
+  site 65 8 branch "LogicalExpression" unverified
+  site 69 29 helper "route chatlistInviteDelete" unverified
+  site 71 12 branch "LogicalExpression" unverified
+  site 71 12 helper "validFolderId" unverified
+  site 71 35 helper "slugOk" unverified
+  site 75 21 helper "route chatlistCheck" unverified
+  site 77 12 helper "slugOk" unverified
+  site 81 20 helper "route chatlistJoin" unverified
+  site 83 12 branch "LogicalExpression" unverified
+  site 83 12 helper "slugOk" unverified
+  site 83 30 helper "validChats" unverified
+  site 87 33 helper "route chatlistLeaveSuggestions" unverified
+  site 89 12 helper "validFolderId" unverified
+  site 93 21 helper "route chatlistLeave" unverified
+  site 95 12 branch "LogicalExpression" unverified
+  site 95 12 helper "validFolderId" unverified
+  site 95 35 helper "validChats" unverified
+module js/src/server/routes-telegram-checklist-stats.js 3601285138549580182a2d52f0662ff5dbb18e65
+  site 32 26 branch "LogicalExpression" unverified
+  site 32 26 call "isInteger" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 32 call "trim" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 3 call "isArray" unverified
+  site 41 3 call "every" unverified
+  site 41 25 helper "textOk" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 branch "LogicalExpression" unverified
+  site 44 3 call "test" unverified
+  site 44 13 helper "String" unverified
+  site 44 20 branch "LogicalExpression" unverified
+  site 45 3 helper "textOk" unverified
+  site 46 3 helper "validTasks" unverified
+  site 49 3 helper "validSendAs" unverified
+  site 50 4 branch "LogicalExpression" unverified
+  site 51 4 branch "LogicalExpression" unverified
+  site 51 36 helper "validSchedule" unverified
+  site 55 7 branch "ConditionalExpression" unverified
+  site 56 6 helper "paidField" unverified
+  site 57 7 branch "ConditionalExpression" unverified
+  site 58 7 branch "ConditionalExpression" unverified
+  site 65 3 branch "ConditionalExpression" unverified
+  site 65 3 branch "LogicalExpression" unverified
+  site 65 62 helper "ask" unverified
+  site 67 23 helper "String" unverified
+  site 67 30 branch "LogicalExpression" unverified
+  site 70 3 handler "send-todo" unverified
+  site 71 5 helper "answer sendTodo" unverified
+  site 71 33 helper "validTodo" unverified
+  site 72 23 helper "Number" unverified
+  site 73 14 call "sendTodo" unverified
+  site 75 16 call "trim" unverified
+  site 76 16 call "map" unverified
+  site 76 35 call "trim" unverified
+  site 79 18 branch "ConditionalExpression" unverified
+  site 79 18 helper "positive" unverified
+  site 80 19 branch "ConditionalExpression" unverified
+  site 81 12 helper "whenOf" unverified
+  site 84 3 handler "todo-append" unverified
+  site 85 5 helper "answer appendTodo" unverified
+  site 88 7 branch "LogicalExpression" unverified
+  site 88 7 branch "LogicalExpression" unverified
+  site 88 7 call "test" unverified
+  site 88 17 helper "chatOf" unverified
+  site 88 31 helper "positive" unverified
+  site 88 49 helper "validTasks" unverified
+  site 90 9 call "appendTodo" unverified
+  site 93 18 call "map" unverified
+  site 93 37 call "trim" unverified
+  site 96 3 handler "reaction-report" unverified
+  site 97 5 helper "answer reportReaction" unverified
+  site 100 7 branch "LogicalExpression" unverified
+  site 100 7 branch "LogicalExpression" unverified
+  site 100 7 call "test" unverified
+  site 100 17 helper "chatOf" unverified
+  site 100 31 helper "positive" unverified
+  site 100 49 call "test" unverified
+  site 100 61 helper "String" unverified
+  site 101 13 call "reportReaction" unverified
+  site 103 3 handler "message-stats" unverified
+  site 104 5 helper "answer messageStats" unverified
+  site 107 7 branch "LogicalExpression" unverified
+  site 107 7 call "test" unverified
+  site 107 20 helper "chatOf" unverified
+  site 107 34 helper "positive" unverified
+  site 108 13 call "messageStats" unverified
+  site 110 3 handler "public-forwards" unverified
+  site 111 5 helper "answer publicForwards" unverified
+  site 114 7 branch "LogicalExpression" unverified
+  site 114 7 branch "LogicalExpression" unverified
+  site 114 7 call "test" unverified
+  site 114 20 helper "chatOf" unverified
+  site 115 9 helper "positive" unverified
+  site 116 10 branch "LogicalExpression" unverified
+  site 117 12 branch "LogicalExpression" unverified
+  site 119 9 call "publicForwards" unverified
+  site 122 15 branch "ConditionalExpression" unverified
+  site 125 3 handler "stars-revenue" unverified
+  site 126 5 helper "answer starsRevenue" unverified
+  site 129 7 branch "LogicalExpression" unverified
+  site 129 7 call "test" unverified
+  site 129 20 helper "chatOf" unverified
+  site 129 34 call "test" unverified
+  site 129 44 helper "chatOf" unverified
+  site 130 13 call "starsRevenue" unverified
+module js/src/server/routes-telegram-cloud-themes.js a5bbfb216a3a61e0b13394c3d78db460d2297eec
+  site 22 3 branch "ConditionalExpression" unverified
+  site 23 19 dynamic "method" unverified
+  site 27 3 branch "IfStatement" unverified
+  site 27 7 branch "LogicalExpression" unverified
+  site 31 3 branch "IfStatement" unverified
+  site 34 3 branch "IfStatement" unverified
+  site 34 7 branch "LogicalExpression" unverified
+  site 34 7 call "test" unverified
+  site 34 19 helper "String" unverified
+  site 34 26 branch "LogicalExpression" unverified
+  site 34 45 call "test" unverified
+  site 37 10 branch "ConditionalExpression" unverified
+  site 37 10 call "test" unverified
+  site 37 20 helper "String" unverified
+  site 37 27 branch "LogicalExpression" unverified
+  site 41 3 handler "cloud-themes" unverified
+  site 42 5 branch "ConditionalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 43 9 helper "call cloudThemes" unverified
+  site 45 3 handler "cloud-theme" unverified
+  site 46 5 branch "ConditionalExpression" unverified
+  site 46 5 call "test" unverified
+  site 46 15 helper "String" unverified
+  site 46 22 branch "LogicalExpression" unverified
+  site 47 9 helper "call cloudTheme" unverified
+  site 49 3 handler "cloud-theme-install" unverified
+  site 50 20 helper "installBody" unverified
+  site 51 12 branch "ConditionalExpression" unverified
+  site 51 21 helper "call installCloudTheme" unverified
+  site 53 3 handler "translations-toggle" unverified
+  site 54 5 branch "ConditionalExpression" unverified
+  site 54 5 branch "LogicalExpression" unverified
+  site 54 5 call "test" unverified
+  site 54 15 helper "String" unverified
+  site 54 22 branch "LogicalExpression" unverified
+  site 55 9 helper "call toggleTranslations" unverified
+  site 56 17 helper "String" unverified
+module js/src/server/routes-telegram-common-chats.js ea500e50a4eb8cb1093786d21f6e3f5705d949f5
+  site 12 3 handler "common-chats" unverified
+  site 13 5 branch "ConditionalExpression" unverified
+  site 13 5 branch "LogicalExpression" unverified
+  site 13 5 branch "LogicalExpression" unverified
+  site 13 5 call "test" unverified
+  site 13 15 helper "String" unverified
+  site 13 22 branch "LogicalExpression" unverified
+  site 14 6 branch "LogicalExpression" unverified
+  site 14 34 call "test" unverified
+  site 14 44 helper "String" unverified
+  site 18 17 call "commonChats" unverified
+  site 20 17 branch "ConditionalExpression" unverified
+  site 20 58 helper "String" unverified
+module js/src/server/routes-telegram-contact-extras.js e7b66cadd9998b6b25665aacea6d46af5ea53781
+  site 37 21 call "test" unverified
+  site 37 31 helper "String" unverified
+  site 37 38 branch "LogicalExpression" unverified
+  site 38 21 branch "LogicalExpression" unverified
+  site 42 19 helper "route contactNote" unverified
+  site 45 12 branch "LogicalExpression" unverified
+  site 45 12 branch "LogicalExpression" unverified
+  site 45 12 helper "user" unverified
+  site 46 21 helper "String" unverified
+  site 48 20 helper "route contactToken" unverified
+  site 49 25 helper "route contactTokenOpen" unverified
+  site 52 12 branch "LogicalExpression" unverified
+  site 52 43 call "test" unverified
+  site 55 20 helper "route phoneResolve" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 60 7 call "test" unverified
+  site 60 25 call "replace" unverified
+  site 63 20 helper "route contactPhoto" unverified
+  site 67 7 branch "LogicalExpression" unverified
+  site 67 7 branch "LogicalExpression" unverified
+  site 67 7 helper "user" unverified
+  site 68 7 call "includes" unverified
+  site 69 8 branch "ConditionalExpression" unverified
+  site 71 11 branch "LogicalExpression" unverified
+  site 71 42 call "test" unverified
+  site 72 21 helper "String" unverified
+  site 74 23 helper "route birthdaySuggest" unverified
+  site 77 12 branch "LogicalExpression" unverified
+  site 77 12 branch "LogicalExpression" unverified
+  site 77 12 helper "user" unverified
+  site 77 23 call "isInteger" unverified
+  site 77 50 call "isInteger" unverified
+  site 78 46 helper "String" unverified
+  site 80 21 helper "route savedContacts" unverified
+  site 81 27 helper "route savedContactsReset" unverified
+  site 87 25 helper "route blockFromReplies" unverified
+  site 91 7 branch "LogicalExpression" unverified
+  site 91 7 branch "LogicalExpression" unverified
+  site 91 7 branch "LogicalExpression" unverified
+  site 91 7 helper "validMsgId" unverified
+  site 92 7 helper "flag" unverified
+  site 93 7 helper "flag" unverified
+  site 94 7 helper "flag" unverified
+module js/src/server/routes-telegram-contacts.js c1e51af6db76c1ccd5c0e1d8dbe80ab48df99a1a
+  site 16 3 handler "contact-statuses" unverified
+  site 17 5 branch "ConditionalExpression" unverified
+  site 18 21 call "contactStatuses" unverified
+  site 20 3 handler "message-read-time" unverified
+  site 21 5 branch "ConditionalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 5 call "test" unverified
+  site 21 15 helper "String" unverified
+  site 21 22 branch "LogicalExpression" unverified
+  site 22 5 call "isInteger" unverified
+  site 27 17 call "messageReadTime" unverified
+  site 28 19 helper "String" unverified
+module js/src/server/routes-telegram-drafts-calendar.js dd075e89898801dacf5fd990b03902eb3d0ebe30
+  site 25 3 branch "ConditionalExpression" unverified
+  site 25 3 helper "has" unverified
+  site 25 36 dynamic "name" unverified
+  site 25 55 helper "bad" unverified
+  site 28 18 helper "plain syncDrafts" unverified
+  site 29 19 helper "plain clearAllDrafts" unverified
+  site 30 16 helper "plain topPeers" unverified
+  site 31 3 handler "calendar" unverified
+  site 32 5 branch "ConditionalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 call "test" unverified
+  site 32 15 helper "String" unverified
+  site 32 22 branch "LogicalExpression" unverified
+  site 33 6 branch "LogicalExpression" unverified
+  site 33 35 call "includes" unverified
+  site 34 6 branch "LogicalExpression" unverified
+  site 35 8 branch "LogicalExpression" unverified
+  site 35 8 call "isInteger" unverified
+  site 36 5 helper "has calendar" unverified
+  site 39 17 call "calendar" unverified
+  site 40 19 helper "String" unverified
+  site 41 17 branch "ConditionalExpression" unverified
+  site 42 17 branch "ConditionalExpression" unverified
+  site 45 9 helper "bad" unverified
+  site 46 3 handler "top-peers-remove" unverified
+  site 47 5 branch "ConditionalExpression" unverified
+  site 47 5 branch "LogicalExpression" unverified
+  site 47 5 call "test" unverified
+  site 47 15 helper "String" unverified
+  site 47 22 branch "LogicalExpression" unverified
+  site 47 43 helper "has removeTopPeer" unverified
+  site 48 21 call "removeTopPeer" unverified
+  site 48 51 helper "String" unverified
+  site 49 9 helper "bad" unverified
+  site 50 3 handler "top-peers-toggle" unverified
+  site 51 5 branch "ConditionalExpression" unverified
+  site 51 5 branch "LogicalExpression" unverified
+  site 51 42 helper "has setTopPeers" unverified
+  site 52 21 call "setTopPeers" unverified
+  site 53 9 helper "bad" unverified
+module js/src/server/routes-telegram-effects.js 9f553e7c25052745e5c74f0a424437403fc3ef49
+  site 14 3 branch "LogicalExpression" unverified
+  site 15 4 branch "LogicalExpression" unverified
+  site 15 34 call "test" unverified
+  site 18 3 handler "effects" unverified
+  site 19 5 branch "ConditionalExpression" unverified
+  site 20 21 call "availableEffects" unverified
+module js/src/server/routes-telegram-emoji-groups.js 631961e9134dec3fba0a17e4f832ca216bf1e6a6
+  site 14 23 helper "route emojiPanelInfo" unverified
+  site 17 12 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-emoji-status.js ad70247f01ed81ebcc5d86c1ea98be8d1b6318bc
+  site 19 43 call "now" unverified
+  site 20 3 branch "LogicalExpression" unverified
+  site 21 4 branch "LogicalExpression" unverified
+  site 21 4 branch "LogicalExpression" unverified
+  site 21 4 call "isInteger" unverified
+  site 28 3 branch "IfStatement" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 33 5 call "test" unverified
+  site 34 5 helper "validUntil" unverified
+  site 39 3 handler "emoji-statuses" unverified
+  site 40 5 branch "ConditionalExpression" unverified
+  site 41 21 call "emojiStatuses" unverified
+  site 43 3 handler "emoji-status-set" unverified
+  site 44 5 branch "ConditionalExpression" unverified
+  site 44 5 branch "LogicalExpression" unverified
+  site 44 5 helper "validSet" unverified
+  site 47 17 call "emojiStatusSet" unverified
+  site 49 17 branch "ConditionalExpression" unverified
+module js/src/server/routes-telegram-ephemeral.js 11615a81140e0a3f0ff0221d3d035ba5bcad44e2
+  site 24 3 branch "IfStatement" unverified
+  site 24 8 helper "fromApp" unverified
+  site 25 12 branch "LogicalExpression" unverified
+  site 25 12 helper "json" unverified
+  site 27 16 branch "LogicalExpression" unverified
+  site 27 16 call "get" unverified
+  site 28 3 branch "IfStatement" unverified
+  site 28 7 branch "LogicalExpression" unverified
+  site 28 8 call "test" unverified
+  site 29 28 helper "invalid" unverified
+  site 30 12 branch "LogicalExpression" unverified
+  site 30 12 helper "json" unverified
+  site 32 10 branch "LogicalExpression" unverified
+  site 32 10 helper "json" unverified
+  site 32 31 call "ephemeralMessages" unverified
+  site 38 25 helper "route ephemeralCallback" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 call "test" unverified
+  site 42 17 helper "String" unverified
+  site 42 24 branch "LogicalExpression" unverified
+  site 43 7 call "isInteger" unverified
+  site 45 7 call "test" unverified
+  site 45 17 helper "String" unverified
+  site 45 24 branch "LogicalExpression" unverified
+  site 46 21 helper "String" unverified
+  site 46 53 helper "String" unverified
+module js/src/server/routes-telegram-export.js 92106557e747e061c599815d2d9804be737e3d8c
+  site 32 3 branch "ConditionalExpression" unverified
+  site 33 19 dynamic "method" unverified
+  site 34 7 helper "bad" unverified
+  site 37 22 helper "plain exportDefaults" unverified
+  site 38 3 handler "export-start" unverified
+  site 39 5 branch "ConditionalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 39 5 helper "parseExport" unverified
+  site 42 21 call "exportStart" unverified
+  site 43 9 helper "bad" unverified
+  site 44 20 helper "plain exportStatus" unverified
+  site 45 20 helper "plain exportCancel" unverified
+  site 46 20 helper "plain exportReveal" unverified
+module js/src/server/routes-telegram-files.js 23e87a155d6dedaf909cde42f63cef184dc9e642
+  site 48 5 branch "LogicalExpression" unverified
+  site 48 5 branch "LogicalExpression" unverified
+  site 48 5 branch "LogicalExpression" unverified
+  site 51 5 helper "classifyOrigin" unverified
+  site 59 18 branch "LogicalExpression" unverified
+  site 61 3 branch "IfStatement" unverified
+  site 61 7 branch "LogicalExpression" unverified
+  site 61 8 call "has" unverified
+  site 62 5 call "add" unverified
+  site 63 5 call "log" unverified
+  site 67 13 branch "LogicalExpression" unverified
+  site 68 13 branch "LogicalExpression" unverified
+  site 70 16 helper "classifyOrigin" unverified
+  site 70 36 branch "LogicalExpression" unverified
+  site 73 10 branch "LogicalExpression" unverified
+  site 73 10 helper "json" unverified
+  site 78 3 branch "IfStatement" unverified
+  site 78 8 helper "fromApp" unverified
+  site 79 12 helper "refuse media" unverified
+  site 81 3 branch "IfStatement" unverified
+  site 82 12 branch "LogicalExpression" unverified
+  site 82 12 helper "json" unverified
+  site 85 24 call "media" unverified
+  site 86 11 call "get" unverified
+  site 87 9 helper "Number" unverified
+  site 87 16 call "get" unverified
+  site 88 11 branch "LogicalExpression" unverified
+  site 88 11 call "get" unverified
+  site 90 11 helper "Number" unverified
+  site 90 18 branch "LogicalExpression" unverified
+  site 90 18 call "get" unverified
+  site 92 11 branch "LogicalExpression" unverified
+  site 92 11 call "get" unverified
+  site 94 3 branch "IfStatement" unverified
+  site 95 12 branch "LogicalExpression" unverified
+  site 95 12 helper "json" unverified
+  site 97 3 call "writeHead" unverified
+  site 98 21 branch "LogicalExpression" unverified
+  site 104 3 call "end" unverified
+  site 111 3 branch "IfStatement" unverified
+  site 111 8 helper "fromApp" unverified
+  site 112 12 helper "refuse sticker" unverified
+  site 114 3 branch "IfStatement" unverified
+  site 115 12 branch "LogicalExpression" unverified
+  site 115 12 helper "json" unverified
+  site 118 24 call "stickerPicture" unverified
+  site 119 9 call "get" unverified
+  site 120 10 call "get" unverified
+  site 121 11 call "get" unverified
+  site 123 3 branch "IfStatement" unverified
+  site 124 12 branch "LogicalExpression" unverified
+  site 124 12 helper "json" unverified
+  site 126 3 call "writeHead" unverified
+  site 127 21 branch "LogicalExpression" unverified
+  site 130 22 branch "ConditionalExpression" unverified
+  site 130 22 call "get" unverified
+  site 135 3 call "end" unverified
+  site 142 3 branch "IfStatement" unverified
+  site 142 8 helper "fromApp" unverified
+  site 143 12 helper "refuse" unverified
+  site 145 3 branch "IfStatement" unverified
+  site 146 12 branch "LogicalExpression" unverified
+  site 146 12 helper "json" unverified
+  site 149 3 branch "IfStatement" unverified
+  site 149 8 call "test" unverified
+  site 149 26 branch "LogicalExpression" unverified
+  site 149 26 call "get" unverified
+  site 150 12 branch "LogicalExpression" unverified
+  site 150 12 helper "json" unverified
+  site 152 19 call "then" unverified
+  site 152 19 call "resolve" unverified
+  site 153 5 call "customEmojiPicture" unverified
+  site 154 11 call "get" unverified
+  site 155 13 call "get" unverified
+  site 158 24 helper "answerSoon" unverified
+  site 159 3 branch "IfStatement" unverified
+  site 160 5 call "setHeader" unverified
+  site 161 5 call "setHeader" unverified
+  site 162 12 branch "LogicalExpression" unverified
+  site 162 12 helper "json" unverified
+  site 164 3 branch "IfStatement" unverified
+  site 165 12 branch "LogicalExpression" unverified
+  site 165 12 helper "json" unverified
+  site 167 3 call "writeHead" unverified
+  site 168 21 branch "LogicalExpression" unverified
+  site 173 3 call "end" unverified
+  site 179 3 branch "IfStatement" unverified
+  site 179 8 helper "fromApp" unverified
+  site 180 12 helper "refuse map" unverified
+  site 182 10 helper "answerMap" unverified
+  site 187 17 call "exec" unverified
+  site 187 44 call "trim" unverified
+  site 187 44 helper "String" unverified
+  site 187 51 branch "LogicalExpression" unverified
+  site 188 3 branch "IfStatement" unverified
+  site 188 7 branch "LogicalExpression" unverified
+  site 188 18 branch "LogicalExpression" unverified
+  site 193 3 branch "IfStatement" unverified
+  site 194 13 call "max" unverified
+  site 194 32 helper "Number" unverified
+  site 197 13 helper "Number" unverified
+  site 198 11 branch "ConditionalExpression" unverified
+  site 198 40 call "min" unverified
+  site 198 49 helper "Number" unverified
+  site 200 10 branch "ConditionalExpression" unverified
+  site 200 10 branch "LogicalExpression" unverified
+  site 207 3 branch "IfStatement" unverified
+  site 207 7 branch "LogicalExpression" unverified
+  site 207 20 call "test" unverified
+  site 207 44 branch "LogicalExpression" unverified
+  site 210 17 call "slice" unverified
+  site 210 17 call "replace" unverified
+  site 210 17 helper "String" unverified
+  site 210 24 branch "LogicalExpression" unverified
+  site 213 17 call "replace" unverified
+  site 215 81 helper "encodeURIComponent" unverified
+  site 224 21 branch "LogicalExpression" unverified
+  site 229 3 branch "IfStatement" unverified
+  site 230 19 helper "byteRange" unverified
+  site 231 5 branch "IfStatement" unverified
+  site 232 7 call "writeHead" unverified
+  site 233 7 call "end" unverified
+  site 237 5 call "writeHead" unverified
+  site 242 5 call "end" unverified
+  site 242 13 call "subarray" unverified
+  site 245 3 call "writeHead" unverified
+  site 246 3 call "end" unverified
+  site 253 3 branch "IfStatement" unverified
+  site 254 12 branch "LogicalExpression" unverified
+  site 254 12 helper "json" unverified
+  site 256 3 branch "IfStatement" unverified
+  site 257 12 branch "LogicalExpression" unverified
+  site 257 12 helper "json" unverified
+  site 259 17 branch "ConditionalExpression" unverified
+  site 260 7 helper "dispositionOf" unverified
+  site 260 29 call "get" unverified
+  site 262 10 helper "sendBytes" unverified
+  site 268 3 branch "IfStatement" unverified
+  site 268 8 helper "fromApp" unverified
+  site 269 12 helper "refuse file" unverified
+  site 271 3 branch "IfStatement" unverified
+  site 272 12 branch "LogicalExpression" unverified
+  site 272 12 helper "json" unverified
+  site 275 16 branch "LogicalExpression" unverified
+  site 275 16 call "get" unverified
+  site 276 3 branch "IfStatement" unverified
+  site 276 7 branch "LogicalExpression" unverified
+  site 276 16 call "test" unverified
+  site 277 12 branch "LogicalExpression" unverified
+  site 277 12 helper "json" unverified
+  site 279 24 call "file" unverified
+  site 280 11 call "get" unverified
+  site 281 9 helper "Number" unverified
+  site 281 16 call "get" unverified
+  site 282 9 branch "ConditionalExpression" unverified
+  site 284 10 helper "answerFile" unverified
+  site 284 46 helper "Boolean" unverified
+  site 290 3 branch "IfStatement" unverified
+  site 290 8 helper "fromApp" unverified
+  site 291 12 helper "refuse story" unverified
+  site 293 3 branch "IfStatement" unverified
+  site 294 12 branch "LogicalExpression" unverified
+  site 294 12 helper "json" unverified
+  site 297 16 branch "LogicalExpression" unverified
+  site 297 16 call "get" unverified
+  site 298 14 branch "LogicalExpression" unverified
+  site 298 14 call "get" unverified
+  site 299 3 branch "IfStatement" unverified
+  site 299 7 branch "LogicalExpression" unverified
+  site 299 8 call "test" unverified
+  site 299 38 call "test" unverified
+  site 300 12 branch "LogicalExpression" unverified
+  site 300 12 helper "json" unverified
+  site 302 24 call "storyMedia" unverified
+  site 302 61 helper "Number" unverified
+  site 303 3 branch "IfStatement" unverified
+  site 304 12 branch "LogicalExpression" unverified
+  site 304 12 helper "json" unverified
+  site 306 10 helper "sendBytes" unverified
+  site 313 15 helper "Symbol later" unverified
+  site 320 13 call "setTimeout" unverified
+  site 320 41 helper "resolve" unverified
+  site 322 10 call "finally" unverified
+  site 322 10 call "race" unverified
+  site 323 5 call "clearTimeout" unverified
+  site 329 3 branch "IfStatement" unverified
+  site 329 8 helper "fromApp" unverified
+  site 330 12 helper "refuse avatar" unverified
+  site 332 3 branch "IfStatement" unverified
+  site 333 12 branch "LogicalExpression" unverified
+  site 333 12 helper "json" unverified
+  site 336 19 call "then" unverified
+  site 336 19 call "resolve" unverified
+  site 337 5 call "avatar" unverified
+  site 338 13 call "get" unverified
+  site 339 13 branch "ConditionalExpression" unverified
+  site 339 13 call "get" unverified
+  site 340 13 call "get" unverified
+  site 341 12 call "get" unverified
+  site 344 24 helper "answerSoon" unverified
+  site 345 3 branch "IfStatement" unverified
+  site 345 7 branch "LogicalExpression" unverified
+  site 348 5 call "setHeader" unverified
+  site 349 5 call "setHeader" unverified
+  site 350 12 branch "LogicalExpression" unverified
+  site 350 12 helper "json" unverified
+  site 352 3 branch "IfStatement" unverified
+  site 354 5 call "setHeader" unverified
+  site 355 12 branch "LogicalExpression" unverified
+  site 355 12 helper "json" unverified
+  site 357 3 call "writeHead" unverified
+  site 358 21 branch "LogicalExpression" unverified
+  site 364 3 call "end" unverified
+  site 370 3 branch "IfStatement" unverified
+  site 371 12 branch "LogicalExpression" unverified
+  site 371 12 helper "json" unverified
+  site 374 22 call "chatInfo" unverified
+  site 374 47 call "get" unverified
+  site 375 10 branch "ConditionalExpression" unverified
+  site 376 8 branch "LogicalExpression" unverified
+  site 376 8 helper "json" unverified
+  site 377 8 branch "LogicalExpression" unverified
+  site 377 8 helper "json" unverified
+  site 382 3 branch "IfStatement" unverified
+  site 383 12 branch "LogicalExpression" unverified
+  site 383 12 helper "json" unverified
+  site 387 5 branch "LogicalExpression" unverified
+  site 387 5 helper "json" unverified
+  site 390 13 call "unreadMarks" unverified
+  site 391 15 call "get" unverified
+  site 392 15 call "get" unverified
+  site 401 3 branch "IfStatement" unverified
+  site 401 8 helper "fromApp" unverified
+  site 402 12 helper "refuse" unverified
+  site 404 3 branch "IfStatement" unverified
+  site 405 12 branch "LogicalExpression" unverified
+  site 405 12 helper "json" unverified
+  site 408 3 branch "IfStatement" unverified
+  site 408 8 call "test" unverified
+  site 408 26 branch "LogicalExpression" unverified
+  site 408 26 call "get" unverified
+  site 409 12 branch "LogicalExpression" unverified
+  site 409 12 helper "json" unverified
+  site 411 24 call "linkPreviewPhoto" unverified
+  site 411 55 call "get" unverified
+  site 412 3 branch "IfStatement" unverified
+  site 413 12 branch "LogicalExpression" unverified
+  site 413 12 helper "json" unverified
+  site 415 3 call "writeHead" unverified
+  site 416 21 branch "LogicalExpression" unverified
+  site 421 3 call "end" unverified
+module js/src/server/routes-telegram-folder-edit.js 7b8dbcc4ab4889b4ab51ec372c97a5fee062ae31
+  site 19 3 branch "ConditionalExpression" unverified
+  site 20 19 dynamic "name" unverified
+  site 21 7 helper "bad" unverified
+  site 24 3 handler "folder-save" unverified
+  site 25 5 branch "ConditionalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 helper "validFolder" unverified
+  site 25 34 branch "LogicalExpression" unverified
+  site 25 59 helper "validId" unverified
+  site 26 9 helper "answer folderSave" unverified
+  site 27 9 helper "bad" unverified
+  site 28 3 handler "folder-delete" unverified
+  site 29 5 branch "ConditionalExpression" unverified
+  site 29 5 helper "validId" unverified
+  site 30 9 helper "answer folderDelete" unverified
+  site 31 9 helper "bad" unverified
+  site 32 3 handler "folders-reorder" unverified
+  site 33 5 branch "ConditionalExpression" unverified
+  site 33 5 branch "LogicalExpression" unverified
+  site 33 5 branch "LogicalExpression" unverified
+  site 33 5 call "isArray" unverified
+  site 35 5 call "every" unverified
+  site 35 29 branch "LogicalExpression" unverified
+  site 35 40 helper "validId" unverified
+  site 36 9 helper "answer foldersReorder" unverified
+  site 37 9 helper "bad" unverified
+  site 38 3 handler "folders-suggested" unverified
+  site 39 5 helper "answer foldersSuggested" unverified
+module js/src/server/routes-telegram-forum-view.js da31564dd7102c9ec2e58eeeafa2fb840f0ccc86
+  site 13 3 handler "forum-view" unverified
+  site 14 5 branch "ConditionalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 call "test" unverified
+  site 14 18 helper "String" unverified
+  site 14 25 branch "LogicalExpression" unverified
+  site 19 17 call "forumView" unverified
+  site 20 19 helper "String" unverified
+module js/src/server/routes-telegram-games.js a766000e83c81630742da5902b5734dde2241d89
+  site 12 3 handler "game-scores" unverified
+  site 13 5 branch "ConditionalExpression" unverified
+  site 13 5 branch "LogicalExpression" unverified
+  site 13 5 branch "LogicalExpression" unverified
+  site 13 5 branch "LogicalExpression" unverified
+  site 13 5 call "test" unverified
+  site 13 15 helper "String" unverified
+  site 13 22 branch "LogicalExpression" unverified
+  site 14 5 call "isInteger" unverified
+  site 17 21 call "gameHighScores" unverified
+module js/src/server/routes-telegram-gift-send.js 68d4b3cacfe9cef00d9a0686e15c9bd35847ebb9
+  site 20 3 handler "gift-catalogue" unverified
+  site 21 5 branch "ConditionalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 6 branch "LogicalExpression" unverified
+  site 23 21 call "giftCatalogue" unverified
+  site 24 9 helper "bad" unverified
+  site 25 3 handler "gift-send" unverified
+  site 26 5 branch "ConditionalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 branch "LogicalExpression" unverified
+  site 26 5 call "test" unverified
+  site 26 23 helper "String" unverified
+  site 26 30 branch "LogicalExpression" unverified
+  site 27 5 call "test" unverified
+  site 27 23 helper "String" unverified
+  site 27 30 branch "LogicalExpression" unverified
+  site 28 5 call "isInteger" unverified
+  site 30 6 branch "LogicalExpression" unverified
+  site 31 8 branch "LogicalExpression" unverified
+  site 32 6 branch "LogicalExpression" unverified
+  site 36 17 call "giftSend" unverified
+  site 37 19 helper "String" unverified
+  site 38 19 helper "String" unverified
+  site 40 17 branch "ConditionalExpression" unverified
+  site 41 17 branch "ConditionalExpression" unverified
+  site 44 9 helper "bad" unverified
+module js/src/server/routes-telegram-gifts-manage.js 8cc02ae84632f75f9df85e7fd49bc11db4c0589b
+  site 34 22 branch "LogicalExpression" unverified
+  site 34 22 call "isInteger" unverified
+  site 37 3 branch "ConditionalExpression" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 helper "valid" unverified
+  site 38 19 dynamic "method" unverified
+  site 38 35 helper "pass" unverified
+  site 39 7 helper "bad" unverified
+  site 41 41 helper "refOf" unverified
+  site 41 54 helper "extra" unverified
+  site 44 19 helper "call giftConvert" unverified
+  site 50 27 helper "call giftUpgradePreview" unverified
+  site 52 12 call "test" unverified
+  site 52 22 helper "String" unverified
+  site 52 29 branch "LogicalExpression" unverified
+  site 53 23 helper "String" unverified
+  site 56 19 helper "call giftUpgrade" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 helper "validRef" unverified
+  site 60 7 helper "price" unverified
+  site 61 8 branch "LogicalExpression" unverified
+  site 62 5 helper "withRef" unverified
+  site 64 11 branch "ConditionalExpression" unverified
+  site 68 20 helper "call giftTransfer" unverified
+  site 70 12 branch "LogicalExpression" unverified
+  site 70 12 branch "LogicalExpression" unverified
+  site 70 12 helper "validRef" unverified
+  site 70 27 helper "price" unverified
+  site 70 45 call "test" unverified
+  site 70 55 helper "String" unverified
+  site 70 62 branch "LogicalExpression" unverified
+  site 71 5 helper "withRef" unverified
+  site 71 27 helper "String" unverified
+  site 74 15 helper "call giftPin" unverified
+  site 77 7 branch "LogicalExpression" unverified
+  site 77 7 branch "LogicalExpression" unverified
+  site 77 7 branch "LogicalExpression" unverified
+  site 77 7 call "test" unverified
+  site 77 27 helper "String" unverified
+  site 77 34 branch "LogicalExpression" unverified
+  site 78 7 call "isArray" unverified
+  site 80 7 call "every" unverified
+  site 80 29 helper "validRef" unverified
+  site 82 13 helper "String" unverified
+  site 83 13 call "map" unverified
+  site 84 9 branch "ConditionalExpression" unverified
+  site 85 24 helper "String" unverified
+  site 91 18 helper "call giftUnique" unverified
+  site 93 12 branch "LogicalExpression" unverified
+  site 93 42 call "test" unverified
+  site 94 21 helper "String" unverified
+  site 97 22 helper "call giftCodeCheck" unverified
+  site 99 12 branch "LogicalExpression" unverified
+  site 99 42 call "test" unverified
+  site 100 21 helper "String" unverified
+  site 103 22 helper "call giftCodeApply" unverified
+  site 105 12 branch "LogicalExpression" unverified
+  site 105 42 call "test" unverified
+  site 106 21 helper "String" unverified
+module js/src/server/routes-telegram-group-extras.js 92c1c4a62cc623bd6b743f4d72dd74774911b2a2
+  site 33 24 helper "route groupStickerSet" unverified
+  site 36 12 branch "LogicalExpression" unverified
+  site 36 41 helper "validGroupSet" unverified
+  site 39 20 helper "route reorderTopics" unverified
+  site 42 12 branch "LogicalExpression" unverified
+  site 42 12 call "test" unverified
+  site 42 25 helper "String" unverified
+  site 42 32 branch "LogicalExpression" unverified
+  site 42 50 helper "Boolean" unverified
+  site 42 58 helper "pinOrderOf" unverified
+  site 45 23 helper "route chatlistUpdates" unverified
+  site 48 12 helper "validFolderId" unverified
+  site 51 28 helper "route chatlistUpdatesJoin" unverified
+  site 54 12 branch "LogicalExpression" unverified
+  site 54 12 helper "validFolderId" unverified
+  site 54 35 helper "validChats" unverified
+  site 57 28 helper "route chatlistUpdatesHide" unverified
+  site 60 12 helper "validFolderId" unverified
+  site 63 21 helper "route contactSignUpGet" unverified
+  site 69 25 helper "route contactSignUpSet" unverified
+module js/src/server/routes-telegram-hashtags.js 6eeaa325a1df4147db15b01d9e33368cf6704864
+  site 27 3 branch "LogicalExpression" unverified
+  site 27 3 branch "LogicalExpression" unverified
+  site 27 3 branch "LogicalExpression" unverified
+  site 27 3 call "test" unverified
+  site 27 12 helper "String" unverified
+  site 27 19 branch "LogicalExpression" unverified
+  site 28 3 call "includes" unverified
+  site 29 4 branch "LogicalExpression" unverified
+  site 29 29 call "test" unverified
+  site 29 39 helper "String" unverified
+  site 29 46 branch "LogicalExpression" unverified
+  site 30 4 branch "LogicalExpression" unverified
+  site 30 4 branch "LogicalExpression" unverified
+  site 32 6 branch "LogicalExpression" unverified
+  site 32 41 call "test" unverified
+  site 35 3 branch "ConditionalExpression" unverified
+  site 36 7 call "searchChat" unverified
+  site 39 19 branch "LogicalExpression" unverified
+  site 39 19 helper "Number" unverified
+  site 42 7 call "searchTag" unverified
+  site 45 17 branch "LogicalExpression" unverified
+  site 49 3 handler "search-tag" unverified
+  site 50 5 branch "ConditionalExpression" unverified
+  site 50 5 branch "LogicalExpression" unverified
+  site 50 5 branch "LogicalExpression" unverified
+  site 50 5 helper "validTagSearch" unverified
+  site 53 21 helper "searchTag" unverified
+  site 55 3 handler "message-views" unverified
+  site 56 5 branch "ConditionalExpression" unverified
+  site 56 5 branch "LogicalExpression" unverified
+  site 56 5 helper "validViewsRequest" unverified
+  site 59 17 call "messageViews" unverified
+module js/src/server/routes-telegram-inline.js 20016246f159446335017e2115c9443bd4084393
+  site 32 29 branch "LogicalExpression" unverified
+  site 32 57 call "test" unverified
+  site 33 29 branch "LogicalExpression" unverified
+  site 33 57 call "test" unverified
+  site 36 3 branch "LogicalExpression" unverified
+  site 36 3 branch "LogicalExpression" unverified
+  site 39 4 call "test" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 helper "validChat" unverified
+  site 43 3 helper "validSendAs" unverified
+  site 45 3 call "test" unverified
+  site 48 3 helper "plain" unverified
+  site 49 4 branch "LogicalExpression" unverified
+  site 49 25 branch "LogicalExpression" unverified
+  site 49 25 call "isInteger" unverified
+  site 52 3 handler "inline-bot" unverified
+  site 53 5 branch "ConditionalExpression" unverified
+  site 53 5 branch "LogicalExpression" unverified
+  site 53 5 helper "validName" unverified
+  site 54 21 call "inlineBot" unverified
+  site 55 9 helper "bad" unverified
+  site 56 3 handler "inline-results" unverified
+  site 57 5 branch "ConditionalExpression" unverified
+  site 57 5 branch "LogicalExpression" unverified
+  site 57 5 branch "LogicalExpression" unverified
+  site 57 5 branch "LogicalExpression" unverified
+  site 57 5 branch "LogicalExpression" unverified
+  site 57 5 helper "validChat" unverified
+  site 58 5 helper "validName" unverified
+  site 59 5 helper "plain" unverified
+  site 59 11 branch "LogicalExpression" unverified
+  site 60 5 helper "plain" unverified
+  site 60 11 branch "LogicalExpression" unverified
+  site 64 17 call "inlineResults" unverified
+  site 67 20 branch "LogicalExpression" unverified
+  site 68 21 branch "LogicalExpression" unverified
+  site 71 9 helper "bad" unverified
+  site 72 3 handler "inline-send" unverified
+  site 73 21 branch "ConditionalExpression" unverified
+  site 73 57 helper "Number" unverified
+  site 74 5 branch "IfStatement" unverified
+  site 74 9 branch "LogicalExpression" unverified
+  site 74 10 helper "validSend" unverified
+  site 75 14 helper "bad" unverified
+  site 79 13 call "inlineSend" unverified
+  site 84 19 branch "ConditionalExpression" unverified
+  site 85 13 branch "ConditionalExpression" unverified
+  site 86 12 helper "paidField" unverified
+  site 91 3 handler "inline-start-bot" unverified
+  site 92 5 branch "ConditionalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 helper "validName" unverified
+  site 94 5 call "test" unverified
+  site 98 17 call "inlineStartBot" unverified
+  site 103 9 helper "bad" unverified
+module js/src/server/routes-telegram-instant-view.js 34ca93cab8b6ff97ce92978b61a112b0b5922256
+  site 22 3 branch "LogicalExpression" unverified
+  site 23 4 branch "LogicalExpression" unverified
+  site 23 4 branch "LogicalExpression" unverified
+  site 23 4 call "isInteger" unverified
+  site 27 16 branch "LogicalExpression" unverified
+  site 27 16 call "get" unverified
+  site 28 14 branch "LogicalExpression" unverified
+  site 28 14 call "get" unverified
+  site 29 16 call "get" unverified
+  site 30 10 branch "ConditionalExpression" unverified
+  site 30 10 branch "LogicalExpression" unverified
+  site 30 10 branch "LogicalExpression" unverified
+  site 30 10 call "includes" unverified
+  site 30 34 call "test" unverified
+  site 30 50 branch "LogicalExpression" unverified
+  site 38 3 branch "IfStatement" unverified
+  site 38 8 helper "fromApp" unverified
+  site 39 12 branch "LogicalExpression" unverified
+  site 39 12 helper "json" unverified
+  site 41 3 branch "IfStatement" unverified
+  site 42 12 branch "LogicalExpression" unverified
+  site 42 12 helper "json" unverified
+  site 45 17 helper "pictureQuery" unverified
+  site 46 3 branch "IfStatement" unverified
+  site 47 12 branch "LogicalExpression" unverified
+  site 47 12 helper "json" unverified
+  site 49 24 call "instantViewFile" unverified
+  site 50 3 branch "IfStatement" unverified
+  site 51 12 helper "answerFile" unverified
+  site 53 3 branch "IfStatement" unverified
+  site 54 12 branch "LogicalExpression" unverified
+  site 54 12 helper "json" unverified
+  site 56 3 call "writeHead" unverified
+  site 57 21 branch "LogicalExpression" unverified
+  site 62 3 call "end" unverified
+  site 69 3 handler "instant-view" unverified
+  site 70 5 branch "ConditionalExpression" unverified
+  site 70 5 branch "LogicalExpression" unverified
+  site 70 5 branch "LogicalExpression" unverified
+  site 70 5 branch "LogicalExpression" unverified
+  site 71 5 helper "targetOf" unverified
+  site 72 5 helper "validHash" unverified
+  site 76 17 call "instantView" unverified
+  site 78 17 branch "ConditionalExpression" unverified
+module js/src/server/routes-telegram-invite-links.js c76b1325d3da67f2a7a3291a8c42507e5e8f7ef6
+  site 33 26 call "test" unverified
+  site 33 42 helper "String" unverified
+  site 33 49 branch "LogicalExpression" unverified
+  site 34 35 branch "LogicalExpression" unverified
+  site 34 58 helper "test" unverified
+  site 39 3 branch "ConditionalExpression" unverified
+  site 39 3 branch "LogicalExpression" unverified
+  site 39 3 helper "ok" unverified
+  site 40 19 dynamic "method" unverified
+  site 40 35 helper "args" unverified
+  site 45 3 call "fromEntries" unverified
+  site 46 5 call "map" unverified
+  site 46 5 call "filter" unverified
+  site 52 19 helper "route inviteLinks" unverified
+  site 55 7 branch "LogicalExpression" unverified
+  site 55 7 branch "LogicalExpression" unverified
+  site 55 7 branch "LogicalExpression" unverified
+  site 55 7 helper "chatOk" unverified
+  site 56 7 helper "optional" unverified
+  site 57 7 helper "optional" unverified
+  site 58 7 helper "optional" unverified
+  site 61 11 branch "ConditionalExpression" unverified
+  site 62 11 branch "ConditionalExpression" unverified
+  site 64 51 branch "LogicalExpression" unverified
+  site 67 20 helper "route inviteCreate" unverified
+  site 69 12 branch "LogicalExpression" unverified
+  site 69 12 helper "chatOk" unverified
+  site 69 25 helper "validSettings" unverified
+  site 70 32 helper "settings" unverified
+  site 72 18 helper "route inviteEdit" unverified
+  site 75 7 branch "LogicalExpression" unverified
+  site 75 7 branch "LogicalExpression" unverified
+  site 75 7 branch "LogicalExpression" unverified
+  site 75 7 helper "chatOk" unverified
+  site 76 7 helper "validLink" unverified
+  site 77 7 helper "validSettings" unverified
+  site 78 7 helper "optional" unverified
+  site 82 11 branch "ConditionalExpression" unverified
+  site 82 43 helper "settings" unverified
+  site 85 20 helper "route inviteDelete" unverified
+  site 87 12 branch "LogicalExpression" unverified
+  site 87 12 helper "chatOk" unverified
+  site 87 25 helper "validLink" unverified
+  site 90 28 helper "route inviteDeleteRevoked" unverified
+  site 93 23 helper "route inviteImporters" unverified
+  site 96 7 branch "LogicalExpression" unverified
+  site 96 7 branch "LogicalExpression" unverified
+  site 96 7 branch "LogicalExpression" unverified
+  site 96 7 branch "LogicalExpression" unverified
+  site 96 7 helper "chatOk" unverified
+  site 97 7 helper "optional" unverified
+  site 98 7 helper "optional" unverified
+  site 99 8 branch "LogicalExpression" unverified
+  site 100 7 helper "validOffset" unverified
+  site 103 11 branch "ConditionalExpression" unverified
+  site 104 11 branch "ConditionalExpression" unverified
+  site 105 11 branch "ConditionalExpression" unverified
+  site 108 24 helper "route joinRequestHide" unverified
+  site 111 7 branch "LogicalExpression" unverified
+  site 111 7 branch "LogicalExpression" unverified
+  site 111 7 branch "LogicalExpression" unverified
+  site 111 7 helper "chatOk" unverified
+  site 112 7 call "test" unverified
+  site 112 17 helper "String" unverified
+  site 112 24 branch "LogicalExpression" unverified
+  site 113 7 helper "isBool" unverified
+  site 114 7 helper "optional" unverified
+  site 114 37 call "test" unverified
+  site 114 47 helper "String" unverified
+  site 117 13 helper "String" unverified
+  site 119 11 branch "ConditionalExpression" unverified
+  site 121 25 helper "String" unverified
+  site 124 29 helper "route joinRequestsHideAll" unverified
+  site 126 12 branch "LogicalExpression" unverified
+  site 126 12 branch "LogicalExpression" unverified
+  site 126 12 helper "chatOk" unverified
+  site 126 25 helper "isBool" unverified
+  site 126 47 helper "optional" unverified
+  site 130 11 branch "ConditionalExpression" unverified
+module js/src/server/routes-telegram-link-preview.js 874742a1a9c5453f2418fcfd831431d4fc41017d
+  site 16 3 handler "link-preview" unverified
+  site 17 5 branch "ConditionalExpression" unverified
+  site 17 5 branch "LogicalExpression" unverified
+  site 17 5 branch "LogicalExpression" unverified
+  site 17 5 branch "LogicalExpression" unverified
+  site 17 5 branch "LogicalExpression" unverified
+  site 17 5 branch "LogicalExpression" unverified
+  site 21 5 call "test" unverified
+  site 23 21 call "linkPreview" unverified
+module js/src/server/routes-telegram-message-links.js 74d970df375d46e4fcbcd72fd9f2ed8fb7e7d3fe
+  site 23 3 handler "message-link" unverified
+  site 24 5 branch "ConditionalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 25 5 call "test" unverified
+  site 26 5 helper "validMessageId" unverified
+  site 27 6 branch "LogicalExpression" unverified
+  site 31 17 call "messageLink" unverified
+  site 37 9 helper "bad" unverified
+  site 38 3 handler "resolve-link" unverified
+  site 39 5 branch "ConditionalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 39 5 branch "LogicalExpression" unverified
+  site 40 5 call "test" unverified
+  site 42 21 call "resolveLink" unverified
+  site 43 9 helper "bad" unverified
+module js/src/server/routes-telegram-notify-settings.js 4b33164a0300ff4444f94cf793e1bbeb0ddff390
+  site 29 3 handler "notify-settings" unverified
+  site 30 5 branch "ConditionalExpression" unverified
+  site 31 21 call "notifyOverview" unverified
+  site 32 9 helper "bad" unverified
+  site 33 3 handler "notify-settings-set" unverified
+  site 34 5 branch "ConditionalExpression" unverified
+  site 34 5 branch "LogicalExpression" unverified
+  site 34 5 helper "validScopeChange" unverified
+  site 37 17 call "notifyScopeSet" unverified
+  site 44 9 helper "bad" unverified
+  site 45 3 handler "notify-chat" unverified
+  site 46 5 branch "ConditionalExpression" unverified
+  site 46 5 branch "LogicalExpression" unverified
+  site 46 5 call "test" unverified
+  site 46 15 helper "String" unverified
+  site 46 22 branch "LogicalExpression" unverified
+  site 48 21 call "notifyChat" unverified
+  site 48 48 helper "String" unverified
+  site 49 9 helper "bad" unverified
+  site 50 3 handler "notify-chat-set" unverified
+  site 51 5 branch "ConditionalExpression" unverified
+  site 51 5 branch "LogicalExpression" unverified
+  site 51 5 helper "validChatChange" unverified
+  site 54 17 call "notifyChatSet" unverified
+  site 55 19 helper "String" unverified
+  site 58 20 branch "ConditionalExpression" unverified
+  site 58 59 helper "String" unverified
+  site 62 9 helper "bad" unverified
+module js/src/server/routes-telegram-paid.js fcf1a5281c4838ee04f98aeecfda3436df0bdc87
+  site 38 3 branch "ConditionalExpression" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 3 helper "valid" unverified
+  site 39 19 dynamic "name" unverified
+  site 39 33 helper "args" unverified
+  site 43 17 helper "route paidPrice" unverified
+  site 45 12 call "test" unverified
+  site 45 22 helper "String" unverified
+  site 45 29 branch "LogicalExpression" unverified
+  site 46 21 helper "String" unverified
+  site 48 20 helper "route paidSettings" unverified
+  site 53 25 helper "route paidSettingsSave" unverified
+  site 55 12 helper "validPrice" unverified
+  site 58 19 helper "route paidRevenue" unverified
+  site 60 12 call "test" unverified
+  site 60 22 helper "String" unverified
+  site 60 29 branch "LogicalExpression" unverified
+  site 61 21 helper "String" unverified
+  site 63 21 helper "route paidException" unverified
+  site 66 7 branch "LogicalExpression" unverified
+  site 66 7 branch "LogicalExpression" unverified
+  site 66 7 call "test" unverified
+  site 66 17 helper "String" unverified
+  site 66 24 branch "LogicalExpression" unverified
+  site 68 8 branch "LogicalExpression" unverified
+  site 69 21 helper "String" unverified
+  site 71 22 helper "route paidPriceSave" unverified
+  site 73 12 branch "LogicalExpression" unverified
+  site 73 12 call "test" unverified
+  site 73 25 helper "String" unverified
+  site 73 32 branch "LogicalExpression" unverified
+  site 73 50 helper "validPrice" unverified
+  site 74 21 helper "String" unverified
+  site 76 20 helper "route giveawayInfo" unverified
+  site 79 7 branch "LogicalExpression" unverified
+  site 79 7 branch "LogicalExpression" unverified
+  site 79 7 branch "LogicalExpression" unverified
+  site 79 7 branch "LogicalExpression" unverified
+  site 79 7 call "test" unverified
+  site 79 17 helper "String" unverified
+  site 79 24 branch "LogicalExpression" unverified
+  site 80 7 call "isInteger" unverified
+  site 82 7 helper "validIds" unverified
+  site 83 7 helper "validIds" unverified
+  site 85 13 helper "String" unverified
+module js/src/server/routes-telegram-pinned-list.js f35f69c1f24f59843bfa0fec1902799a96b965c0
+  site 26 3 call "fromEntries" unverified
+  site 27 5 call "map" unverified
+  site 27 5 call "filter" unverified
+  site 29 29 helper "String" unverified
+  site 33 3 branch "ConditionalExpression" unverified
+  site 33 3 branch "LogicalExpression" unverified
+  site 33 3 call "test" unverified
+  site 33 16 helper "String" unverified
+  site 33 23 branch "LogicalExpression" unverified
+  site 34 19 dynamic "method" unverified
+  site 34 43 helper "String" unverified
+  site 38 3 branch "ConditionalExpression" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 3 helper "validPinnedRequest" unverified
+  site 41 15 dynamic "method" unverified
+  site 42 17 helper "String" unverified
+  site 43 14 helper "optional topMsgId" unverified
+  site 49 18 helper "pinnedRoute pinnedList" unverified
+  site 50 3 handler "unpin-all" unverified
+  site 51 5 branch "ConditionalExpression" unverified
+  site 51 5 branch "LogicalExpression" unverified
+  site 51 5 branch "LogicalExpression" unverified
+  site 51 5 helper "validPinnedRequest" unverified
+  site 56 17 call "unpinAll" unverified
+  site 57 19 helper "String" unverified
+  site 58 16 helper "optional topMsgId" unverified
+  site 62 23 helper "channelRoute similarChannels" unverified
+  site 63 19 helper "channelRoute similarJoin" unverified
+  site 64 3 handler "fact-checks" unverified
+  site 65 5 branch "ConditionalExpression" unverified
+  site 65 5 branch "LogicalExpression" unverified
+  site 65 5 helper "validFactRequest" unverified
+  site 68 17 call "factChecks" unverified
+  site 69 19 helper "String" unverified
+module js/src/server/routes-telegram-pinned-order.js 265a08f577c67cd5944241bf6a9e17084d15ff5b
+  site 13 3 handler "pinned-reorder" unverified
+  site 14 5 branch "ConditionalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 6 branch "LogicalExpression" unverified
+  site 15 5 helper "validOrder" unverified
+  site 19 17 call "reorderPinned" unverified
+module js/src/server/routes-telegram-privacy.js 8c6caef55951da9f86d240fa009e8db52e278a20
+  site 35 3 branch "IfStatement" unverified
+  site 35 8 helper "valid" unverified
+  site 38 10 branch "ConditionalExpression" unverified
+  site 39 19 dynamic "method" unverified
+  site 39 35 helper "pick" unverified
+  site 43 32 branch "LogicalExpression" unverified
+  site 43 32 branch "LogicalExpression" unverified
+  site 43 32 call "isInteger" unverified
+  site 45 3 branch "LogicalExpression" unverified
+  site 45 4 branch "LogicalExpression" unverified
+  site 45 30 helper "isInt" unverified
+  site 46 4 branch "LogicalExpression" unverified
+  site 46 29 helper "isInt" unverified
+  site 49 12 helper "route privacyRules" unverified
+  site 55 18 helper "route setPrivacy" unverified
+  site 58 7 branch "LogicalExpression" unverified
+  site 58 7 branch "LogicalExpression" unverified
+  site 58 7 call "hasOwn" unverified
+  site 59 7 call "includes" unverified
+  site 60 8 branch "LogicalExpression" unverified
+  site 64 13 helper "route sessions" unverified
+  site 70 24 helper "route terminateSession" unverified
+  site 72 12 call "test" unverified
+  site 72 32 helper "String" unverified
+  site 72 39 branch "LogicalExpression" unverified
+  site 73 21 helper "String" unverified
+  site 76 32 helper "route terminateOthers" unverified
+  site 83 18 helper "route defaultTtl" unverified
+  site 89 22 helper "route setDefaultTtl" unverified
+  site 91 12 call "includes" unverified
+  site 95 12 helper "route blockedUsers" unverified
+  site 98 23 branch "LogicalExpression" unverified
+  site 98 45 branch "LogicalExpression" unverified
+  site 101 12 helper "route unblockUser" unverified
+  site 104 7 branch "LogicalExpression" unverified
+  site 104 7 call "test" unverified
+  site 104 25 helper "String" unverified
+  site 104 32 branch "LogicalExpression" unverified
+  site 105 7 call "test" unverified
+  site 105 27 helper "String" unverified
+  site 105 34 branch "LogicalExpression" unverified
+  site 106 19 helper "String" unverified
+  site 106 45 helper "String" unverified
+module js/src/server/routes-telegram-private-call.js d8a756648e620c3c3586624ea787714942c67a4c
+  site 30 3 branch "ConditionalExpression" unverified
+  site 30 3 branch "LogicalExpression" unverified
+  site 30 3 helper "valid" unverified
+  site 31 19 dynamic "name" unverified
+  site 35 25 helper "through privateCallStart" unverified
+  site 36 26 helper "through privateCallAccept" unverified
+  site 37 27 helper "through privateCallDiscard" unverified
+  site 38 24 helper "through privateCallRate" unverified
+  site 39 25 helper "through privateCallState" unverified
+  site 41 15 call "keys" unverified
+  site 41 27 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-profile-extras.js 509d29c2b0cdb94ae6406aed1307af31c1ce3673
+  site 31 3 branch "ConditionalExpression" unverified
+  site 31 3 branch "LogicalExpression" unverified
+  site 31 3 helper "valid" unverified
+  site 32 19 dynamic "method" unverified
+  site 33 7 helper "bad" unverified
+  site 35 25 branch "LogicalExpression" unverified
+  site 35 46 call "keys" unverified
+  site 38 21 helper "route profileExtras" unverified
+  site 39 20 helper "route birthdaySave" unverified
+  site 41 12 branch "LogicalExpression" unverified
+  site 41 12 helper "isRemove" unverified
+  site 41 27 helper "validBirthday" unverified
+  site 44 21 helper "route profileColors" unverified
+  site 45 17 helper "route colorSave" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 49 8 branch "LogicalExpression" unverified
+  site 50 10 branch "LogicalExpression" unverified
+  site 50 10 branch "LogicalExpression" unverified
+  site 50 10 call "isInteger" unverified
+  site 51 8 branch "LogicalExpression" unverified
+  site 51 33 call "test" unverified
+  site 51 51 helper "String" unverified
+  site 54 24 helper "route personalChannels" unverified
+  site 55 28 helper "route personalChannelSave" unverified
+  site 57 12 branch "LogicalExpression" unverified
+  site 57 12 helper "isRemove" unverified
+  site 57 27 call "test" unverified
+  site 57 49 helper "String" unverified
+  site 57 56 branch "LogicalExpression" unverified
+  site 60 23 helper "route personalChannelCard" unverified
+  site 62 12 call "test" unverified
+  site 62 30 helper "String" unverified
+  site 62 37 branch "LogicalExpression" unverified
+  site 65 24 helper "route contactBirthdays" unverified
+module js/src/server/routes-telegram-profile-stories.js 62a9d404d7820dfea38b614a3f204574707105b7
+  site 35 24 branch "LogicalExpression" unverified
+  site 35 24 call "isInteger" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 call "isArray" unverified
+  site 39 3 call "every" unverified
+  site 39 22 branch "LogicalExpression" unverified
+  site 39 22 call "isInteger" unverified
+  site 42 3 branch "ConditionalExpression" unverified
+  site 42 3 branch "LogicalExpression" unverified
+  site 42 3 helper "valid" unverified
+  site 43 19 dynamic "method" unverified
+  site 44 7 helper "bad" unverified
+  site 48 3 branch "IfStatement" unverified
+  site 48 8 helper "fromApp" unverified
+  site 49 12 branch "LogicalExpression" unverified
+  site 49 12 helper "json" unverified
+  site 51 3 branch "IfStatement" unverified
+  site 52 12 branch "LogicalExpression" unverified
+  site 52 12 helper "json" unverified
+  site 54 14 branch "LogicalExpression" unverified
+  site 54 14 call "get" unverified
+  site 55 3 branch "IfStatement" unverified
+  site 55 8 call "test" unverified
+  site 56 12 branch "LogicalExpression" unverified
+  site 56 12 helper "json" unverified
+  site 58 24 call "musicFile" unverified
+  site 59 3 branch "IfStatement" unverified
+  site 60 12 branch "LogicalExpression" unverified
+  site 60 12 helper "json" unverified
+  site 62 10 helper "sendBytes" unverified
+  site 68 22 helper "route profileStories" unverified
+  site 71 7 branch "LogicalExpression" unverified
+  site 71 7 branch "LogicalExpression" unverified
+  site 71 7 call "test" unverified
+  site 71 17 helper "String" unverified
+  site 71 24 branch "LogicalExpression" unverified
+  site 72 8 branch "LogicalExpression" unverified
+  site 72 34 branch "LogicalExpression" unverified
+  site 72 34 call "isInteger" unverified
+  site 73 8 branch "LogicalExpression" unverified
+  site 73 34 helper "natural" unverified
+  site 76 22 helper "route storiesArchive" unverified
+  site 78 12 branch "LogicalExpression" unverified
+  site 78 38 helper "natural" unverified
+  site 81 16 helper "route storyPin" unverified
+  site 84 7 branch "LogicalExpression" unverified
+  site 84 7 branch "LogicalExpression" unverified
+  site 84 7 branch "LogicalExpression" unverified
+  site 84 7 call "test" unverified
+  site 84 17 helper "String" unverified
+  site 84 24 branch "LogicalExpression" unverified
+  site 85 7 helper "ids" unverified
+  site 90 20 helper "route storyPinTop" unverified
+  site 92 12 branch "LogicalExpression" unverified
+  site 92 12 call "test" unverified
+  site 92 22 helper "String" unverified
+  site 92 29 branch "LogicalExpression" unverified
+  site 92 47 helper "ids" unverified
+  site 95 18 helper "route savedMusic" unverified
+  site 98 7 branch "LogicalExpression" unverified
+  site 98 7 call "test" unverified
+  site 98 17 helper "String" unverified
+  site 98 24 branch "LogicalExpression" unverified
+  site 99 8 branch "LogicalExpression" unverified
+  site 99 34 helper "natural" unverified
+  site 102 17 helper "route messageMusicSave" unverified
+  site 105 7 branch "LogicalExpression" unverified
+  site 105 7 branch "LogicalExpression" unverified
+  site 105 7 branch "LogicalExpression" unverified
+  site 105 7 call "test" unverified
+  site 105 17 helper "String" unverified
+  site 105 24 branch "LogicalExpression" unverified
+  site 106 7 call "isInteger" unverified
+  site 108 8 branch "LogicalExpression" unverified
+  site 111 19 helper "route musicRemove" unverified
+  site 113 12 call "test" unverified
+  site 113 20 helper "String" unverified
+  site 113 27 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-proxy.js e7bd6e159333004c367d10bb53b7fce70b53ddcc
+  site 25 22 branch "LogicalExpression" unverified
+  site 25 22 branch "LogicalExpression" unverified
+  site 25 59 call "isArray" unverified
+  site 26 30 call "every" unverified
+  site 26 30 call "keys" unverified
+  site 26 61 call "includes" unverified
+  site 28 22 branch "LogicalExpression" unverified
+  site 30 3 branch "LogicalExpression" unverified
+  site 30 3 branch "LogicalExpression" unverified
+  site 36 3 branch "ConditionalExpression" unverified
+  site 38 43 branch "LogicalExpression" unverified
+  site 41 3 branch "ConditionalExpression" unverified
+  site 41 3 branch "LogicalExpression" unverified
+  site 41 3 branch "LogicalExpression" unverified
+  site 41 3 helper "is" unverified
+  site 41 15 helper "valid" unverified
+  site 42 7 helper "answer" unverified
+  site 42 20 dynamic "method" unverified
+  site 46 16 helper "call proxyGet" unverified
+  site 46 40 call "keys" unverified
+  site 47 17 helper "call proxySave" unverified
+  site 50 7 branch "LogicalExpression" unverified
+  site 50 7 branch "LogicalExpression" unverified
+  site 50 7 branch "LogicalExpression" unverified
+  site 50 7 helper "only" unverified
+  site 52 7 call "every" unverified
+  site 52 63 helper "FIELD" unverified
+  site 53 7 helper "PORT" unverified
+  site 55 18 helper "call proxyCheck" unverified
+  site 57 12 branch "LogicalExpression" unverified
+  site 57 12 branch "LogicalExpression" unverified
+  site 57 12 helper "only" unverified
+  site 57 41 helper "FIELD" unverified
+  site 57 58 helper "PORT" unverified
+module js/src/server/routes-telegram-quick-replies.js e821c45b2d7ad6266b18f8a349050baa56c2670a
+  site 32 3 branch "ConditionalExpression" unverified
+  site 32 3 branch "LogicalExpression" unverified
+  site 32 44 helper "valid" unverified
+  site 33 19 dynamic "action" unverified
+  site 36 19 call "test" unverified
+  site 36 37 helper "String" unverified
+  site 36 44 branch "LogicalExpression" unverified
+  site 37 21 branch "LogicalExpression" unverified
+  site 38 21 branch "LogicalExpression" unverified
+  site 39 21 branch "LogicalExpression" unverified
+  site 39 21 call "isArray" unverified
+  site 40 23 call "test" unverified
+  site 40 41 helper "String" unverified
+  site 40 48 branch "LogicalExpression" unverified
+  site 44 20 helper "route quickReplies" unverified
+  site 45 27 helper "route quickReplyMessages" unverified
+  site 45 62 helper "id" unverified
+  site 46 25 helper "route quickReplyCreate" unverified
+  site 48 12 branch "LogicalExpression" unverified
+  site 48 12 helper "name" unverified
+  site 48 28 helper "text" unverified
+  site 50 22 helper "route quickReplyAdd" unverified
+  site 52 12 branch "LogicalExpression" unverified
+  site 52 12 helper "id" unverified
+  site 52 32 helper "text" unverified
+  site 54 23 helper "route quickReplyEdit" unverified
+  site 56 12 branch "LogicalExpression" unverified
+  site 56 12 branch "LogicalExpression" unverified
+  site 56 12 helper "id" unverified
+  site 56 32 helper "id" unverified
+  site 56 44 helper "text" unverified
+  site 58 34 helper "route quickReplyDeleteMessages" unverified
+  site 60 12 branch "LogicalExpression" unverified
+  site 60 12 helper "id" unverified
+  site 60 32 helper "list" unverified
+  site 62 25 helper "route quickReplyRename" unverified
+  site 64 12 branch "LogicalExpression" unverified
+  site 64 12 helper "id" unverified
+  site 64 32 helper "name" unverified
+  site 66 25 helper "route quickReplyDelete" unverified
+  site 66 58 helper "id" unverified
+  site 67 26 helper "route quickReplyReorder" unverified
+  site 67 60 helper "list" unverified
+  site 68 23 helper "route quickReplySend" unverified
+  site 70 12 branch "LogicalExpression" unverified
+  site 70 12 helper "person" unverified
+  site 70 30 helper "id" unverified
+  site 72 24 helper "route businessMessages" unverified
+  site 73 29 helper "route businessGreetingSave" unverified
+  site 77 25 helper "route businessAwaySave" unverified
+module js/src/server/routes-telegram-request-peer.js 65a5dca3caa898e86f4caa5522102735d9e5e46b
+  site 20 3 handler "request-peer-candidates" unverified
+  site 21 5 branch "ConditionalExpression" unverified
+  site 21 5 branch "LogicalExpression" unverified
+  site 21 5 helper "validType" unverified
+  site 22 21 call "requestPeerCandidates" unverified
+  site 23 9 helper "bad" unverified
+  site 24 3 handler "request-peer-send" unverified
+  site 25 5 branch "ConditionalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 branch "LogicalExpression" unverified
+  site 25 5 call "test" unverified
+  site 25 15 helper "String" unverified
+  site 25 22 branch "LogicalExpression" unverified
+  site 26 5 call "isInteger" unverified
+  site 28 5 call "isInteger" unverified
+  site 29 5 helper "validPeers" unverified
+  site 33 17 call "sendRequestedPeers" unverified
+  site 40 9 helper "bad" unverified
+  site 41 3 handler "recent-locations" unverified
+  site 42 5 branch "ConditionalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 call "test" unverified
+  site 42 15 helper "String" unverified
+  site 42 22 branch "LogicalExpression" unverified
+  site 44 21 call "recentLocations" unverified
+  site 45 9 helper "bad" unverified
+module js/src/server/routes-telegram-ringtones.js 79817791723950ced62af9abbf8a70234f82a68e
+  site 27 3 branch "IfStatement" unverified
+  site 27 8 helper "fromApp" unverified
+  site 28 12 branch "LogicalExpression" unverified
+  site 28 12 helper "json" unverified
+  site 30 3 branch "IfStatement" unverified
+  site 31 12 branch "LogicalExpression" unverified
+  site 31 12 helper "json" unverified
+  site 33 14 branch "LogicalExpression" unverified
+  site 33 14 call "get" unverified
+  site 34 3 branch "IfStatement" unverified
+  site 34 8 call "test" unverified
+  site 35 12 branch "LogicalExpression" unverified
+  site 35 12 helper "json" unverified
+  site 37 24 call "ringtoneFile" unverified
+  site 38 3 branch "IfStatement" unverified
+  site 39 12 branch "LogicalExpression" unverified
+  site 39 12 helper "json" unverified
+  site 41 3 call "writeHead" unverified
+  site 47 3 call "end" unverified
+  site 54 3 handler "ringtones" unverified
+  site 55 5 branch "ConditionalExpression" unverified
+  site 56 21 call "ringtoneList" unverified
+  site 57 9 helper "bad" unverified
+  site 58 3 handler "ringtone-add" unverified
+  site 59 5 branch "ConditionalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 call "test" unverified
+  site 59 34 helper "String" unverified
+  site 59 41 branch "LogicalExpression" unverified
+  site 61 21 call "ringtoneAdd" unverified
+  site 61 50 helper "String" unverified
+  site 62 9 helper "bad" unverified
+  site 63 3 handler "ringtone-remove" unverified
+  site 64 5 branch "ConditionalExpression" unverified
+  site 64 5 branch "LogicalExpression" unverified
+  site 64 5 call "test" unverified
+  site 64 13 helper "String" unverified
+  site 64 20 branch "LogicalExpression" unverified
+  site 66 21 call "ringtoneRemove" unverified
+  site 66 50 helper "String" unverified
+  site 67 9 helper "bad" unverified
+module js/src/server/routes-telegram-round.js cb9b4d4fa11a6da6af12b4ba1f45c9c6e480e58d
+  site 17 34 branch "LogicalExpression" unverified
+  site 17 34 branch "LogicalExpression" unverified
+  site 17 34 call "isFinite" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 21 3 branch "LogicalExpression" unverified
+  site 22 3 call "test" unverified
+  site 24 3 call "test" unverified
+  site 25 3 helper "inRange" unverified
+  site 26 4 branch "LogicalExpression" unverified
+  site 27 6 branch "LogicalExpression" unverified
+  site 27 6 call "isInteger" unverified
+  site 27 37 helper "inRange" unverified
+  site 28 3 helper "validSendAs" unverified
+  site 29 4 branch "LogicalExpression" unverified
+  site 29 39 helper "validSchedule" unverified
+  site 32 3 handler "send-round" unverified
+  site 33 21 helper "Number" unverified
+  site 34 5 branch "IfStatement" unverified
+  site 34 9 branch "LogicalExpression" unverified
+  site 34 10 helper "validRound" unverified
+  site 42 13 call "sendRound" unverified
+  site 47 18 branch "ConditionalExpression" unverified
+  site 47 18 branch "LogicalExpression" unverified
+  site 47 18 call "isInteger" unverified
+  site 48 13 branch "ConditionalExpression" unverified
+  site 49 12 helper "paidField" unverified
+  site 50 13 branch "ConditionalExpression" unverified
+  site 51 13 branch "ConditionalExpression" unverified
+module js/src/server/routes-telegram-saved-gifs.js 703483e362b07567bdd81562120cec5beb45de79
+  site 13 3 handler "gif-save" unverified
+  site 14 5 branch "ConditionalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 branch "LogicalExpression" unverified
+  site 14 5 call "test" unverified
+  site 14 15 helper "String" unverified
+  site 14 22 branch "LogicalExpression" unverified
+  site 15 5 call "isInteger" unverified
+  site 17 6 branch "LogicalExpression" unverified
+  site 21 17 call "messageGifSave" unverified
+  site 22 19 helper "String" unverified
+module js/src/server/routes-telegram-saved-tags.js a1d0e5dea87d483d5f23b3f45761dd413e4126bc
+  site 20 28 branch "LogicalExpression" unverified
+  site 20 48 branch "LogicalExpression" unverified
+  site 20 48 call "isInteger" unverified
+  site 23 3 handler "saved-tags" unverified
+  site 24 5 branch "ConditionalExpression" unverified
+  site 25 21 call "savedTags" unverified
+  site 26 9 helper "bad" unverified
+  site 27 3 handler "saved-tag-search" unverified
+  site 28 5 branch "ConditionalExpression" unverified
+  site 28 5 branch "LogicalExpression" unverified
+  site 28 5 branch "LogicalExpression" unverified
+  site 28 5 branch "LogicalExpression" unverified
+  site 28 5 call "test" unverified
+  site 28 15 helper "String" unverified
+  site 28 22 branch "LogicalExpression" unverified
+  site 29 5 helper "validReaction" unverified
+  site 30 5 helper "validOffset" unverified
+  site 34 17 call "savedTagSearch" unverified
+  site 35 19 helper "String" unverified
+  site 40 9 helper "bad" unverified
+  site 41 3 handler "saved-tag-rename" unverified
+  site 42 5 branch "ConditionalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 branch "LogicalExpression" unverified
+  site 42 5 helper "validReaction" unverified
+  site 44 5 call "trim" unverified
+  site 48 17 call "savedTagRename" unverified
+  site 53 9 helper "bad" unverified
+module js/src/server/routes-telegram-security-extras.js 7ac4341abc67e929d01689b7a894a49893542696
+  site 28 3 branch "LogicalExpression" unverified
+  site 28 3 branch "LogicalExpression" unverified
+  site 30 21 call "test" unverified
+  site 30 31 helper "String" unverified
+  site 30 38 branch "LogicalExpression" unverified
+  site 33 23 helper "route loginEmailSend" unverified
+  site 34 5 call "test" unverified
+  site 34 16 helper "String" unverified
+  site 34 23 branch "LogicalExpression" unverified
+  site 36 25 helper "route loginEmailVerify" unverified
+  site 37 23 helper "route recoveryRequest" unverified
+  site 38 23 helper "route recoveryConfirm" unverified
+  site 39 21 helper "route passwordReset" unverified
+  site 40 28 helper "route passwordResetCancel" unverified
+  site 41 13 helper "route passkeys" unverified
+  site 42 22 helper "route passkeyOptions" unverified
+  site 43 23 helper "route passkeyRegister" unverified
+  site 47 7 call "every" unverified
+  site 48 9 helper "str" unverified
+  site 51 21 helper "route passkeyDelete" unverified
+  site 52 5 helper "str" unverified
+  site 54 20 helper "route signInCodes" unverified
+  site 55 23 helper "route invalidateCodes" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 call "isArray" unverified
+  site 62 7 call "every" unverified
+  site 62 28 call "test" unverified
+  site 62 45 helper "String" unverified
+module js/src/server/routes-telegram-security.js 4179130890efa6204b7a9e7be8c6e94edee92b23
+  site 34 3 branch "IfStatement" unverified
+  site 34 8 helper "valid" unverified
+  site 37 10 branch "ConditionalExpression" unverified
+  site 38 19 dynamic "method" unverified
+  site 38 35 helper "pick" unverified
+  site 43 3 branch "LogicalExpression" unverified
+  site 43 3 branch "LogicalExpression" unverified
+  site 44 29 branch "LogicalExpression" unverified
+  site 44 48 helper "ok" unverified
+  site 49 13 helper "route securityState" unverified
+  site 50 19 helper "route setPassword" unverified
+  site 53 7 branch "LogicalExpression" unverified
+  site 53 7 branch "LogicalExpression" unverified
+  site 53 7 branch "LogicalExpression" unverified
+  site 53 7 helper "str" unverified
+  site 54 7 helper "optional" unverified
+  site 54 34 helper "str" unverified
+  site 55 7 helper "optional" unverified
+  site 55 31 helper "str" unverified
+  site 56 7 helper "optional" unverified
+  site 56 32 branch "LogicalExpression" unverified
+  site 56 45 branch "LogicalExpression" unverified
+  site 56 45 helper "str" unverified
+  site 56 60 call "test" unverified
+  site 65 22 helper "route removePassword" unverified
+  site 67 12 helper "str" unverified
+  site 71 29 helper "route confirmPasswordEmail" unverified
+  site 73 12 branch "LogicalExpression" unverified
+  site 73 42 call "test" unverified
+  site 77 28 helper "route resendPasswordEmail" unverified
+  site 83 28 helper "route cancelPasswordEmail" unverified
+  site 89 22 helper "route setAccountTtl" unverified
+  site 91 12 call "includes" unverified
+  site 95 20 helper "route setSensitive" unverified
+  site 101 23 helper "route setSessionSettings" unverified
+  site 104 7 branch "LogicalExpression" unverified
+  site 104 7 branch "LogicalExpression" unverified
+  site 104 7 call "test" unverified
+  site 104 27 helper "String" unverified
+  site 104 34 branch "LogicalExpression" unverified
+  site 108 13 helper "String" unverified
+  site 114 22 helper "route setSessionTtl" unverified
+  site 116 12 call "includes" unverified
+module js/src/server/routes-telegram-send-as.js cc20bdab996f6f137f24d6f4f3f8c62af61ed0d4
+  site 21 3 handler "send-as" unverified
+  site 22 5 branch "ConditionalExpression" unverified
+  site 22 5 branch "LogicalExpression" unverified
+  site 22 5 call "test" unverified
+  site 22 21 helper "String" unverified
+  site 22 28 branch "LogicalExpression" unverified
+  site 24 21 call "sendAsList" unverified
+  site 26 3 handler "send-as-save" unverified
+  site 27 5 branch "ConditionalExpression" unverified
+  site 27 5 branch "LogicalExpression" unverified
+  site 27 5 branch "LogicalExpression" unverified
+  site 27 5 branch "LogicalExpression" unverified
+  site 27 5 call "test" unverified
+  site 27 21 helper "String" unverified
+  site 27 28 branch "LogicalExpression" unverified
+  site 29 5 call "test" unverified
+  site 33 17 call "sendAsSave" unverified
+module js/src/server/routes-telegram-share.js 25ae99a955b67f32077eb8ade3009d2ca8a25798
+  site 36 3 branch "LogicalExpression" unverified
+  site 36 3 branch "LogicalExpression" unverified
+  site 36 3 branch "LogicalExpression" unverified
+  site 36 3 branch "LogicalExpression" unverified
+  site 36 4 branch "LogicalExpression" unverified
+  site 37 4 branch "LogicalExpression" unverified
+  site 37 39 helper "validSchedule" unverified
+  site 38 4 branch "LogicalExpression" unverified
+  site 39 3 helper "validSendAs" unverified
+  site 40 4 branch "LogicalExpression" unverified
+  site 41 6 branch "LogicalExpression" unverified
+  site 41 6 call "isInteger" unverified
+  site 45 7 branch "ConditionalExpression" unverified
+  site 46 7 branch "ConditionalExpression" unverified
+  site 49 7 branch "ConditionalExpression" unverified
+  site 50 7 branch "ConditionalExpression" unverified
+  site 51 7 branch "ConditionalExpression" unverified
+  site 52 6 helper "paidField" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 branch "LogicalExpression" unverified
+  site 56 3 call "test" unverified
+  site 56 13 helper "String" unverified
+  site 56 20 branch "LogicalExpression" unverified
+  site 59 3 helper "validPoint" unverified
+  site 60 4 branch "LogicalExpression" unverified
+  site 61 6 branch "LogicalExpression" unverified
+  site 61 6 branch "LogicalExpression" unverified
+  site 61 6 call "isInteger" unverified
+  site 64 4 branch "LogicalExpression" unverified
+  site 64 28 call "includes" unverified
+  site 65 3 helper "optionalOk" unverified
+  site 68 3 branch "LogicalExpression" unverified
+  site 68 3 branch "LogicalExpression" unverified
+  site 70 4 branch "LogicalExpression" unverified
+  site 70 17 call "trim" unverified
+  site 74 3 branch "LogicalExpression" unverified
+  site 74 3 branch "LogicalExpression" unverified
+  site 74 3 call "test" unverified
+  site 74 13 helper "String" unverified
+  site 74 20 branch "LogicalExpression" unverified
+  site 75 3 helper "optionalOk" unverified
+  site 76 4 branch "ConditionalExpression" unverified
+  site 77 7 branch "LogicalExpression" unverified
+  site 77 7 branch "LogicalExpression" unverified
+  site 77 7 call "test" unverified
+  site 77 17 helper "String" unverified
+  site 80 7 branch "LogicalExpression" unverified
+  site 80 7 branch "LogicalExpression" unverified
+  site 80 7 helper "nameOk" unverified
+  site 81 8 branch "LogicalExpression" unverified
+  site 81 36 helper "nameOk" unverified
+  site 82 7 helper "cleanPhone" unverified
+  site 86 3 branch "LogicalExpression" unverified
+  site 86 3 branch "LogicalExpression" unverified
+  site 86 3 branch "LogicalExpression" unverified
+  site 86 3 branch "LogicalExpression" unverified
+  site 86 3 helper "validPlace" unverified
+  site 87 3 call "isInteger" unverified
+  site 89 4 branch "LogicalExpression" unverified
+  site 90 6 branch "LogicalExpression" unverified
+  site 90 6 branch "LogicalExpression" unverified
+  site 90 6 call "isInteger" unverified
+  site 93 4 branch "LogicalExpression" unverified
+  site 94 6 branch "LogicalExpression" unverified
+  site 94 39 call "isFinite" unverified
+  site 99 3 handler "send-location" unverified
+  site 100 5 branch "ConditionalExpression" unverified
+  site 100 5 branch "LogicalExpression" unverified
+  site 100 5 helper "validPlace" unverified
+  site 103 17 call "sendLocation" unverified
+  site 104 19 helper "String" unverified
+  site 107 17 branch "ConditionalExpression" unverified
+  site 108 17 branch "ConditionalExpression" unverified
+  site 109 16 helper "extrasOf" unverified
+  site 112 9 helper "refuse" unverified
+  site 113 3 handler "stop-live-location" unverified
+  site 114 5 branch "ConditionalExpression" unverified
+  site 114 5 branch "LogicalExpression" unverified
+  site 114 5 branch "LogicalExpression" unverified
+  site 114 5 branch "LogicalExpression" unverified
+  site 114 5 call "test" unverified
+  site 114 15 helper "String" unverified
+  site 114 22 branch "LogicalExpression" unverified
+  site 115 5 call "isInteger" unverified
+  site 120 17 call "stopLiveLocation" unverified
+  site 121 19 helper "String" unverified
+  site 125 9 helper "refuse" unverified
+  site 127 3 handler "update-live-location" unverified
+  site 128 5 branch "ConditionalExpression" unverified
+  site 128 5 branch "LogicalExpression" unverified
+  site 128 5 helper "validMove" unverified
+  site 131 17 call "updateLiveLocation" unverified
+  site 132 19 helper "String" unverified
+  site 136 17 branch "ConditionalExpression" unverified
+  site 137 17 branch "ConditionalExpression" unverified
+  site 138 17 branch "ConditionalExpression" unverified
+  site 141 9 helper "refuse" unverified
+  site 142 3 handler "send-contact" unverified
+  site 143 5 branch "ConditionalExpression" unverified
+  site 143 5 branch "LogicalExpression" unverified
+  site 143 5 helper "validContact" unverified
+  site 146 17 call "sendContact" unverified
+  site 147 19 helper "String" unverified
+  site 148 17 branch "ConditionalExpression" unverified
+  site 150 30 call "trim" unverified
+  site 151 29 call "trim" unverified
+  site 151 30 branch "LogicalExpression" unverified
+  site 154 28 helper "String" unverified
+  site 155 16 helper "extrasOf" unverified
+  site 158 9 helper "refuse" unverified
+module js/src/server/routes-telegram-stars.js 4246ce369aa10d288930b91bd9a7dc54cab580d2
+  site 24 3 branch "LogicalExpression" unverified
+  site 24 3 branch "LogicalExpression" unverified
+  site 24 3 call "isInteger" unverified
+  site 26 3 branch "LogicalExpression" unverified
+  site 27 4 branch "LogicalExpression" unverified
+  site 30 3 branch "ConditionalExpression" unverified
+  site 30 3 branch "LogicalExpression" unverified
+  site 30 3 helper "valid" unverified
+  site 31 19 dynamic "method" unverified
+  site 32 7 helper "bad" unverified
+  site 35 19 helper "route starsStatus" unverified
+  site 36 20 helper "route starsHistory" unverified
+  site 39 7 branch "LogicalExpression" unverified
+  site 39 8 branch "LogicalExpression" unverified
+  site 39 34 call "includes" unverified
+  site 40 7 helper "paged" unverified
+  site 43 17 helper "route starGifts" unverified
+  site 45 12 branch "LogicalExpression" unverified
+  site 45 12 call "test" unverified
+  site 45 22 helper "String" unverified
+  site 45 29 branch "LogicalExpression" unverified
+  site 45 47 helper "paged" unverified
+  site 48 21 helper "route starGiftSave" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 call "test" unverified
+  site 51 17 helper "String" unverified
+  site 51 24 branch "LogicalExpression" unverified
+  site 52 7 helper "whole" unverified
+  site 56 20 helper "route paidReaction" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 branch "LogicalExpression" unverified
+  site 59 7 call "test" unverified
+  site 59 17 helper "String" unverified
+  site 59 24 branch "LogicalExpression" unverified
+  site 60 7 helper "whole" unverified
+  site 61 7 helper "whole" unverified
+  site 64 24 helper "route paidMediaUnlock" unverified
+  site 67 7 branch "LogicalExpression" unverified
+  site 67 7 branch "LogicalExpression" unverified
+  site 67 7 call "test" unverified
+  site 67 17 helper "String" unverified
+  site 67 24 branch "LogicalExpression" unverified
+  site 67 42 helper "whole" unverified
+  site 67 60 helper "whole" unverified
+module js/src/server/routes-telegram-stats.js 68cbd983ec2e7a2ebd86357aef55c4dfc111269a
+  site 18 3 handler "chat-stats" unverified
+  site 19 5 branch "ConditionalExpression" unverified
+  site 19 5 branch "LogicalExpression" unverified
+  site 19 5 call "test" unverified
+  site 19 18 helper "String" unverified
+  site 19 25 branch "LogicalExpression" unverified
+  site 21 21 call "chatStats" unverified
+  site 23 3 handler "stats-graph" unverified
+  site 24 5 branch "ConditionalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 5 branch "LogicalExpression" unverified
+  site 24 6 branch "LogicalExpression" unverified
+  site 24 6 call "test" unverified
+  site 24 19 helper "String" unverified
+  site 24 26 branch "LogicalExpression" unverified
+  site 25 7 call "test" unverified
+  site 25 25 helper "String" unverified
+  site 25 32 branch "LogicalExpression" unverified
+  site 29 6 branch "LogicalExpression" unverified
+  site 29 30 call "test" unverified
+  site 29 48 helper "String" unverified
+  site 33 17 call "statsGraph" unverified
+  site 36 17 branch "ConditionalExpression" unverified
+  site 36 50 helper "String" unverified
+module js/src/server/routes-telegram-sticker-extras.js cb0ad7f8f0177d0cc215e5994da32ae10aab6b20
+  site 35 21 branch "LogicalExpression" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 23 branch "LogicalExpression" unverified
+  site 37 23 branch "LogicalExpression" unverified
+  site 37 23 call "isInteger" unverified
+  site 43 5 branch "ConditionalExpression" unverified
+  site 43 5 branch "LogicalExpression" unverified
+  site 43 46 helper "valid" unverified
+  site 44 21 dynamic "method" unverified
+  site 44 37 helper "arg" unverified
+  site 48 3 branch "LogicalExpression" unverified
+  site 48 3 branch "LogicalExpression" unverified
+  site 48 3 branch "LogicalExpression" unverified
+  site 48 3 helper "flag" unverified
+  site 49 3 helper "flag" unverified
+  site 50 3 helper "whole" unverified
+  site 51 3 helper "whole" unverified
+  site 54 3 branch "LogicalExpression" unverified
+  site 54 3 branch "LogicalExpression" unverified
+  site 54 3 branch "LogicalExpression" unverified
+  site 54 3 call "isArray" unverified
+  site 57 3 call "every" unverified
+  site 57 23 call "test" unverified
+  site 57 35 helper "String" unverified
+  site 60 3 branch "LogicalExpression" unverified
+  site 60 3 call "test" unverified
+  site 60 23 helper "String" unverified
+  site 60 30 branch "LogicalExpression" unverified
+  site 61 3 call "test" unverified
+  site 61 21 helper "String" unverified
+  site 61 28 branch "LogicalExpression" unverified
+  site 64 23 helper "route featuredStickers" unverified
+  site 67 9 branch "ConditionalExpression" unverified
+  site 68 9 branch "ConditionalExpression" unverified
+  site 70 28 helper "route featuredRead" unverified
+  site 71 10 call "map" unverified
+  site 73 27 helper "route recentStickersClear" unverified
+  site 78 23 helper "route attachedStickers" unverified
+  site 79 11 helper "String" unverified
+  site 80 9 helper "String" unverified
+  site 82 21 helper "route quickReaction" unverified
+  site 87 25 helper "route quickReactionSet" unverified
+  site 89 12 helper "validEmoji" unverified
+  site 92 26 helper "route customEmojiSearch" unverified
+  site 94 12 helper "queryOf" unverified
+  site 95 18 helper "queryOf" unverified
+module js/src/server/routes-telegram-sticker-settings.js cda894e3e24e42cc4326770d8aa4a8d472c061e7
+  site 31 30 branch "LogicalExpression" unverified
+  site 37 5 branch "ConditionalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 46 helper "valid" unverified
+  site 38 21 dynamic "method" unverified
+  site 38 37 helper "arg" unverified
+  site 41 26 call "test" unverified
+  site 41 38 helper "String" unverified
+  site 41 45 branch "LogicalExpression" unverified
+  site 42 33 helper "String" unverified
+  site 45 18 call "from" unverified
+  site 45 29 call "trim" unverified
+  site 45 29 helper "String" unverified
+  site 45 36 branch "LogicalExpression" unverified
+  site 47 5 branch "LogicalExpression" unverified
+  site 47 5 branch "LogicalExpression" unverified
+  site 47 13 branch "LogicalExpression" unverified
+  site 53 3 branch "LogicalExpression" unverified
+  site 53 3 branch "LogicalExpression" unverified
+  site 53 3 call "test" unverified
+  site 53 14 call "replace" unverified
+  site 53 14 helper "String" unverified
+  site 53 21 branch "LogicalExpression" unverified
+  site 54 3 helper "validName" unverified
+  site 55 3 helper "validName" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 branch "LogicalExpression" unverified
+  site 58 3 helper "OPTIONAL_FLAG" unverified
+  site 59 4 branch "LogicalExpression" unverified
+  site 59 35 call "test" unverified
+  site 59 47 helper "String" unverified
+  site 60 4 branch "LogicalExpression" unverified
+  site 61 6 branch "LogicalExpression" unverified
+  site 61 6 branch "LogicalExpression" unverified
+  site 61 6 call "isInteger" unverified
+  site 66 19 helper "route setsList" unverified
+  site 68 12 helper "OPTIONAL_FLAG" unverified
+  site 73 27 helper "route setsReorder" unverified
+  site 75 12 branch "LogicalExpression" unverified
+  site 75 12 helper "OPTIONAL_FLAG" unverified
+  site 75 39 helper "orderOf" unverified
+  site 76 20 call "map" unverified
+  site 78 26 helper "route setArchive" unverified
+  site 79 25 helper "route setRemove" unverified
+  site 80 22 helper "route setAdd" unverified
+  site 81 28 helper "route archivedList" unverified
+  site 83 9 branch "ConditionalExpression" unverified
+  site 83 53 helper "String" unverified
+  site 84 9 branch "ConditionalExpression" unverified
+  site 86 20 helper "route closeFriends" unverified
+  site 91 24 helper "route closeFriendsSet" unverified
+  site 93 12 helper "idsOf" unverified
+  site 94 20 call "map" unverified
+  site 96 21 helper "route contactImport" unverified
+  site 97 12 call "replace" unverified
+  site 97 12 helper "String" unverified
+  site 98 16 call "trim" unverified
+  site 98 16 helper "String" unverified
+  site 99 15 call "trim" unverified
+  site 99 15 helper "String" unverified
+  site 99 22 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-storage.js 68e1e719d1fe6c9af5829643dcd13391e1c3e8b6
+  site 35 20 helper "route storageUsage" unverified
+  site 36 20 helper "route storageClear" unverified
+  site 40 13 branch "ConditionalExpression" unverified
+  site 42 21 helper "route storageLimits" unverified
+  site 43 25 helper "route storageLimitsSet" unverified
+  site 49 22 helper "route reactionNotifyGet" unverified
+  site 55 26 helper "route reactionNotifySet" unverified
+  site 66 19 helper "route notifyResetAll" unverified
+  site 67 27 helper "route autoDownloadPreset" unverified
+module js/src/server/routes-telegram-stories.js 181b23cebc2d0cde91bd8a6cac905c8dc90cfae9
+  site 18 3 handler "stories" unverified
+  site 19 5 branch "ConditionalExpression" unverified
+  site 19 5 branch "LogicalExpression" unverified
+  site 19 5 branch "LogicalExpression" unverified
+  site 19 6 branch "LogicalExpression" unverified
+  site 20 8 branch "LogicalExpression" unverified
+  site 20 42 call "test" unverified
+  site 21 6 branch "LogicalExpression" unverified
+  site 25 17 call "stories" unverified
+  site 26 17 branch "ConditionalExpression" unverified
+  site 27 17 branch "ConditionalExpression" unverified
+  site 30 9 helper "bad" unverified
+  site 31 3 handler "stories-peer" unverified
+  site 32 5 branch "ConditionalExpression" unverified
+  site 32 5 branch "LogicalExpression" unverified
+  site 32 5 call "test" unverified
+  site 32 15 helper "String" unverified
+  site 32 22 branch "LogicalExpression" unverified
+  site 34 21 call "storiesPeer" unverified
+  site 34 49 helper "String" unverified
+  site 35 9 helper "bad" unverified
+  site 36 3 handler "stories-read" unverified
+  site 37 5 branch "ConditionalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 branch "LogicalExpression" unverified
+  site 37 5 call "test" unverified
+  site 37 15 helper "String" unverified
+  site 37 22 branch "LogicalExpression" unverified
+  site 38 5 call "isInteger" unverified
+  site 43 17 call "storiesRead" unverified
+  site 44 19 helper "String" unverified
+  site 48 9 helper "bad" unverified
+module js/src/server/routes-telegram-story-actions.js 50769457e4073d9332f1a6c5bf47756935954305
+  site 27 3 branch "ConditionalExpression" unverified
+  site 27 3 branch "LogicalExpression" unverified
+  site 27 3 branch "LogicalExpression" unverified
+  site 27 3 call "test" unverified
+  site 27 13 helper "String" unverified
+  site 27 20 branch "LogicalExpression" unverified
+  site 27 41 call "isInteger" unverified
+  site 28 15 helper "String" unverified
+  site 36 19 helper "storyOf" unverified
+  site 37 18 branch "LogicalExpression" unverified
+  site 37 27 helper "extra" unverified
+  site 38 12 branch "ConditionalExpression" unverified
+  site 38 12 branch "LogicalExpression" unverified
+  site 38 12 branch "LogicalExpression" unverified
+  site 39 21 dynamic "method" unverified
+  site 40 9 helper "bad" unverified
+  site 44 18 helper "storyRoute storyReply" unverified
+  site 48 7 branch "ConditionalExpression" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 49 7 call "trim" unverified
+  site 54 18 helper "storyRoute storyReact" unverified
+  site 58 7 branch "ConditionalExpression" unverified
+  site 58 7 branch "LogicalExpression" unverified
+  site 62 18 helper "storyRoute storyViews" unverified
+  site 63 5 branch "ConditionalExpression" unverified
+  site 63 5 branch "LogicalExpression" unverified
+  site 63 5 branch "LogicalExpression" unverified
+  site 63 6 branch "LogicalExpression" unverified
+  site 64 8 branch "LogicalExpression" unverified
+  site 64 43 call "test" unverified
+  site 65 6 branch "LogicalExpression" unverified
+  site 66 8 branch "LogicalExpression" unverified
+  site 67 5 call "every" unverified
+  site 68 17 branch "LogicalExpression" unverified
+  site 71 19 branch "LogicalExpression" unverified
+  site 72 15 branch "ConditionalExpression" unverified
+  site 73 14 call "fromEntries" unverified
+  site 74 13 call "map" unverified
+  site 74 13 call "filter" unverified
+  site 82 19 helper "storyRoute storyDelete" unverified
+  site 83 3 handler "stories-hide" unverified
+  site 84 5 branch "ConditionalExpression" unverified
+  site 84 5 branch "LogicalExpression" unverified
+  site 84 5 branch "LogicalExpression" unverified
+  site 84 5 call "test" unverified
+  site 84 15 helper "String" unverified
+  site 84 22 branch "LogicalExpression" unverified
+  site 89 17 call "storiesHide" unverified
+  site 90 19 helper "String" unverified
+  site 94 9 helper "bad" unverified
+module js/src/server/routes-telegram-story-extras.js 9655905058dc492f671b6a094b359408d62d750c
+  site 26 3 branch "LogicalExpression" unverified
+  site 26 3 branch "LogicalExpression" unverified
+  site 26 3 call "test" unverified
+  site 26 13 helper "String" unverified
+  site 26 20 branch "LogicalExpression" unverified
+  site 27 3 call "isInteger" unverified
+  site 30 33 branch "LogicalExpression" unverified
+  site 30 56 helper "ok" unverified
+  site 34 3 branch "ConditionalExpression" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 helper "ok" unverified
+  site 35 19 dynamic "method" unverified
+  site 35 35 helper "build" unverified
+  site 36 7 helper "bad" unverified
+  site 39 3 call "fromEntries" unverified
+  site 40 5 call "map" unverified
+  site 40 5 call "filter" unverified
+  site 44 20 helper "route storyStealth" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 48 7 branch "LogicalExpression" unverified
+  site 50 8 branch "LogicalExpression" unverified
+  site 53 22 helper "route storyReactions" unverified
+  site 57 7 branch "LogicalExpression" unverified
+  site 57 7 branch "LogicalExpression" unverified
+  site 57 7 branch "LogicalExpression" unverified
+  site 57 7 helper "storyId" unverified
+  site 58 7 helper "optional" unverified
+  site 58 33 branch "LogicalExpression" unverified
+  site 58 58 call "test" unverified
+  site 59 7 helper "optional" unverified
+  site 61 16 branch "LogicalExpression" unverified
+  site 61 16 branch "LogicalExpression" unverified
+  site 63 7 helper "optional" unverified
+  site 65 13 helper "String" unverified
+  site 67 10 helper "pick" unverified
+  site 70 19 helper "route storyReport" unverified
+  site 74 7 branch "LogicalExpression" unverified
+  site 74 7 branch "LogicalExpression" unverified
+  site 74 7 helper "storyId" unverified
+  site 75 7 helper "optional" unverified
+  site 77 16 branch "LogicalExpression" unverified
+  site 77 16 branch "LogicalExpression" unverified
+  site 77 61 call "test" unverified
+  site 79 7 helper "optional" unverified
+  site 79 34 branch "LogicalExpression" unverified
+  site 81 13 helper "String" unverified
+  site 83 10 helper "pick" unverified
+  site 86 20 helper "route storiesViews" unverified
+  site 90 7 branch "LogicalExpression" unverified
+  site 90 7 branch "LogicalExpression" unverified
+  site 90 7 branch "LogicalExpression" unverified
+  site 90 7 branch "LogicalExpression" unverified
+  site 90 7 call "test" unverified
+  site 90 17 helper "String" unverified
+  site 90 24 branch "LogicalExpression" unverified
+  site 91 7 call "isArray" unverified
+  site 94 7 call "every" unverified
+  site 94 27 branch "LogicalExpression" unverified
+  site 94 27 call "isInteger" unverified
+  site 95 21 helper "String" unverified
+module js/src/server/routes-telegram-story-manage.js cebcdc1f4aa44910dd243e4091bf505473dc1616
+  site 19 3 branch "LogicalExpression" unverified
+  site 19 3 branch "LogicalExpression" unverified
+  site 19 3 call "test" unverified
+  site 19 13 helper "String" unverified
+  site 19 20 branch "LogicalExpression" unverified
+  site 19 38 call "isInteger" unverified
+  site 22 3 branch "ConditionalExpression" unverified
+  site 22 3 branch "LogicalExpression" unverified
+  site 22 3 helper "ok" unverified
+  site 23 19 dynamic "method" unverified
+  site 23 35 helper "build" unverified
+  site 24 7 helper "bad" unverified
+  site 27 3 call "fromEntries" unverified
+  site 28 5 call "map" unverified
+  site 28 5 call "filter" unverified
+  site 32 17 helper "run storyEdit" unverified
+  site 35 12 helper "editProblem" unverified
+  site 37 13 helper "String" unverified
+  site 39 10 helper "pick" unverified
+  site 42 17 helper "run storyLink" unverified
+  site 43 11 helper "String" unverified
+module js/src/server/routes-telegram-story-post.js 06388bcba3acb7d7bf0850b3e32b8fec1d7bba28
+  site 26 21 branch "LogicalExpression" unverified
+  site 26 21 branch "LogicalExpression" unverified
+  site 26 21 call "isInteger" unverified
+  site 29 3 branch "LogicalExpression" unverified
+  site 29 3 branch "LogicalExpression" unverified
+  site 29 3 branch "LogicalExpression" unverified
+  site 29 3 helper "Number" unverified
+  site 30 3 helper "Number" unverified
+  site 31 3 helper "size" unverified
+  site 32 3 helper "size" unverified
+  site 35 3 branch "LogicalExpression" unverified
+  site 35 3 branch "LogicalExpression" unverified
+  site 35 3 branch "LogicalExpression" unverified
+  site 35 3 call "isArray" unverified
+  site 37 3 call "every" unverified
+  site 37 23 call "test" unverified
+  site 37 36 helper "String" unverified
+  site 38 4 branch "LogicalExpression" unverified
+  site 40 27 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 branch "LogicalExpression" unverified
+  site 45 5 call "test" unverified
+  site 45 16 helper "String" unverified
+  site 45 23 branch "LogicalExpression" unverified
+  site 46 6 branch "LogicalExpression" unverified
+  site 47 5 call "includes" unverified
+  site 50 5 helper "usersOk" unverified
+  site 51 6 branch "LogicalExpression" unverified
+  site 51 30 call "includes" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 branch "LogicalExpression" unverified
+  site 59 5 helper "fieldsOk" unverified
+  site 60 5 helper "flagOk" unverified
+  site 61 5 helper "flagOk" unverified
+  site 62 6 branch "LogicalExpression" unverified
+  site 62 26 helper "videoOk" unverified
+  site 63 3 branch "IfStatement" unverified
+  site 71 12 call "map" unverified
+  site 74 9 branch "ConditionalExpression" unverified
+  site 75 9 branch "ConditionalExpression" unverified
+  site 77 21 helper "Number" unverified
+  site 86 3 handler "story-can-post" unverified
+  site 87 5 branch "ConditionalExpression" unverified
+  site 88 21 call "storyCanPost" unverified
+  site 89 9 helper "bad" unverified
+  site 90 3 handler "story-post" unverified
+  site 91 21 helper "postOf" unverified
+  site 91 28 branch "LogicalExpression" unverified
+  site 92 12 branch "ConditionalExpression" unverified
+  site 92 12 branch "LogicalExpression" unverified
+  site 93 21 call "storyPost" unverified
+  site 94 9 helper "bad" unverified
+module js/src/server/routes-telegram-topic-admin.js 4986cd8cb6603df262f0336f1c47dcfbfa304e7f
+  site 24 24 branch "LogicalExpression" unverified
+  site 24 24 call "isInteger" unverified
+  site 26 3 branch "LogicalExpression" unverified
+  site 26 3 branch "LogicalExpression" unverified
+  site 27 3 call "trim" unverified
+  site 28 3 call "from" unverified
+  site 28 14 call "trim" unverified
+  site 29 24 branch "LogicalExpression" unverified
+  site 29 43 call "test" unverified
+  site 29 51 helper "String" unverified
+  site 30 23 branch "LogicalExpression" unverified
+  site 31 29 call "test" unverified
+  site 31 42 helper "String" unverified
+  site 31 49 branch "LogicalExpression" unverified
+  site 34 3 handler "topic-icons" unverified
+  site 35 5 branch "ConditionalExpression" unverified
+  site 36 21 call "topicIcons" unverified
+  site 37 9 helper "invalid" unverified
+  site 38 19 helper "route createTopic" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 branch "LogicalExpression" unverified
+  site 42 7 helper "inChannel" unverified
+  site 43 7 helper "titleOk" unverified
+  site 44 7 call "includes" unverified
+  site 45 7 helper "emojiOk" unverified
+  site 47 17 helper "route editTopic" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 branch "LogicalExpression" unverified
+  site 51 7 helper "inChannel" unverified
+  site 52 7 helper "topicOk" unverified
+  site 53 8 branch "LogicalExpression" unverified
+  site 53 33 helper "titleOk" unverified
+  site 54 7 helper "emojiOk" unverified
+  site 55 7 helper "flagOk" unverified
+  site 56 7 helper "flagOk" unverified
+  site 57 7 call "some" unverified
+  site 61 16 helper "route pinTopic" unverified
+  site 64 12 branch "LogicalExpression" unverified
+  site 64 12 branch "LogicalExpression" unverified
+  site 64 12 helper "inChannel" unverified
+  site 64 28 helper "topicOk" unverified
+  site 66 19 helper "route deleteTopic" unverified
+  site 69 12 branch "LogicalExpression" unverified
+  site 69 12 branch "LogicalExpression" unverified
+  site 69 12 helper "inChannel" unverified
+  site 69 28 helper "topicOk" unverified
+  site 71 19 helper "route toggleForum" unverified
+  site 74 12 branch "LogicalExpression" unverified
+  site 74 12 helper "inChannel" unverified
+module js/src/server/routes-telegram-transcribe.js af0b0b5abc8bc66c5fa2e56dbee64ea6d0d78dc0
+  site 19 3 branch "LogicalExpression" unverified
+  site 19 3 branch "LogicalExpression" unverified
+  site 19 3 call "test" unverified
+  site 19 13 helper "String" unverified
+  site 19 20 branch "LogicalExpression" unverified
+  site 20 3 call "isInteger" unverified
+  site 26 3 handler "transcribe" unverified
+  site 27 5 branch "ConditionalExpression" unverified
+  site 27 5 branch "LogicalExpression" unverified
+  site 27 5 helper "validAsk" unverified
+  site 28 21 call "transcribeAudio" unverified
+  site 30 3 handler "transcribe-rate" unverified
+  site 31 5 branch "ConditionalExpression" unverified
+  site 31 5 branch "LogicalExpression" unverified
+  site 31 5 branch "LogicalExpression" unverified
+  site 31 5 branch "LogicalExpression" unverified
+  site 31 5 helper "validAsk" unverified
+  site 32 5 call "test" unverified
+  site 32 17 helper "String" unverified
+  site 32 24 branch "LogicalExpression" unverified
+  site 37 17 call "rateTranscription" unverified
+  site 40 30 helper "String" unverified
+module js/src/server/routes-telegram-translate-chat.js a6c77b01c1cc1bd4f321bc5bf547e6f61cff1d76
+  site 16 24 helper "route translateAccount" unverified
+  site 22 14 helper "route summarizeMessage" unverified
+  site 26 7 branch "LogicalExpression" unverified
+  site 26 7 branch "LogicalExpression" unverified
+  site 26 7 branch "LogicalExpression" unverified
+  site 26 7 call "test" unverified
+  site 26 27 helper "String" unverified
+  site 26 34 branch "LogicalExpression" unverified
+  site 27 7 call "isInteger" unverified
+  site 29 8 branch "LogicalExpression" unverified
+  site 29 31 branch "LogicalExpression" unverified
+  site 29 59 call "test" unverified
+module js/src/server/routes-telegram-ttl.js 48f63385f76c59fd10177ab9ef1f4c94fadf7580
+  site 22 24 branch "LogicalExpression" unverified
+  site 22 24 call "isInteger" unverified
+  site 23 36 branch "LogicalExpression" unverified
+  site 23 55 helper "check" unverified
+  site 25 20 helper "optional" unverified
+  site 25 36 branch "LogicalExpression" unverified
+  site 25 36 branch "LogicalExpression" unverified
+  site 25 36 call "isInteger" unverified
+  site 26 25 helper "optional" unverified
+  site 26 41 branch "LogicalExpression" unverified
+  site 26 53 call "test" unverified
+  site 26 63 helper "String" unverified
+  site 31 3 branch "LogicalExpression" unverified
+  site 31 3 branch "LogicalExpression" unverified
+  site 31 3 branch "LogicalExpression" unverified
+  site 31 3 helper "optional" unverified
+  site 32 3 helper "optional" unverified
+  site 33 3 helper "validOffsetPeer" unverified
+  site 34 3 helper "validLimit" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 branch "LogicalExpression" unverified
+  site 37 3 call "test" unverified
+  site 37 13 helper "String" unverified
+  site 37 20 branch "LogicalExpression" unverified
+  site 38 3 call "test" unverified
+  site 38 13 helper "String" unverified
+  site 38 20 branch "LogicalExpression" unverified
+  site 39 3 helper "optional" unverified
+  site 39 19 branch "LogicalExpression" unverified
+  site 39 19 call "isInteger" unverified
+  site 40 3 helper "validLimit" unverified
+  site 43 3 handler "history-ttl" unverified
+  site 44 5 branch "ConditionalExpression" unverified
+  site 44 5 branch "LogicalExpression" unverified
+  site 44 5 branch "LogicalExpression" unverified
+  site 44 5 call "test" unverified
+  site 44 15 helper "String" unverified
+  site 44 22 branch "LogicalExpression" unverified
+  site 45 5 call "includes" unverified
+  site 49 17 call "setHistoryTtl" unverified
+  site 50 19 helper "String" unverified
+  site 54 9 helper "bad" unverified
+  site 55 3 handler "saved-dialogs" unverified
+  site 56 5 branch "ConditionalExpression" unverified
+  site 56 5 branch "LogicalExpression" unverified
+  site 56 5 helper "validDialogs" unverified
+  site 59 17 call "savedDialogs" unverified
+  site 66 9 helper "bad" unverified
+  site 67 3 handler "saved-history" unverified
+  site 68 5 branch "ConditionalExpression" unverified
+  site 68 5 branch "LogicalExpression" unverified
+  site 68 5 helper "validHistory" unverified
+  site 71 17 call "savedHistory" unverified
+  site 72 19 helper "String" unverified
+  site 73 19 helper "String" unverified
+  site 78 9 helper "bad" unverified
+  site 79 3 handler "saved-delete" unverified
+  site 80 5 branch "ConditionalExpression" unverified
+  site 80 5 branch "LogicalExpression" unverified
+  site 80 5 call "test" unverified
+  site 80 15 helper "String" unverified
+  site 80 22 branch "LogicalExpression" unverified
+  site 82 21 call "savedDelete" unverified
+  site 82 49 helper "String" unverified
+  site 83 9 helper "bad" unverified
+module js/src/server/routes-telegram-voice-chat.js 3f56ce2b68757b38d23189432c64d8049069affa
+  site 33 3 branch "ConditionalExpression" unverified
+  site 33 3 branch "LogicalExpression" unverified
+  site 33 3 helper "valid" unverified
+  site 34 19 dynamic "name" unverified
+  site 38 3 branch "LogicalExpression" unverified
+  site 38 32 call "test" unverified
+  site 38 54 helper "String" unverified
+  site 41 16 helper "through callInfo" unverified
+  site 42 16 helper "through callOpen" unverified
+  site 43 24 helper "through callParticipants" unverified
+  site 45 15 branch "LogicalExpression" unverified
+  site 45 15 helper "validCall" unverified
+  site 45 34 helper "offsetOk" unverified
+  site 47 18 helper "through callNotify" unverified
+  site 49 15 branch "LogicalExpression" unverified
+  site 49 15 helper "validCall" unverified
+  site 51 19 helper "through callJoinAs" unverified
+  site 52 16 helper "through callJoin" unverified
+  site 55 7 branch "LogicalExpression" unverified
+  site 55 7 branch "LogicalExpression" unverified
+  site 55 7 helper "validCall" unverified
+  site 55 26 helper "validParams" unverified
+  site 55 54 helper "validJoinAs" unverified
+  site 57 17 helper "through callLeave" unverified
+  site 59 15 branch "LogicalExpression" unverified
+  site 59 15 helper "validCall" unverified
+  site 59 34 call "isInteger" unverified
+  site 61 16 helper "through callSelf" unverified
+  site 64 7 branch "LogicalExpression" unverified
+  site 64 7 branch "LogicalExpression" unverified
+  site 64 7 branch "LogicalExpression" unverified
+  site 64 7 helper "validCall" unverified
+  site 66 7 helper "validJoinAs" unverified
+  site 67 8 branch "LogicalExpression" unverified
+module js/src/server/routes-telegram-wallpapers.js a4a93a6a89a6bab24cad413354e40d8e628c6d06
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 branch "LogicalExpression" unverified
+  site 20 3 call "test" unverified
+  site 20 19 branch "LogicalExpression" unverified
+  site 20 34 call "test" unverified
+  site 20 54 call "includes" unverified
+  site 25 3 branch "IfStatement" unverified
+  site 25 8 helper "fromApp" unverified
+  site 26 12 branch "LogicalExpression" unverified
+  site 26 12 helper "json" unverified
+  site 28 3 branch "IfStatement" unverified
+  site 29 12 branch "LogicalExpression" unverified
+  site 29 12 helper "json" unverified
+  site 32 14 branch "LogicalExpression" unverified
+  site 32 14 call "get" unverified
+  site 33 16 branch "LogicalExpression" unverified
+  site 33 16 call "get" unverified
+  site 34 16 branch "LogicalExpression" unverified
+  site 34 16 call "get" unverified
+  site 35 3 branch "IfStatement" unverified
+  site 35 8 helper "validFile" unverified
+  site 36 12 branch "LogicalExpression" unverified
+  site 36 12 helper "json" unverified
+  site 38 24 call "wallpaperFile" unverified
+  site 39 3 branch "IfStatement" unverified
+  site 40 12 branch "LogicalExpression" unverified
+  site 40 12 helper "json" unverified
+  site 42 3 call "writeHead" unverified
+  site 49 3 call "end" unverified
+  site 56 3 handler "wallpapers" unverified
+  site 57 5 branch "ConditionalExpression" unverified
+  site 57 5 branch "LogicalExpression" unverified
+  site 58 6 branch "LogicalExpression" unverified
+  site 59 21 call "wallpapers" unverified
+  site 61 3 handler "chat-wallpaper-set" unverified
+  site 62 5 branch "ConditionalExpression" unverified
+  site 62 5 branch "LogicalExpression" unverified
+  site 62 5 branch "LogicalExpression" unverified
+  site 62 5 call "test" unverified
+  site 62 13 helper "String" unverified
+  site 62 20 branch "LogicalExpression" unverified
+  site 63 5 call "test" unverified
+  site 63 13 helper "String" unverified
+  site 63 20 branch "LogicalExpression" unverified
+  site 67 17 call "setChatWallpaper" unverified
+  site 68 19 helper "String" unverified
+  site 69 17 helper "String" unverified
+module js/src/server/routes-telegram-web-apps.js fae7b23b2f8da0b4f4b06dac9abb6578f56a56db
+  site 30 33 branch "LogicalExpression" unverified
+  site 30 56 helper "ok" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 branch "LogicalExpression" unverified
+  site 34 3 call "includes" unverified
+  site 35 3 helper "startParamOk" unverified
+  site 36 3 helper "optional" unverified
+  site 36 31 helper "themeOf" unverified
+  site 37 3 helper "optional" unverified
+  site 37 29 branch "LogicalExpression" unverified
+  site 37 54 helper "httpsUrl" unverified
+  site 38 3 helper "optional" unverified
+  site 38 30 call "test" unverified
+  site 38 40 helper "String" unverified
+  site 41 3 branch "LogicalExpression" unverified
+  site 41 3 call "test" unverified
+  site 41 13 helper "String" unverified
+  site 41 20 branch "LogicalExpression" unverified
+  site 42 4 branch "LogicalExpression" unverified
+  site 42 28 call "test" unverified
+  site 42 39 helper "String" unverified
+  site 42 46 branch "LogicalExpression" unverified
+  site 45 3 branch "LogicalExpression" unverified
+  site 45 3 branch "LogicalExpression" unverified
+  site 45 3 call "test" unverified
+  site 45 11 helper "String" unverified
+  site 45 18 branch "LogicalExpression" unverified
+  site 46 4 branch "LogicalExpression" unverified
+  site 47 4 branch "LogicalExpression" unverified
+  site 47 4 call "includes" unverified
+  site 50 3 branch "LogicalExpression" unverified
+  site 50 3 helper "generalOk" unverified
+  site 51 4 branch "ConditionalExpression" unverified
+  site 51 4 branch "LogicalExpression" unverified
+  site 51 50 helper "linkOk" unverified
+  site 51 65 helper "buttonOk" unverified
+  site 54 3 call "fromEntries" unverified
+  site 55 5 call "map" unverified
+  site 55 5 call "filter" unverified
+  site 59 3 handler "web-app-open" unverified
+  site 60 5 branch "ConditionalExpression" unverified
+  site 60 5 branch "LogicalExpression" unverified
+  site 60 5 helper "openOk" unverified
+  site 63 17 call "webAppOpen" unverified
+  site 64 13 helper "pick" unverified
+  site 76 9 helper "bad" unverified
+  site 77 3 handler "web-app-prolong" unverified
+  site 78 5 branch "ConditionalExpression" unverified
+  site 78 5 branch "LogicalExpression" unverified
+  site 78 5 branch "LogicalExpression" unverified
+  site 78 5 branch "LogicalExpression" unverified
+  site 78 5 call "test" unverified
+  site 78 15 helper "String" unverified
+  site 78 22 branch "LogicalExpression" unverified
+  site 79 5 call "test" unverified
+  site 79 13 helper "String" unverified
+  site 79 20 branch "LogicalExpression" unverified
+  site 80 5 call "test" unverified
+  site 80 13 helper "String" unverified
+  site 80 20 branch "LogicalExpression" unverified
+  site 84 17 call "webAppProlong" unverified
+  site 85 19 helper "String" unverified
+  site 86 18 helper "String" unverified
+  site 87 22 helper "String" unverified
+  site 90 9 helper "bad" unverified
+  site 91 3 handler "web-app-data" unverified
+  site 92 5 branch "ConditionalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 branch "LogicalExpression" unverified
+  site 92 5 call "test" unverified
+  site 92 13 helper "String" unverified
+  site 92 20 branch "LogicalExpression" unverified
+  site 94 5 call "trim" unverified
+  site 98 5 call "byteLength" unverified
+  site 102 17 call "webAppSendData" unverified
+  site 103 18 helper "String" unverified
+  site 108 9 helper "bad" unverified
+module js/src/server/routes-telegram-yextras.js 10e7af282ec6deb857abfa1f1559bed73ba5902d

@@ -24,11 +24,29 @@ jobs:
       - run: |
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
-          node --test tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
+          node --test tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
           npm install --ignore-scripts ./link-foundation-anygram-*.tgz
           node_modules/.bin/anygram doctor --format json
+      - name: Detect source drift without Telegram credentials
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL https://core.telegram.org/bots/api -o "$RUNNER_TEMP/bot.html"
+          curl -fsSL https://raw.githubusercontent.com/tdlib/td/master/td/generate/scheme/td_api.tl -o "$RUNNER_TEMP/td2.tl"
+          curl -fsSL https://raw.githubusercontent.com/link-foundation/code-architecture-principles/main/README.md -o "$RUNNER_TEMP/code-architecture-principles-README.md"
+          curl -fsSL https://raw.githubusercontent.com/link-assistant/formal-ai/main/docs/associative-tech-stack.md -o "$RUNNER_TEMP/formal-ai-associative-tech-stack.md"
+          for schema in api mtproto; do
+            url="https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/mtproto/scheme/$schema.tl"
+            curl -fsSL "$url" -o "$RUNNER_TEMP/$schema.tl"
+          done
+          TL_DIRECTORY="$RUNNER_TEMP" node scripts/update-schema.mjs --snapshot
+          node experiments/architecture-inventory.mjs "$RUNNER_TEMP"
+          python3 experiments/operation-inventory.py "$RUNNER_TEMP"
+          node experiments/telegram-route-facts.mjs
+          git diff --exit-code --stat
       - name: Probe pinned Browser Commander lifecycle
         run: |
           cd "$RUNNER_TEMP"

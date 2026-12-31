@@ -916,7 +916,7 @@ check(
     });
     const update = (id, word) => {
       const u = command(id + 8);
-      u.message.text = word + '  —tool 🙂';
+      u.message.text = `${word}  —tool 🙂`;
       u.message.entities = [
         { type: 'bot_command', offset: 0, length: word.length },
       ];
