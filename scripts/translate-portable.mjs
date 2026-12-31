@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { validateWorkarounds } from './translator-guard.mjs';
 const { createTranslator } = await import(
   process.env.ANYGRAM_TRANSLATOR || '@link-foundation/universal-translator'
 );
@@ -15,11 +16,21 @@ const source = (await read('src/portable.js'))
   .join('\n');
 const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
 assert.equal(names.length, 9);
+const dependency = '@link-foundation/universal-translator';
+const version = JSON.parse(await read('package.json')).devDependencies[
+  dependency
+];
+assert.equal(
+  JSON.parse(await read(`node_modules/${dependency}/package.json`)).version,
+  version
+);
+const ledger = await read('contracts/workarounds.lino');
+const workaround = validateWorkarounds(ledger, version);
 const rows = [
-  `generation 1 npm-0.33.0 javascript src/portable.js ${digest(source)}`,
+  `generation 1 npm-${version} javascript src/portable.js ${digest(source)}`,
   `source 9fd92c08d2b88882d49e3c09527e6947b8697655 javascript`,
   `rules contracts/meta-stages.lino ${digest(await read('contracts/meta-stages.lino'))} probe-only`,
-  `workaround rules-103 ${digest(await read('contracts/workarounds.lino'))}`,
+  `workaround ${workaround} ${digest(ledger)}`,
   `meta ${digest(JSON.stringify(engine.toMeta(source, 'javascript')))}`,
   `corpus contracts/delivery.lino ${digest(await read('contracts/delivery.lino'))}`,
 ];
