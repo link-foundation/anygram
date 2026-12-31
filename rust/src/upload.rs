@@ -16,7 +16,7 @@ pub struct Upload {
 
 pub struct BotRequest {
     pub(crate) fields: Value,
-    files: Vec<Upload>,
+    pub(crate) files: Vec<Upload>,
 }
 
 impl From<Value> for BotRequest {
@@ -58,34 +58,21 @@ impl BotRequest {
         self.fields[key].is_null() && !self.files.iter().any(|file| file.field == key)
     }
 
-    pub(crate) fn apply(self, request: RequestBuilder) -> Result<RequestBuilder, Error> {
+    pub(crate) fn validate(&self) -> Result<(), Error> {
         let fields = self.fields.as_object().ok_or(Error::Invalid)?;
         if self.files.is_empty() {
-            return Ok(request.json(fields));
+            return Ok(());
         }
-        if self.files.len() > 1000 {
+        if self.files.len() > 1000 || fields.keys().any(|key| !safe(key, false)) {
             return Err(Error::Invalid);
         }
-        let mut form = Form::new();
         let mut keys = HashSet::new();
-        for (key, value) in fields {
-            if !safe(key, false) {
-                return Err(Error::Invalid);
-            }
-            if !value.is_null() {
-                let text = match value {
-                    Value::String(s) => s.clone(),
-                    _ => value.to_string(),
-                };
-                form = form.text(key.clone(), text);
-            }
-        }
         let mut used = 0;
-        for file in self.files {
+        for file in &self.files {
             let size = file.data.len() as i64;
             if !safe(&file.field, false)
                 || fields.contains_key(&file.field)
-                || !keys.insert(file.field.clone())
+                || !keys.insert(&file.field)
                 || !safe(&file.filename, true)
                 || size == 0
                 || !fits_chunk(used, size, 64 << 20)
@@ -93,6 +80,23 @@ impl BotRequest {
                 return Err(Error::Invalid);
             }
             used += size;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn apply(self, request: RequestBuilder) -> Result<RequestBuilder, Error> {
+        self.validate()?;
+        let fields = self.fields.as_object().ok_or(Error::Invalid)?;
+        if self.files.is_empty() {
+            return Ok(request.json(fields));
+        }
+        let mut form = Form::new();
+        for (key, value) in fields {
+            if !value.is_null() {
+                form = form.text(key.clone(), field_text(value));
+            }
+        }
+        for file in self.files {
             let part = Part::bytes(file.data)
                 .file_name(file.filename)
                 .mime_str("application/octet-stream")
@@ -100,5 +104,12 @@ impl BotRequest {
             form = form.part(file.field, part);
         }
         Ok(request.multipart(form))
+    }
+}
+
+pub(crate) fn field_text(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        _ => value.to_string(),
     }
 }

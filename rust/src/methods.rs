@@ -2,11 +2,24 @@ use crate::{portable::valid_bot_result, Bot, BotRequest, Error};
 use serde_json::Value;
 
 /// Named Bot API 10.5 calls sharing the client's transport and lifetime.
-pub struct Methods<'a>(&'a mut Bot);
+pub struct Methods<'a>(Route<'a>);
+
+enum Route<'a> {
+    Native(&'a mut Bot),
+    #[cfg(feature = "teloxide")]
+    Teloxide(&'a mut crate::teloxide::Teloxide),
+}
+
+#[cfg(feature = "teloxide")]
+impl crate::teloxide::Teloxide {
+    pub fn methods(&mut self) -> Methods<'_> {
+        Methods(Route::Teloxide(self))
+    }
+}
 
 impl Bot {
     pub fn methods(&mut self) -> Methods<'_> {
-        Methods(self)
+        Methods(Route::Native(self))
     }
 }
 
@@ -100,7 +113,13 @@ impl Methods<'_> {
         } else {
             None
         };
-        let result = self.0.request(name, params).await?;
+        let result = match &mut self.0 {
+            Route::Native(bot) => bot.request(name, params).await?,
+            #[cfg(feature = "teloxide")]
+            Route::Teloxide(bot) => delegated(bot, name, params)?
+                .await
+                .map_err(crate::teloxide::failure)?,
+        };
         if !valid_bot_result(category, kind(&result)) {
             return Err(Error::Response);
         }
@@ -122,6 +141,23 @@ impl Methods<'_> {
 
 macro_rules! bindings {
     ($($method:ident, $name:literal, $kind:literal, $keys:literal;)*) => {
+        // Teloxide Payload requires a static method name. Derive it from
+        // the same inventory as the public bindings, without a second list.
+        #[cfg(feature = "teloxide")]
+        fn delegated(bot: &crate::teloxide::Teloxide, name: &str, params: BotRequest)
+            -> Result<crate::teloxide::Pending, Error> {
+            match name {
+                $($name => {
+                    struct Endpoint;
+                    impl crate::teloxide::Method for Endpoint {
+                        const NAME: &'static str = $name;
+                    }
+                    crate::teloxide::request::<Endpoint>(bot, params)
+                },)*
+                _ => Err(Error::Invalid),
+            }
+        }
+
         impl Methods<'_> {
             $(
                 pub async fn $method(&mut self, params: impl Into<BotRequest>) -> Result<Value, Error> {

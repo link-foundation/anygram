@@ -1,6 +1,8 @@
 //! Explicit adapter. The caller owns SDK settings, polling and lifecycle.
 //! There is no fallback when a request or its response fails.
+mod named;
 use crate::{portable, Error};
+pub(crate) use named::{request, Method, Pending};
 use teloxide_core::{
     requests::Requester,
     types::{ChatId, Me, Message},
@@ -9,7 +11,7 @@ use teloxide_core::{
 
 pub struct Teloxide(pub Bot);
 
-fn failure(error: RequestError) -> Error {
+pub(crate) fn failure(error: RequestError) -> Error {
     match error {
         RequestError::RetryAfter(wait) => Error::Provider {
             code: 429,

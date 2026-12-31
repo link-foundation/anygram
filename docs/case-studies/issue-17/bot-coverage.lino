@@ -90,7 +90,8 @@ coverage rust meh7an/rustigram unassessed 0 194 194 0 194 0 unknown
 coverage rust Desiders/telers unassessed 0 194 194 0 194 0 unknown
 coverage rust tg-rs/carapax unassessed 0 194 194 0 194 0 unknown
 route rust teloxide/teloxide teloxide-core 0.13.0 future delegated simulated getMe sendMessage checked-pair rust/tests/teloxide.rs
-coverage rust teloxide/teloxide simulated 2 194 192 2 192 0 partial
+route rust teloxide/teloxide teloxide-core 0.13.0 named delegated simulated named-suite checked-named rust/src/methods_test.rs
+coverage rust teloxide/teloxide simulated 194 194 0 9 185 0 partial
 coverage rust Syfaro/tgbotapi-rs unassessed 0 194 194 0 194 0 unknown
 coverage rust ferrisgram/ferrisgram unassessed 0 194 194 0 194 0 unknown
 coverage rust Lonami/grammers unassessed 0 194 194 0 194 0 unknown

@@ -16,7 +16,7 @@ futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [features]
-teloxide = ["dep:teloxide-core"]
+teloxide = ["dep:teloxide-core", "dep:serde"]
 web = ["dep:tokio", "dep:serde"]
 
 [dependencies.serde]

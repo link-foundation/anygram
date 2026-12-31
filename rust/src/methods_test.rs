@@ -5,6 +5,42 @@ use std::{
     thread,
 };
 
+enum Client {
+    Native(Bot),
+    #[cfg(feature = "teloxide")]
+    Sdk(crate::teloxide::Teloxide),
+}
+
+impl Client {
+    fn at(listener: &TcpListener, sdk: bool) -> Self {
+        let root = format!("http://{}", listener.local_addr().unwrap());
+        #[cfg(feature = "teloxide")]
+        if sdk {
+            let http = reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_secs(5))
+                .build()
+                .unwrap();
+            let bot = teloxide_core::Bot::with_client("1:fixture", http)
+                .set_api_url(root.parse().unwrap());
+            return Self::Sdk(crate::teloxide::Teloxide(bot));
+        }
+        assert!(!sdk);
+        let mut bot = Bot::new("1:fixture".into()).unwrap();
+        bot.root = root;
+        Self::Native(bot)
+    }
+
+    fn methods(&mut self) -> Methods<'_> {
+        match self {
+            Self::Native(bot) => bot.methods(),
+            #[cfg(feature = "teloxide")]
+            Self::Sdk(adapter) => adapter.methods(),
+        }
+    }
+}
+
 fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
     if kind == "6" {
@@ -45,13 +81,22 @@ fn reply(reader: BufReader<std::net::TcpStream>, result: Value) {
 
 #[tokio::test]
 async fn checked_identity() {
+    identity(false).await;
+    #[cfg(feature = "teloxide")]
+    identity(true).await;
+}
+
+async fn identity(sdk: bool) {
     let rows: Vec<Value> = serde_json::from_str(include_str!("../tests/bot-wire.json")).unwrap();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut bot = Bot::new("1:fixture".into()).unwrap();
-    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let mut bot = Client::at(&listener, sdk);
     let expected = rows[3]["result"].clone();
     let server = thread::spawn(move || {
-        for index in [3, 5, 6, 7, 3, 5, 6, 7] {
+        for index in [3, 5, 6, 7]
+            .into_iter()
+            .cycle()
+            .take(if sdk { 4 } else { 8 })
+        {
             let (mut reader, _) = receive(&listener, "getMe");
             let mut params = [0; 2];
             reader.read_exact(&mut params).unwrap();
@@ -59,9 +104,15 @@ async fn checked_identity() {
             reply(reader, rows[index]["result"].clone());
         }
     });
-    assert_eq!(bot.get_me().await.unwrap(), expected);
-    for _ in 0..3 {
-        assert_eq!(bot.get_me().await, Err(Error::Response));
+    match &mut bot {
+        Client::Native(native) => {
+            assert_eq!(native.get_me().await.unwrap(), expected);
+            for _ in 0..3 {
+                assert_eq!(native.get_me().await, Err(Error::Response));
+            }
+        }
+        #[cfg(feature = "teloxide")]
+        Client::Sdk(_) => {}
     }
     assert_eq!(bot.methods().get_me(json!({})).await.unwrap(), expected);
     for _ in 0..3 {
@@ -72,6 +123,12 @@ async fn checked_identity() {
 
 #[tokio::test]
 async fn checked_bot_methods() {
+    bot_methods(false).await;
+    #[cfg(feature = "teloxide")]
+    bot_methods(true).await;
+}
+
+async fn bot_methods(sdk: bool) {
     let rows: Vec<_> = include_str!("../tests/bot-methods.lino")
         .lines()
         .skip(1)
@@ -80,8 +137,7 @@ async fn checked_bot_methods() {
     assert_eq!(rows.len(), 194);
     let replies = json!([null,true,0,"value",{"id":1,"is_bot":true,"chat":{"id":1},"message_id":7,"text":"🙂","opaque":9007199254740993_i64},[{}],true]);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut bot = Bot::new("1:fixture".into()).unwrap();
-    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();
     let outcomes = replies.clone();
     let server = thread::spawn(move || {
@@ -125,11 +181,16 @@ async fn checked_bot_methods() {
 
 #[tokio::test]
 async fn checked_bot_uploads() {
+    bot_uploads(false).await;
+    #[cfg(feature = "teloxide")]
+    bot_uploads(true).await;
+}
+
+async fn bot_uploads(sdk: bool) {
     let fixture: Vec<Value> = serde_json::from_str(include_str!("../tests/upload.json")).unwrap();
     assert_eq!(fixture.len(), 3);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut bot = Bot::new("1:fixture".into()).unwrap();
-    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let mut bot = Client::at(&listener, sdk);
     let cases = fixture.clone();
     let server = thread::spawn(move || {
         for row in cases {
@@ -146,7 +207,28 @@ async fn checked_bot_uploads() {
             let mut body = vec![0; len];
             reader.read_exact(&mut body).unwrap();
             let text = String::from_utf8_lossy(&body);
-            assert!(text.contains(&format!("name={}; filename={}", row[2], row[3])));
+            // Teloxide allocates a fresh attachment ID. Match the file
+            // against the exact reference sent in the direct or album field.
+            let key = row[2].as_str().unwrap();
+            let reference = if sdk {
+                let reference = text
+                    .split_once("attach://")
+                    .unwrap()
+                    .1
+                    .split(|c: char| !c.is_ascii_hexdigit())
+                    .next()
+                    .unwrap();
+                assert_eq!(reference.len(), 32);
+                if row[1].get("media").is_none() {
+                    assert!(
+                        text.contains(&format!("name=\"{key}\"\r\n\r\nattach://{reference}\r\n"))
+                    );
+                }
+                reference
+            } else {
+                key
+            };
+            assert!(text.contains(&format!("name=\"{reference}\"; filename={}", row[3])));
             assert!(body
                 .windows(8)
                 .any(|bytes| bytes == [13, 10, 0, 255, 13, 10, 13, 10]));
@@ -155,6 +237,7 @@ async fn checked_bot_uploads() {
                     .as_str()
                     .map(str::to_owned)
                     .unwrap_or_else(|| value.to_string());
+                let v = v.replace("attach://file0", &format!("attach://{reference}"));
                 assert!(
                     text.contains(&format!("name=\"{field}\"\r\n\r\n{v}\r\n")),
                     "{field}"
@@ -197,12 +280,17 @@ async fn checked_bot_uploads() {
 
 #[tokio::test]
 async fn checked_sends() {
+    sends(false).await;
+    #[cfg(feature = "teloxide")]
+    sends(true).await;
+}
+
+async fn sends(sdk: bool) {
     let rows: Vec<(Value, Value, bool)> =
         serde_json::from_str(include_str!("../tests/send.json")).unwrap();
     assert_eq!(rows.len(), 15);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut bot = Bot::new("1:fixture".into()).unwrap();
-    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();
     let server = thread::spawn(move || {
         for (params, result, _) in cases {
@@ -235,12 +323,17 @@ async fn checked_sends() {
 
 #[tokio::test]
 async fn checked_edits() {
+    edits(false).await;
+    #[cfg(feature = "teloxide")]
+    edits(true).await;
+}
+
+async fn edits(sdk: bool) {
     let rows: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/edit.json")).unwrap();
     assert_eq!(rows.len(), 22);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut bot = Bot::new("1:fixture".into()).unwrap();
-    bot.root = format!("http://{}", listener.local_addr().unwrap());
+    let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();
     let server = thread::spawn(move || {
         for (name, params, result, status) in cases {

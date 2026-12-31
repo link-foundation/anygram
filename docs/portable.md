@@ -199,6 +199,10 @@ The MIT-licensed [go-tg v0.18.0](https://github.com/mr-linch/go-tg/releases/tag/
 
 The [upstream regression probes](../experiments/go-tg-response_test.go) use a synthetic Doer. From `go`, run `go test -run TestNull ../experiments/go-tg-response_test.go` and repeat with `TestCancel`. On v0.18.0 these deliberately reproduce [a null response panic](https://github.com/mr-linch/go-tg/issues/178) and [a blocked upload worker](https://github.com/mr-linch/go-tg/issues/179). Run `go test ./gotg` for the protected path. The adapter checks the 4 MiB envelope before SDK decoding and finishes encoding multipart data in memory before HTTP dispatch. Cancellation during encoding waits for the bounded file input to drain. Budget for both the original and encoded bytes. Retire the extra buffering after the corresponding probes pass and retain the HTTP status, size and cancellation checks.
 
+### Selecting the Rust transport
+
+Enable the `teloxide` feature and pass a configured `teloxide_core::Bot` to `anygram::teloxide::Teloxide(sdk)`. Set a request timeout and disable redirects on the SDK HTTP client. Keep the direct typed methods for `Me` and `Message`. For JSON results call `adapter.methods().get_chat(serde_json::json!({"chat_id":42})).await?`. The adapter uses the SDK's JSON and multipart request builders. Its file identifiers replace attachment references inside media lists while literal captions stay intact. SDK parsing can discard duplicate JSON keys and HTTP status information. A failure never selects another transport. Run `cargo test --locked -j 1 --features teloxide --lib` from `rust` to exercise both routes with the same local HTTP fixtures.
+
 ## Interchange records
 
 Read one complete UTF-8 line, removing the line terminator only. Choose compact Links Notation by default and JSON only when the sender explicitly selected it. The [Lino fixture](../contracts/record.lino) and [JSON line](../contracts/record.jsonl) encode the same graph. Keep credentials and session data outside either form. Base64 provides no confidentiality.
