@@ -4,17 +4,22 @@ import html
 import json
 import re
 import subprocess
+import sys
+import time
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode
+
+from registry_terms import TOPICS
 
 root = Path("docs/case-studies/issue-17")
 
 
 def request(base, **params):
     url = base + "?" + urlencode(params)
+    agent = "Anygram registry inventory (https://github.com/link-foundation/anygram/issues/13)"
     result = subprocess.run(
-        ["curl", "-sSL", "--fail", url], capture_output=True, check=False
+        ["curl", "-sSL", "--fail", "-A", agent, url], capture_output=True, check=False
     )
     if result.returncode:
         code = re.search(rb"error: (\d+)", result.stderr)
@@ -79,13 +84,24 @@ def pypi(query):
 
 def crates(query):
     page = 1
+    count = 0
     while True:
+        time.sleep(1)
         result = json.loads(
-            request("https://crates.io/api/v1/crates", q=query, per_page=100, page=page)
+            request(
+                "https://crates.io/api/v1/crates",
+                q=query,
+                sort="alpha",
+                per_page=100,
+                page=page,
+            )
         )
         for item in result["crates"]:
             yield item["name"], item["max_version"]
+            count += 1
         if not result["meta"].get("next_page"):
+            if count != result["meta"]["total"]:
+                raise RuntimeError("count-mismatch")
             return
         page += 1
 
@@ -152,7 +168,18 @@ def github(query):
         return
 
 
-def run():
+def expansion():
+    yield crates, "telegram"
+    for term in TOPICS:
+        yield crates, term
+        yield npm, "keywords:" + term
+        yield go, term
+        if term != "mtproto":
+            yield gitlab, term
+    yield codeberg, "telegram"
+
+
+def run(expand=False):
     tasks = [
         (pypi, "telegram"),
         (crates, "telegram"),
@@ -165,6 +192,8 @@ def run():
         (github, "topic:mtproto language:" + lang)
         for lang in ["TypeScript", "JavaScript", "Rust", "Python", "Go"]
     )
+    if expand:
+        tasks = list(expansion())
     rows = [f"discovery 1 {date.today()}"]
     for collect, query in tasks:
         found = set()
@@ -185,8 +214,9 @@ def run():
             ):
                 raise ValueError("Unexpected package identifier")
             rows.append(f'  candidate "{name}" "{version}"')
-    (root / "discovery.lino").write_text("\n".join(rows) + "\n")
+    output = "registries.lino" if expand else "discovery.lino"
+    (root / output).write_text("\n".join(rows) + "\n")
 
 
 if __name__ == "__main__":
-    run()
+    run("--expand" in sys.argv)

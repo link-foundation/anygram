@@ -24,6 +24,7 @@ const counts = {
   mtproto: { method: 936, constructor: 1872 },
   routes: { module: 79, site: 3219 },
   discovery: { query: 11, candidate: 4995 },
+  registries: { query: 37, candidate: 3205 },
   candidates: { repository: 79 },
   defects: {
     source: 79,
@@ -250,4 +251,195 @@ it('keeps each ranked defect query and release attached to a canonical candidate
     }
   }
   assert.equal(reports.size, 134);
+});
+
+const topics = [
+  'telegram-bot-api',
+  'telegram-client',
+  'mtproto',
+  'tdlib',
+  'telegram-inline-bot',
+  'telegram-webhook',
+  'telegram-media',
+  'telegram-calls',
+  'telegram-mini-apps',
+];
+
+function verifyRanges(groups, end) {
+  for (const topic of topics) {
+    for (const language of [
+      'Go',
+      'Python',
+      'TypeScript',
+      'JavaScript',
+      'Rust',
+    ]) {
+      const key = `topic:${topic} language:${language} fork:true`;
+      const rows = groups.get(key);
+      assert.ok(rows?.length, key);
+      let day = Date.parse('2008-01-01');
+      const distinct = new Set();
+      for (const { from, to, ids } of rows.filter((row) => row.ids)) {
+        assert.equal(Date.parse(from), day, key);
+        assert.ok(Date.parse(to) >= day);
+        day = Date.parse(to) + 86400000;
+        for (const id of ids) {
+          assert.ok(!distinct.has(id), id);
+          distinct.add(id);
+        }
+      }
+      assert.equal(day, Date.parse(end) + 86400000, key);
+      for (const { from, to, total } of rows.filter((row) => !row.ids)) {
+        const children = rows.filter(
+          (row) => row.ids && row.from >= from && row.to <= to
+        );
+        assert.equal(children[0].from, from);
+        assert.equal(children.at(-1).to, to);
+        assert.equal(
+          children.reduce((n, row) => n + row.total, 0),
+          total,
+          key
+        );
+      }
+    }
+  }
+  assert.equal(groups.size, topics.length * 5);
+}
+
+function topicGroups(entries) {
+  const groups = new Map();
+  const references = new Set();
+  const gaps = new Set([
+    'topic:telegram-bot-api language:Go fork:true created:2026-11-06..2026-11-06',
+  ]);
+  for (const [header, ...matches] of entries) {
+    const [kind, source, query, ...fields] = header.values.map((v) => v.id);
+    assert.equal(source, 'github');
+    const [key, dates] = query.split(' created:');
+    const [from, to] = dates.split('..');
+    const rows = groups.get(key) ?? [];
+    groups.set(key, rows);
+    if (kind === 'partition') {
+      assert.ok(Number(fields[1]) <= Number(fields[0]));
+      assert.equal(matches.length, 0);
+      rows.push({ from, to, total: Number(fields[0]) });
+      continue;
+    }
+    assert.equal(kind, 'query');
+    assert.deepEqual(
+      fields,
+      gaps.delete(query)
+        ? ['incomplete', '1', '0']
+        : ['review', String(matches.length), String(matches.length)],
+      query
+    );
+    const ids = matches.map((m) => {
+      const [mark, id] = m.values.map((v) => v.id);
+      assert.equal(mark, 'match');
+      references.add(id);
+      return id;
+    });
+    rows.push({ from, to, ids, total: Number(fields[1]) });
+  }
+  assert.equal(gaps.size, 0);
+  return { groups, references };
+}
+
+it('covers the entire PyPI index survey and every dated GitHub topic partition', async () => {
+  const parser = new Parser();
+  const blocks = (await read(`${root}/topics.lino`))
+    .trim()
+    .split(/\r?\n(?=\S)/)
+    .map((block) =>
+      block.split(/\r?\n/).map((line) => parser.parse(line.trim())[0])
+    );
+  const [[version], [index, ...projects], ...entries] = blocks;
+  const [kind, schema, end] = version.values.map((v) => v.id);
+  assert.deepEqual([kind, schema], ['topics', '1']);
+  const [label, source, pattern, state, total, count] = index.values.map(
+    (v) => v.id
+  );
+  assert.deepEqual(
+    [label, source, state, total, count],
+    ['index', 'pypi', 'review', '983825', '1036']
+  );
+  const names = new Set();
+  const terms = new RegExp(pattern);
+  for (const project of projects) {
+    const [type, name] = project.values.map((v) => v.id);
+    assert.equal(type, 'project');
+    assert.match(name, terms);
+    assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    names.add(name);
+  }
+  assert.equal(names.size, Number(count));
+  assert.equal(projects.length, names.size);
+  const { groups, references } = topicGroups(
+    entries.filter(([head]) => !head.id)
+  );
+  verifyRanges(groups, end);
+  assert.equal(references.size, 3097);
+  const repositories = new Set();
+  for (const [head, ...rest] of entries.filter(([row]) => row.id)) {
+    assert.equal(rest.length, 0);
+    assert.match(head.id, /^repo-\d+$/);
+    assert.ok(references.delete(head.id), head.id);
+    const [type, url, license, origin, status] = head.values.map((v) => v.id);
+    assert.equal(type, 'repository');
+    assert.match(url, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
+    assert.ok(license);
+    assert.ok(['fork', 'source'].includes(origin));
+    assert.ok(['archived', 'review'].includes(status));
+    assert.ok(!repositories.has(url.toLowerCase()), url);
+    repositories.add(url.toLowerCase());
+  }
+  assert.equal(references.size, 0);
+});
+
+it('retains every registry search, its status and all returned package versions', async () => {
+  const blocks = (await read(`${root}/registries.lino`))
+    .trim()
+    .split(/\r?\nquery /);
+  assert.match(blocks.shift(), /^discovery 1 \d{4}-\d\d-\d\d$/);
+  const expected = new Set(['crates telegram', 'codeberg telegram']);
+  for (const term of topics) {
+    expected.add(`crates ${term}`);
+    expected.add(`npm keywords:${term}`);
+    expected.add(`go ${term}`);
+    if (term !== 'mtproto') {
+      expected.add(`gitlab ${term}`);
+    }
+  }
+  const parser = new Parser();
+  for (const block of blocks) {
+    const [header, ...rows] = block.split(/\r?\n/);
+    const [registry, term, state, count] = parser
+      .parse(header)[0]
+      .values.map((v) => v.id);
+    assert.ok(expected.delete(`${registry} ${term}`), header);
+    assert.equal(rows.length, Number(count), header);
+    assert.equal(new Set(rows).size, rows.length);
+    if (registry === 'go') {
+      assert.equal(
+        state,
+        rows.length ? 'end-of-public-window' : 'missing-results'
+      );
+    } else {
+      assert.equal(state, registry === 'codeberg' ? 'http-429' : 'review');
+    }
+    if (registry === 'crates' && term === 'telegram') {
+      assert.equal(rows.length, 1854);
+    }
+    for (const row of rows) {
+      const [type, name, version] = parser
+        .parse(row.trim())[0]
+        .values.map((v) => v.id);
+      assert.equal(type, 'candidate');
+      assert.ok(name && version);
+      if (['npm', 'crates'].includes(registry)) {
+        assert.notEqual(version, 'unknown');
+      }
+    }
+  }
+  assert.equal(expected.size, 0);
 });
