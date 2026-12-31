@@ -77,3 +77,15 @@ func TestBot(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWebEvidence(t *testing.T) {
+	req := WebRequest{Key: "a", Message: "2", Operation: "edit"}
+	for _, response := range []string{"", `{"version":1,"result":{"key":"b","state":"verified","message":"2"}}`, `{"version":1,"result":{"key":"a","state":"verified","message":"3"}}`} {
+		if _, err := decodeWeb([]byte(response), req); err == nil {
+			t.Fatal(response)
+		}
+	}
+	if _, err := decodeWeb([]byte(`{"version":1,"result":{"key":"a","state":"verified","message":"2"}}`), req); err != nil {
+		t.Fatal(err)
+	}
+}

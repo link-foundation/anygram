@@ -1,0 +1,303 @@
+import { digest } from './journal.js';
+import { WorkerJournal } from './worker-journal.js';
+import { UnsupportedError } from './errors.js';
+import { abortable } from './cancellation.js';
+
+function allowed(value, reason) {
+  if (!value) {
+    const error = new UnsupportedError(reason, 'web');
+    throw Object.assign(error, { reason, alternatives: [] });
+  }
+}
+
+function matches(url, client) {
+  if (!globalThis.URL.canParse(url)) {
+    return false;
+  }
+  const parsed = new globalThis.URL(url);
+  return (
+    parsed.origin === 'https://web.telegram.org' &&
+    parsed.pathname === `/${client}/`
+  );
+}
+
+function identifier(id) {
+  return typeof id === 'string' && /^-?[1-9]\d{0,18}$/.test(id);
+}
+function selector(client, message) {
+  allowed(identifier(message) && !message.startsWith('-'), 'invalid-message');
+  return client === 'a'
+    ? `[data-testid="message"][data-message-id="${message}"]`
+    : `.bubble[data-mid="${message}"]`;
+}
+
+// The driver supplies authenticated facts. A DOM match alone has no authority.
+async function target(config, ctx, request, signal) {
+  signal.throwIfAborted();
+  const facts = await config.driver.inspect(ctx, signal);
+  allowed(
+    matches(facts.url, config.client) && facts.build === config.build,
+    'client-drift'
+  );
+  allowed(
+    facts.account === config.account && facts.profile === config.profile,
+    'wrong-session'
+  );
+  allowed(
+    facts.peer === request.peer && facts.topic === request.topic,
+    'wrong-target'
+  );
+  allowed(
+    facts.tabs === 1 && facts.authorized === true && facts.online === true,
+    'unavailable'
+  );
+  if (request.operation !== 'send') {
+    const count = await config.driver.count(
+      ctx,
+      selector(config.client, request.message),
+      signal
+    );
+    allowed(count === 1, 'ambiguous-message');
+  }
+  signal.throwIfAborted();
+}
+
+function validate(config, request) {
+  allowed(
+    config.enabled === true &&
+      config.role === 'user' &&
+      identifier(config.account),
+    'disabled'
+  );
+  allowed(
+    config.profile && config.build && ['a', 'k'].includes(config.client),
+    'unbound-profile'
+  );
+  allowed(
+    ['inspect', 'send', 'edit'].includes(request.operation) &&
+      config.operations.includes(request.operation),
+    'unsupported-operation'
+  );
+  allowed(
+    request.account === config.account && request.client === config.client,
+    'route-mismatch'
+  );
+  allowed(
+    identifier(request.peer) &&
+      (request.topic === undefined || identifier(request.topic)),
+    'invalid-target'
+  );
+  allowed(
+    typeof request.key === 'string' &&
+      request.key.length > 0 &&
+      request.key.length <= 128,
+    'missing-intent'
+  );
+  if (request.operation !== 'inspect') {
+    allowed(
+      request.write === true &&
+        typeof request.text === 'string' &&
+        request.text.length > 0 &&
+        request.text.length <= 4096,
+      'write-consent'
+    );
+  }
+}
+
+function confirm(r, item) {
+  if (
+    item?.source !== 'server' ||
+    item.pending !== false ||
+    item.key !== r.key ||
+    !identifier(item.message) ||
+    item.message.startsWith('-')
+  ) {
+    return false;
+  }
+  if (
+    item.account !== r.account ||
+    item.peer !== r.peer ||
+    item.topic !== r.topic
+  ) {
+    return false;
+  }
+  if (r.operation !== 'send' && item.message !== r.message) {
+    return false;
+  }
+  return (
+    r.operation === 'inspect' ||
+    (item.sender === r.account && item.text === r.text)
+  );
+}
+
+async function run(config, ctx, request, store, signal) {
+  validate(config, request);
+  const key = digest(JSON.stringify(['web', request.account, request.key]));
+  const fingerprint = digest(
+    JSON.stringify([
+      request.client,
+      request.operation,
+      request.peer,
+      request.topic,
+      request.message,
+      request.text,
+    ])
+  );
+  const change = (fn) =>
+    store.transaction(key, (state) => {
+      allowed(
+        !state.fingerprint || state.fingerprint === fingerprint,
+        'intent-conflict'
+      );
+      return fn(state);
+    });
+  await target(config, ctx, request, signal);
+  const write = request.operation !== 'inspect';
+  const method =
+    request.operation === 'edit'
+      ? 'editMessageText'
+      : write
+        ? 'sendMessage'
+        : 'getMessages';
+  const params = { chat_id: request.peer, message_thread_id: request.topic };
+  const unknown = { state: 'uncertain', key: request.key };
+  const submit = async () => {
+    await target(config, ctx, request, signal);
+    const first = await change((state) => {
+      if (state.fingerprint) {
+        return false;
+      }
+      state.fingerprint = fingerprint;
+      return true;
+    });
+    if (first && write) {
+      await target(config, ctx, request, signal);
+      await config.driver.submit(ctx, request, signal);
+    }
+  };
+  const saved = await change((state) => state.result);
+  if (saved) {
+    return saved;
+  }
+  try {
+    if (!(await change((state) => state.fingerprint))) {
+      await config.pacing.run(method, params, { signal }, submit);
+    }
+    signal.throwIfAborted();
+    const item = await config.driver.verify(ctx, request, signal);
+    signal.throwIfAborted();
+    if (!confirm(request, item)) {
+      return unknown;
+    }
+    return await change(
+      (state) =>
+        (state.result ??= {
+          state: 'verified',
+          key: request.key,
+          message: item.message,
+        })
+    );
+  } catch (error) {
+    if (await change((state) => state.fingerprint)) {
+      return unknown;
+    }
+    throw error;
+  }
+}
+
+/** Register before navigation. The host owns and closes the isolated profile. */
+export function mountTelegramWeb(config, ready) {
+  const { commander, store = new WorkerJournal() } = config;
+  const lifetime = new globalThis.AbortController();
+  let running;
+  const unregister = commander.pageTrigger({
+    name: `anygram-web-${config.client}`,
+    condition: ({ url }) => matches(url, config.client),
+    action: async (ctx) => {
+      const action = new globalThis.AbortController();
+      const signal = globalThis.AbortSignal.any([
+        ctx.abortSignal,
+        lifetime.signal,
+        action.signal,
+      ]);
+      if (signal.aborted) {
+        return;
+      }
+      const invoke = async (input, cancel) => {
+        allowed(!running, 'busy');
+        const scope = cancel
+          ? globalThis.AbortSignal.any([signal, cancel])
+          : signal;
+        const {
+          key,
+          account,
+          client,
+          peer,
+          topic,
+          operation,
+          message,
+          text,
+          write,
+        } = input;
+        const request = Object.freeze({
+          key,
+          account,
+          client,
+          peer,
+          topic,
+          operation,
+          message,
+          text,
+          write,
+        });
+        running = run(config, ctx, request, store, scope);
+        try {
+          return await running;
+        } finally {
+          running = undefined;
+        }
+      };
+      try {
+        await abortable(Promise.resolve(ready(invoke, signal)), signal);
+      } catch {
+        if (!signal.aborted) {
+          throw new Error('Web action failed');
+        }
+      } finally {
+        action.abort();
+        await running?.catch(() => {});
+      }
+    },
+  });
+  return async () => {
+    lifetime.abort();
+    unregister();
+    await running?.catch(() => {});
+  };
+}
+
+// One request and one response per dedicated helper process, no sockets.
+export async function serveWeb(
+  invoke,
+  signal,
+  input = process.stdin,
+  output = process.stdout
+) {
+  const parts = [];
+  let size = 0;
+  const reader = input[Symbol.asyncIterator]();
+  for (;;) {
+    signal.throwIfAborted();
+    const { done, value } = await abortable(reader.next(), signal);
+    if (done) {
+      break;
+    }
+    size += Buffer.byteLength(value);
+    allowed(size <= 65536, 'request-too-large');
+    parts.push(Buffer.from(value));
+  }
+  const envelope = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  allowed(envelope.version === 1, 'bridge-version');
+  const result = await invoke(envelope.request, signal);
+  output.write(`${JSON.stringify({ version: 1, result })}\n`);
+}

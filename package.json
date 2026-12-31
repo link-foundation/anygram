@@ -48,6 +48,10 @@
     "./extensions/markdownv2.js": {
       "types": "./src/account-markdown.d.ts",
       "import": "./src/account-markdown.js"
+    },
+    "./web": {
+      "types": "./src/web.d.ts",
+      "import": "./src/web.js"
     }
   },
   "scripts": {
