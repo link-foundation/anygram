@@ -1,7 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { createTranslator } from '@link-foundation/universal-translator';
+const { createTranslator } = await import(
+  process.env.ANYGRAM_TRANSLATOR || '@link-foundation/universal-translator'
+);
 
 const engine = createTranslator();
 const read = (path) => readFile(path, 'utf8');
@@ -15,6 +17,9 @@ const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
 assert.equal(names.length, 5);
 const rows = [
   `generation 1 npm-0.33.0 javascript src/portable.js ${digest(source)}`,
+  `source 9fd92c08d2b88882d49e3c09527e6947b8697655 javascript`,
+  `rules contracts/meta-stages.lino ${digest(await read('contracts/meta-stages.lino'))} probe-only`,
+  `workaround rules-103 ${digest(await read('contracts/workarounds.lino'))}`,
   `meta ${digest(JSON.stringify(engine.toMeta(source, 'javascript')))}`,
   `corpus contracts/delivery.lino ${digest(await read('contracts/delivery.lino'))}`,
 ];

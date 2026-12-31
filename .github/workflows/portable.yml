@@ -24,7 +24,35 @@ jobs:
       - run: |
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
-          node --test tests/portable.test.js tests/schema-corpus.test.js
+          node --test tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts ./link-foundation-anygram-*.tgz
+          node_modules/.bin/anygram doctor --format json
+      - name: Probe pinned Browser Commander lifecycle
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts browser-commander@0.37.2
+          tar xzf browser-commander-0.37.2.tgz package/src/core/{page-trigger-manager,subscriptions}.js package/package.json
+          node "$GITHUB_WORKSPACE/experiments/web-trigger.mjs" "$RUNNER_TEMP/package/src/core"
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: link-foundation/universal-translator
+          ref: 9fd92c08d2b88882d49e3c09527e6947b8697655
+          persist-credentials: false
+          path: upstream-translator
+          sparse-checkout: |
+            js/src
+            vendor/meta-language-grammar
+            scripts
+            common-library
+            data
+      - name: Compare source and release
+        run: |
+          (cd upstream-translator && npm ci --ignore-scripts --omit=dev && node scripts/update-meta-grammar.mjs)
+          export ANYGRAM_TRANSLATOR="$PWD/upstream-translator/js/src/index.js"
+          node experiments/portable-probe.mjs "$ANYGRAM_TRANSLATOR"
+          node scripts/translate-portable.mjs --check
       - run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"

@@ -13,14 +13,14 @@ const source = (await readFile('src/portable.js', 'utf8'))
   .join('\n');
 const sample = 'say("greeting");';
 const translate = (code, from, to, rules) =>
-  translator.translate(code, from, to, { rules });
+  (rules ? translator.withRules(rules) : translator).translate(code, from, to);
 const direct = translate(sample, 'javascript', 'python');
 assert.match(direct, /greeting/);
 if (process.argv[2]) {
   const rules = readRules(ruleText);
   assert.match(
     translate(sample, 'javascript', 'python', rules),
-    /print\(['"]hi['"]\)/
+    /print\(['"]hi['"](?:, end="")?\)/
   );
   const rename = readRules(
     ruleText.slice(
