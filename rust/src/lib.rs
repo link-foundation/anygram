@@ -1,0 +1,156 @@
+//! Single-owner Bot API transport. Dropping an in-flight future cancels local
+//! work but cannot prove absence at Telegram. Reconcile before another write.
+pub mod portable;
+use serde_json::{json, Value};
+use std::{collections::VecDeque, time::Duration};
+
+#[derive(Debug, PartialEq)]
+pub enum Error {
+    Invalid,
+    Transport,
+    Response,
+    Provider { code: u16, retry_after_ms: i64 },
+}
+
+impl Error {
+    pub fn ambiguous(&self) -> bool {
+        match self {
+            Self::Invalid => false,
+            Self::Provider { code, .. } => *code >= 500,
+            _ => true,
+        }
+    }
+}
+
+fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
+    let mut value: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
+    if status == 200 && value["ok"] == true && value.get("result").is_some() {
+        return Ok(value["result"].take());
+    }
+    let code = value["error_code"]
+        .as_u64()
+        .filter(|c| (400..600).contains(c))
+        .ok_or(Error::Response)?;
+    let seconds = match value.pointer("/parameters/retry_after") {
+        None => 0,
+        Some(wait) => wait
+            .as_i64()
+            .filter(|s| (0..=i32::MAX as i64).contains(s))
+            .ok_or(Error::Response)?,
+    };
+    Err(Error::Provider {
+        code: if status >= 500 { status } else { code as u16 },
+        retry_after_ms: portable::retry_milliseconds(seconds),
+    })
+}
+
+pub struct Bot {
+    http: reqwest::Client,
+    token: String,
+}
+
+impl Bot {
+    pub fn new(token: String) -> Result<Self, Error> {
+        let (id, key) = token.split_once(':').ok_or(Error::Invalid)?;
+        if id.is_empty()
+            || key.is_empty()
+            || !id.bytes().all(|c| c.is_ascii_digit())
+            || !key
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+        {
+            return Err(Error::Invalid);
+        }
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .timeout(Duration::from_secs(60))
+            .build()
+            .map_err(|_| Error::Transport)?;
+        Ok(Self { http, token })
+    }
+    pub async fn call(&mut self, method: &str, params: Value) -> Result<Value, Error> {
+        if !method.starts_with(|c: char| c.is_ascii_lowercase())
+            || !method.bytes().all(|c| c.is_ascii_alphanumeric())
+            || !params.is_object()
+        {
+            return Err(Error::Invalid);
+        }
+        let mut response = self
+            .http
+            .post(format!(
+                "https://api.telegram.org/bot{}/{method}",
+                self.token
+            ))
+            .json(&params)
+            .send()
+            .await
+            .map_err(|_| Error::Transport)?;
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|_| Error::Transport)? {
+            if body.len() + chunk.len() > 4 << 20 {
+                return Err(Error::Response);
+            }
+            body.extend_from_slice(&chunk);
+        }
+        result(response.status().as_u16(), &body)
+    }
+    pub async fn send_message(&mut self, chat_id: i64, text: &str) -> Result<Value, Error> {
+        self.call("sendMessage", json!({"chat_id":chat_id,"text":text}))
+            .await
+    }
+    /// Poll the next item only after persisting the preceding item.
+    pub fn updates(
+        &mut self,
+        offset: i64,
+    ) -> impl futures_core::Stream<Item = Result<Value, Error>> + '_ {
+        futures_util::stream::try_unfold(
+            (self, offset, VecDeque::new()),
+            |(bot, offset, mut queue)| async move {
+                while queue.is_empty() {
+                    let batch = bot
+                        .call(
+                            "getUpdates",
+                            json!({"offset":offset,"limit":32,"timeout":25}),
+                        )
+                        .await?;
+                    let rows = batch
+                        .as_array()
+                        .filter(|items| items.len() <= 32)
+                        .ok_or(Error::Response)?;
+                    queue.extend(rows.iter().cloned());
+                }
+                let row: Value = queue.pop_front().ok_or(Error::Response)?;
+                let id = row["update_id"]
+                    .as_i64()
+                    .filter(|id| *id >= offset && *id < i64::MAX)
+                    .ok_or(Error::Response)?;
+                Ok(Some((row, (bot, portable::next_offset(id), queue))))
+            },
+        )
+    }
+    pub fn close(self) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn response_contract() {
+        assert_eq!(
+            result(
+                429,
+                br#"{"ok":false,"error_code":429,"parameters":{"retry_after":7}}"#
+            ),
+            Err(Error::Provider {
+                code: 429,
+                retry_after_ms: 7000
+            })
+        );
+        assert_eq!(
+            result(200, br#"{"ok":true,"result":{"id":9007199254740993}}"#).unwrap()["id"],
+            9007199254740993i64
+        );
+        assert!(result(200, b"{}").unwrap_err().ambiguous());
+    }
+}

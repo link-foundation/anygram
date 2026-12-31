@@ -1,0 +1,11 @@
+contract 1
+  newer 8 9 false
+  newer 9 9 false
+  newer 10 9 true
+  inWindow 1 60001 60000 false
+  inWindow 2 60001 60000 true
+  validMessageId 0 false
+  validMessageId -1 false
+  validMessageId 42 true
+  retryMilliseconds 7 7000
+  nextOffset 2147483647 2147483648

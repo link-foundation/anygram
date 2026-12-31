@@ -1,0 +1,36 @@
+name: Portable contracts
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '47 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: |
+          node scripts/translate-portable.mjs --check
+          node experiments/portable-probe.mjs
+          node --test tests/portable.test.js tests/schema-corpus.test.js
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install -r python/requirements.lock ./python
+          python -I python/test_anygram.py
+      - run: go test ./...
+        working-directory: go
+      - run: cargo test --locked -j 1
+        working-directory: rust

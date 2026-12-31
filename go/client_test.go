@@ -1,0 +1,79 @@
+package anygram
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func TestContract(t *testing.T) {
+	b, err := os.ReadFile("../contracts/delivery.lino")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n")[1:] {
+		fields := strings.Fields(line)
+		var v []int64
+		for _, s := range fields[1 : len(fields)-1] {
+			n, err := strconv.ParseInt(s, 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v = append(v, n)
+		}
+		var got any
+		switch fields[0] {
+		case "newer":
+			got = Newer(v[0], v[1])
+		case "inWindow":
+			got = InWindow(v[0], v[1], v[2])
+		case "validMessageId":
+			got = ValidMessageId(v[0])
+		case "retryMilliseconds":
+			got = RetryMilliseconds(v[0])
+		case "nextOffset":
+			got = NextOffset(v[0])
+		}
+		if fmt.Sprint(got) != fields[len(fields)-1] {
+			t.Fatal(line)
+		}
+	}
+}
+
+type responder func(*http.Request) (*http.Response, error)
+
+func (f responder) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+func TestBot(t *testing.T) {
+	calls := 0
+	client, err := NewBot("1:fixture", responder(func(req *http.Request) (*http.Response, error) {
+		calls++
+		body, _ := io.ReadAll(req.Body)
+		if !strings.Contains(string(body), "-1001234567890") {
+			t.Fatal(string(body))
+		}
+		return &http.Response{StatusCode: 429, Body: io.NopCloser(strings.NewReader(`{"ok":false,"error_code":429,"parameters":{"retry_after":7}}`))}, nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = client.SendMessage(context.Background(), -1001234567890, "🙂")
+	var failure *Error
+	if !errors.As(err, &failure) || failure.RetryAfterMs != 7000 || failure.Ambiguous {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err = client.Call(ctx, "getMe", nil); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	client.Close()
+	if _, err = client.Call(context.Background(), "getMe", nil); !errors.Is(err, ErrClosed) || calls != 1 {
+		t.Fatal(err)
+	}
+}

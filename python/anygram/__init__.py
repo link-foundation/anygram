@@ -1,0 +1,84 @@
+"""Bot API transport. Supply an httpx transport for isolated integration tests."""
+import json
+import re
+from typing import Any, AsyncIterator, Self
+
+import httpx
+
+from .portable import next_offset, retry_milliseconds
+
+
+class TelegramError(Exception):
+    def __init__(self, stage: str, code: int = 0, wait: int = 0) -> None:
+        super().__init__(f"Telegram request failed during {stage}")
+        self.stage, self.code = stage, code
+        self.retry_after_ms = retry_milliseconds(wait)
+        self.ambiguous = not code or code >= 500
+
+
+def _result(data: bytes, status: int) -> Any:
+    value = json.loads(data)
+    if not isinstance(value, dict):
+        raise TelegramError("response")
+    if status == 200 and value.get("ok") is True and "result" in value:
+        return value["result"]
+    code = value.get("error_code", 0)
+    wait = value.get("parameters", {}).get("retry_after", 0)
+    if type(code) is not int or type(wait) is not int or not 0 <= wait < 2**31:
+        raise TelegramError("response")
+    raise TelegramError("response", code if status < 500 else status, wait)
+
+
+class Bot:
+    def __init__(self, token: str, *, transport: httpx.AsyncBaseTransport | None = None):
+        if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
+            raise ValueError("Invalid token")
+        self._http = httpx.AsyncClient(
+            base_url=f"https://api.telegram.org/bot{token}/", timeout=60,
+            transport=transport, trust_env=False, follow_redirects=False,
+        )
+        self._active = False
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *args: Any) -> None:
+        await self.close()
+
+    async def close(self) -> None:
+        await self._http.aclose()
+
+    async def call(self, method: str, **params: Any) -> Any:
+        if not re.fullmatch(r"[a-z][A-Za-z0-9]+", method):
+            raise ValueError("Invalid method")
+        if self._active or self._http.is_closed:
+            raise RuntimeError("Client closed or busy")
+        self._active = True
+        try:
+            async with self._http.stream("POST", method, json=params) as response:
+                data = bytearray()
+                async for chunk in response.aiter_bytes(65536):
+                    data.extend(chunk)
+                    if len(data) > 4 << 20:
+                        raise TelegramError("response")
+                return _result(data, response.status_code)
+        except (httpx.HTTPError, ValueError, AttributeError):
+            raise TelegramError("transport") from None
+        finally:
+            self._active = False
+
+    async def send_message(self, chat_id: int | str, text: str, **options: Any) -> Any:
+        return await self.call("sendMessage", chat_id=chat_id, text=text, **options)
+
+    async def updates(self, offset: int = 0) -> AsyncIterator[dict[str, Any]]:
+        """Request the next item only after committing the previous one."""
+        while True:
+            batch = await self.call("getUpdates", offset=offset, limit=32, timeout=25)
+            if not isinstance(batch, list) or len(batch) > 32:
+                raise TelegramError("response")
+            for update in batch:
+                key = update.get("update_id") if isinstance(update, dict) else None
+                if type(key) is not int or not offset <= key < 2**63 - 1:
+                    raise TelegramError("response")
+                yield update
+                offset = next_offset(key)

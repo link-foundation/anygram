@@ -1,3 +1,4 @@
+import { validMessageId } from './portable.js';
 import { digest, pack } from './journal.js';
 import { outgoing } from './pacing.js';
 import { HTMLParser } from './account-html.js';
@@ -274,7 +275,8 @@ function cardinality(ids, media, p, bot) {
     ids.length !== count ||
     !ids.every(
       (id) =>
-        (!bot || Number.isSafeInteger(Number(id))) &&
+        (!bot ||
+          (Number.isSafeInteger(Number(id)) && validMessageId(Number(id)))) &&
         exact(id) &&
         /^[1-9]\d*$/.test(String(id))
     ) ||

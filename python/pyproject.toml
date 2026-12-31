@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anygram"
+version = "0.7.0"
+requires-python = ">=3.11"
+dependencies = ["httpx==0.28.1"]
+description = "Cancellable Telegram Bot API client and Anygram delivery contracts"
+license = "Unlicense"
+
+[project.urls]
+Repository = "https://github.com/link-foundation/anygram"
+
+[tool.setuptools.package-data]
+anygram = ["py.typed"]

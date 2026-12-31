@@ -1,0 +1,30 @@
+source:
+  rule
+    find 'say('
+    replace 'notify('
+    language javascript
+parsed:
+  rule
+    concept Call
+    field callee
+    find notify
+    replace console.log
+    language javascript
+generalized:
+  rule
+    concept Call
+    field callee
+    find print-line
+    replace print
+adapted:
+  rule
+    concept Text
+    field value
+    find greeting
+    replace hello
+    language python
+output:
+  rule
+    find hello
+    replace hi
+    language python

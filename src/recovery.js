@@ -1,3 +1,4 @@
+import { nextOffset } from './portable.js';
 import { importWork, prepareReply, transfer } from './cutover.js';
 import { queueStatus, stageStatus } from './status.js';
 import { randomUUID } from 'node:crypto';
@@ -133,7 +134,7 @@ export class Recovery {
       if (
         this.protocol === 'bot' &&
         (!Number.isSafeInteger(update?.update_id) ||
-          (poll && !Number.isSafeInteger(update.update_id + 1)))
+          (poll && !Number.isSafeInteger(nextOffset(update.update_id))))
       ) {
         throw new TypeError('Invalid Telegram update_id');
       }
@@ -159,7 +160,7 @@ export class Recovery {
         if (poll) {
           state.offset = Math.max(
             state.offset ?? 0,
-            batch[index].update_id + 1
+            nextOffset(batch[index].update_id)
           );
         }
       }
