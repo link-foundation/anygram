@@ -28,22 +28,28 @@ jobs:
       - run: |
           node experiments/architecture-check.mjs
           node experiments/bot-comparison.mjs
-          node experiments/hive-queue.mjs
-          node experiments/hive-controls.mjs
-          node experiments/hive-routing.mjs
-          node experiments/meta-routes.mjs
-          node experiments/meta-handlers.mjs
-          node experiments/meta-actions.mjs
-          node experiments/meta-login.mjs
-          node experiments/telegram-commands.mjs
-          node experiments/follow-links.mjs
-          node experiments/follow-cutover.mjs
-          node experiments/community-cutover.mjs
+          run_migration() {
+            node --no-experimental-webstorage --import ./experiments/migration-warnings.mjs "$1"
+          }
+          run_migration experiments/hive-queue.mjs
+          run_migration experiments/hive-controls.mjs
+          run_migration experiments/hive-routing.mjs
+          run_migration experiments/meta-routes.mjs
+          run_migration experiments/meta-handlers.mjs
+          run_migration experiments/meta-actions.mjs
+          run_migration experiments/meta-login.mjs
+          run_migration experiments/telegram-commands.mjs
+          run_migration experiments/follow-links.mjs
+          run_migration experiments/follow-cutover.mjs
+          run_migration experiments/community-cutover.mjs
           node scripts/generate-bot-bindings.mjs --check
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
           node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
-          node --test tests/bot-json.test.js tests/bot-methods.test.js tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/archive.test.js tests/account-participants.test.js tests/telegram-greetings.test.js tests/telegram-history.test.js tests/telegram-session.test.js tests/telegram-contacts.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js tests/cli-webhook.test.js tests/cli-session.test.js tests/session.test.js
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-reporter=tap tests/archive.test.js tests/account-participants.test.js tests/telegram-greetings.test.js tests/telegram-history.test.js tests/telegram-session.test.js tests/telegram-contacts.test.js 2>&1 | tee "$RUNNER_TEMP/account.tap"
+          node experiments/migration-coverage.mjs account "$RUNNER_TEMP/account.tap"
+          node --test tests/bot-json.test.js tests/bot-methods.test.js tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js tests/cli-webhook.test.js tests/cli-session.test.js tests/session.test.js
           node experiments/package-consumer.mjs
       - name: Detect source drift without Telegram credentials
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

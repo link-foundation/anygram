@@ -187,7 +187,9 @@ jobs:
       - run: node experiments/test-changeset-scripts.mjs
       - name: Verify application migrations with inert clients and terminals
         run: |
-          node --test --test-concurrency=2 --test-reporter=tap tests/{follow-*,community-*,terminal-*}.test.js | tee migrations.tap
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-concurrency=2 --test-reporter=tap tests/{follow-*,community-*,terminal-*}.test.js 2>&1 | tee migrations.tap
+          node experiments/migration-coverage.mjs apps migrations.tap
           awk '/^# tests / {count=$3} END {exit count < 166}' migrations.tap
           for mode in text visual; do
             grep -q "^ok .*binds pinned $mode input and lifecycle" migrations.tap
@@ -198,7 +200,9 @@ jobs:
           grep -q '^# todo 0$' migrations.tap
       - name: Require durable intake and adapter contracts
         run: |
-          node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-reply.test.js tests/durable-migration.test.js tests/durable-hive.test.js | tee contracts.tap
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-reply.test.js tests/durable-migration.test.js tests/durable-hive.test.js 2>&1 | tee contracts.tap
+          node experiments/migration-coverage.mjs durable contracts.tap
           awk '/^# tests / {count=$3} END {exit count < 50}' contracts.tap
           grep -q '^ok .*original peer even when two MTProto messages' contracts.tap
           grep -q '^ok .*both chat and message IDs in TDLib' contracts.tap
