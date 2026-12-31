@@ -9,34 +9,25 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/link-foundation/anygram/go"
+	"github.com/link-foundation/anygram/go/internal/sdk"
 )
 
 type Adapter struct{ SDK *bot.Bot }
 
 func failure(err error) error {
-	if err == nil {
-		return nil
-	}
 	var flood *bot.TooManyRequestsError
-	result := &anygram.Error{Stage: "response"}
+	var code, seconds int64
 	switch {
-	case errors.As(err, &flood) && flood.RetryAfter >= 0 && flood.RetryAfter <= 2147483647:
-		result.Code = 429
-		result.RetryAfterMs = anygram.RetryMilliseconds(int64(flood.RetryAfter))
+	case errors.As(err, &flood):
+		code, seconds = 429, int64(flood.RetryAfter)
 	case errors.Is(err, bot.ErrorUnauthorized):
-		result.Code = 401
+		code = 401
 	case errors.Is(err, bot.ErrorConflict):
-		result.Code = 409
+		code = 409
 	case errors.Is(err, bot.ErrorBadRequest):
-		result.Code = 400
-	case errors.Is(err, context.Canceled):
-		return context.Canceled
-	case errors.Is(err, context.DeadlineExceeded):
-		return context.DeadlineExceeded
-	default:
-		result.Ambiguous = true
+		code = 400
 	}
-	return result
+	return sdk.Failure(err, code, seconds)
 }
 
 func (a Adapter) GetMe(ctx context.Context) (*models.BotFullInfo, error) {
@@ -58,8 +49,11 @@ func (a Adapter) SendMessage(ctx context.Context, chat int64, text string) (*mod
 	if err != nil {
 		return nil, failure(err)
 	}
-	if item == nil || item.Chat.ID != chat || item.Text != text || !anygram.ServerMessageId(int64(item.ID)) {
+	if item == nil {
 		return nil, &anygram.Error{Stage: "response", Ambiguous: true}
+	}
+	if err = sdk.CheckMessage(int64(item.ID), item.Chat.ID, item.Text, chat, text); err != nil {
+		return nil, err
 	}
 	return item, nil
 }

@@ -108,7 +108,7 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
 
 it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
   const source = await read('contracts/sdk.lino');
-  assert.equal(new Parser().parse(source).length, 11);
+  assert.equal(new Parser().parse(source).length, 12);
   const [header, ...records] = source
     .trim()
     .split('\n')
@@ -132,6 +132,10 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
   assert.deepEqual(
     adapters.filter(([, lang]) => lang === 'python').map(([, , sdk]) => sdk),
     ['aiogram', 'python-telegram-bot']
+  );
+  assert.deepEqual(
+    adapters.filter(([, lang]) => lang === 'go').map(([, , sdk]) => sdk),
+    ['github.com/go-telegram/bot', 'github.com/PaulSonOfLars/gotgbot/v2']
   );
   for (const [, lang, sdk, version, , test] of adapters) {
     assert.ok(

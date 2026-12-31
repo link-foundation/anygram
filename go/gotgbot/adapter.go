@@ -1,0 +1,54 @@
+// Package gotgbot adapts a caller-owned gotgbot v2 bot. The caller controls
+// client timeouts, polling and shutdown. This binding never retries.
+package gotgbot
+
+import (
+	"context"
+	"errors"
+
+	tg "github.com/PaulSonOfLars/gotgbot/v2"
+	"github.com/link-foundation/anygram/go"
+	"github.com/link-foundation/anygram/go/internal/sdk"
+)
+
+type Adapter struct{ SDK *tg.Bot }
+
+func failure(err error) error {
+	var reply *tg.TelegramError
+	var code, seconds int64
+	if errors.As(err, &reply) {
+		code = int64(reply.Code)
+		if reply.ResponseParams != nil {
+			seconds = reply.ResponseParams.RetryAfter
+		}
+	}
+	return sdk.Failure(err, code, seconds)
+}
+
+func (a Adapter) GetMe(ctx context.Context) (*tg.User, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	me, err := a.SDK.GetMeWithContext(ctx, nil)
+	if err != nil {
+		return nil, failure(err)
+	}
+	return me, nil
+}
+
+func (a Adapter) SendMessage(ctx context.Context, chat int64, text string) (*tg.Message, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	item, err := a.SDK.SendMessageWithContext(ctx, chat, text, nil)
+	if err != nil {
+		return nil, failure(err)
+	}
+	if item == nil {
+		return nil, &anygram.Error{Stage: "response", Ambiguous: true}
+	}
+	if err = sdk.CheckMessage(item.MessageId, item.Chat.Id, item.Text, chat, text); err != nil {
+		return nil, err
+	}
+	return item, nil
+}
