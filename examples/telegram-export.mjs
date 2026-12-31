@@ -82,7 +82,7 @@ function options(request) {
   return { ...value, formats: [...new Set(formats)], peer: target(value.chat) };
 }
 
-async function destination(folder, store) {
+export async function destination(folder, store) {
   const parent = await realpath(dirname(folder));
   const path = join(parent, basename(folder));
   const diff = relative(await realpath(store), path);

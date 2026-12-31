@@ -32,6 +32,7 @@ modules.set('web/forum-topics.js', '1a9a865511277274d715a244472aa1a3791cdd24');
 export const routes = [...modules].filter(([path]) =>
   path.startsWith('server/routes-telegram-')
 );
+modules.set('storage/durable.js', 'f606ddc7862f4708021290544f185b2a057b7e5a');
 const archive = JSON.parse(
   await readFile(
     'docs/case-studies/issue-1/data/meta-telegram-source.json',
