@@ -883,3 +883,92 @@ check(
     assert.doesNotMatch(JSON.stringify(events), /private|limits|123:test/);
   }
 );
+
+check(
+  'Hive Mind dispatches only owned commands, preserving arguments and durable jobs',
+  async ({ make, calls }) => {
+    const { installCommands, reportJob } =
+      await import('../examples/hive-mind.mjs');
+    const jobs = [];
+    const bot = make();
+    bot.botInfo = { id: 123, username: 'HelperBot' };
+    const cancelled = [];
+    await installCommands(bot, {
+      receipts: [],
+      tools: ['claude'],
+      authorized: (ctx) => ctx.from?.id === 20,
+      jobs: {
+        enqueueOnce(key, msg, updateKey, args) {
+          jobs.push({ key, msg, updateKey, ...args });
+          return { id: updateKey };
+        },
+      },
+      queue: {
+        list: () => ({
+          summary: 'Queued',
+          buttons: [[{ text: 'Cancel', callback_data: 'cancel:1' }]],
+        }),
+        cancelOnce(key, id) {
+          cancelled.push(id);
+          return { summary: 'Cancelled' };
+        },
+      },
+    });
+    const update = (id, word) => {
+      const u = command(id + 8);
+      u.message.text = word + '  —tool 🙂';
+      u.message.entities = [
+        { type: 'bot_command', offset: 0, length: word.length },
+      ];
+      return u;
+    };
+    for (const [i, word] of [
+      '/solve',
+      '/solve',
+      '/fix@helperbot',
+      '/resume',
+      '/claude',
+      '/codex',
+      '/queue',
+      '/cancel',
+      '/solve@other',
+    ].entries()) {
+      const u = update(i + 1, word);
+      await bot.handleUpdate(u);
+      await bot.handleUpdate(u);
+    }
+    assert.equal(jobs.length, 6);
+    assert.equal(new Set(jobs.map((j) => j.key)).size, 6);
+    for (const j of jobs) {
+      assert.equal(j.args, '—tool 🙂');
+      assert.equal(j.msg.text.slice(j.offset), j.args);
+    }
+    assert.equal(
+      calls[6][1].reply_markup.inline_keyboard[0][0].callback_data,
+      'cancel:1'
+    );
+    const cb = {
+      update_id: 10,
+      callback_query: {
+        id: 'abc',
+        from: { id: 20 },
+        data: 'cancel:1',
+        message: command().message,
+      },
+    };
+    await bot.handleUpdate(cb);
+    await bot.handleUpdate(cb);
+    assert.deepEqual(cancelled, ['—tool 🙂', '1']);
+    assert.equal(calls.at(-1)[0], 'answerCallbackQuery');
+    await reportJob(make(), {
+      updateKey: '1',
+      revision: 2,
+      report: 'x'.repeat(3932) + 'y'.repeat(774),
+      summary: 'Resume 1',
+      url: 'https://example.org/issue',
+      done: true,
+    });
+    assert.equal(calls.at(-1)[1].text, 'Resume 1\nhttps://example.org/issue');
+    assert.equal(calls.at(-1)[1].message_id, 31);
+  }
+);
