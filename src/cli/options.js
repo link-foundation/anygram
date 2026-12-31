@@ -30,6 +30,8 @@ export const commands = {
   'auth export': ['user', 'confirm'],
   whoami: ['both'],
   inspect: ['user', 'chat', 'message'],
+  pin: ['user', 'confirm', 'chat', 'message'],
+  unpin: ['user', 'confirm', 'chat', 'message'],
   lookup: ['both', 'chat'],
   dialogs: ['user'],
   history: ['user', 'chat'],

@@ -16,7 +16,8 @@ action send writer sendMessage messages.sendMessage sendMessage fixture fixture 
 action reply writer sendMessage messages.sendMessage sendMessage fixture fixture reply-to-item new-id-and-original-id remove-test-item
 action edit author editMessageText messages.editMessage editMessageText fixture fixture edit-text same-id-new-text restore-text
 action albums writer sendMediaGroup messages.sendMultiMedia sendMessageAlbum unknown unknown group-two-images ordered-group-ids remove-test-items
-action pin moderator pinChatMessage messages.updatePinnedMessage pinChatMessage unknown unknown pin-silently exact-id restore-pin
+action pin moderator pinChatMessage messages.updatePinnedMessage pinChatMessage fixture fixture pin-silently exact-id-pinned restore-pin
+action unpin moderator unpinChatMessage messages.updatePinnedMessage unpinChatMessage fixture fixture unpin-one exact-id-unpinned restore-pin
 action schedule writer unknown messages.getScheduledMessages getChatScheduledMessages unknown unknown open-scheduled-items scheduled-ids close
 action draft writer unknown messages.saveDraft setChatDraftMessage unknown unknown type-without-sending synced-draft restore-draft
 action reaction member setMessageReaction messages.sendReaction addMessageReaction unknown unknown add-reaction self-reaction restore-reaction

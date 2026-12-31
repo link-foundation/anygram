@@ -15,7 +15,7 @@ for (const client of ['a', 'k']) {
         account: '1',
         peer: '-100',
         message: '7',
-        text: '🙂',
+        ...(['edit', 'reply'].includes(operation) && { text: '🙂' }),
         operation,
         write: true,
       },
@@ -37,6 +37,17 @@ for (const client of ['a', 'k']) {
     message: '8',
     replyTo: '7',
   });
+  for (const operation of ['pin', 'unpin']) {
+    assert.deepEqual(await run('ok', operation), {
+      key: 'ok',
+      state: 'verified',
+      message: '7',
+      pinned: operation === 'pin',
+    });
+    for (const key of ['absent', 'inverse', 'wrong']) {
+      await assert.rejects(run(key, operation));
+    }
+  }
   for (const key of ['wrong-parent', 'same-id']) {
     await assert.rejects(run(key, 'reply'));
   }

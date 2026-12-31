@@ -8,6 +8,7 @@ export type WebRequest = Readonly<
     topic?: string;
   } & (
     | { operation: 'inspect'; message: string }
+    | { operation: 'pin' | 'unpin'; message: string; write: true }
     | { operation: 'send'; text: string; write: true }
     | {
         operation: 'edit' | 'reply';
@@ -18,7 +19,13 @@ export type WebRequest = Readonly<
   )
 >;
 export type WebResult =
-  | { key: string; state: 'verified'; message: string; replyTo?: string }
+  | {
+      key: string;
+      state: 'verified';
+      message: string;
+      replyTo?: string;
+      pinned?: boolean;
+    }
   | { key: string; state: 'uncertain' };
 type Invoke = (request: WebRequest, signal?: AbortSignal) => Promise<WebResult>;
 type Session = { account: string; profile: string; build: string };
@@ -27,6 +34,10 @@ export interface WebOptions<T> extends Session {
   enabled: boolean;
   role: 'user';
   operations: WebRequest['operation'][];
+  /** Optional diagnostics. No page data, request keys or identities. */
+  trace?: (
+    stage: 'operation-denied' | 'intent-saved' | 'evidence-mismatch'
+  ) => void;
   store?: JournalStore;
   pacing: Pick<Admission, 'run'>;
   page?: {
@@ -52,6 +63,9 @@ export interface WebOptions<T> extends Session {
         topic?: string;
         /** Required for Web K. True for both channels and supergroups. */
         channel?: boolean;
+        /** Both actions require current permission. Pin also requires silent mode. */
+        canPin?: boolean;
+        silentPin?: boolean;
         authorized: boolean;
         online: boolean;
         tabs: number;
@@ -69,6 +83,8 @@ export interface WebOptions<T> extends Session {
           message: string;
           source: string;
           pending: boolean;
+          /** Independently read from the server for the exact message. */
+          pinned?: boolean;
           account: string;
           peer: string;
           topic?: string;

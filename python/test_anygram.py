@@ -95,6 +95,21 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     await web(helper, request)
                 self.assertTrue(error.exception.ambiguous)
 
+            del request["text"]
+            operations: tuple[Literal["pin", "unpin"], ...] = ("pin", "unpin")
+            for operation in operations:
+                request["operation"] = operation
+                request["key"] = "ok"
+                self.assertEqual(
+                    await web(helper, request),
+                    WebResult("ok", "verified", "7", pinned=operation == "pin"),
+                )
+                for key in ("absent", "inverse", "wrong"):
+                    request["key"] = key
+                    with self.assertRaises(TelegramError) as error:
+                        await web(helper, request)
+                    self.assertTrue(error.exception.ambiguous)
+
     async def test_reject_before_start(self):
         helper = str(Path(__file__).resolve() / "missing")
         for patch in [
@@ -106,6 +121,8 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             {"topic": "-1"},
             {"key": "🙂" * 65},
             {"operation": "delete"},
+            {"operation": "pin"},
+            {"operation": "unpin"},
         ]:
             request: WebRequest = {
                 "key": "ok",

@@ -164,13 +164,13 @@ it('ties each Web A and K comparison to real method names and explicit evidence 
     for (const evidence of fields.slice(6, 8)) {
       assert.equal(
         evidence,
-        ['send', 'edit', 'inspect', 'reply'].includes(name)
+        ['send', 'edit', 'inspect', 'reply', 'pin', 'unpin'].includes(name)
           ? 'fixture'
           : 'unknown'
       );
     }
   }
-  assert.equal(seen.size, 23);
+  assert.equal(seen.size, 24);
 });
 
 it('checks the actual migration source bytes against both application revisions', async () => {

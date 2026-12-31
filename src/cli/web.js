@@ -1,5 +1,10 @@
 import { identifier, positive } from '../telegram-id.js';
-import { webProblem, matchesMessage, webOperations } from '../web-request.js';
+import {
+  webProblem,
+  matchesMessage,
+  webOperations,
+  isPin,
+} from '../web-request.js';
 import { serverMessageId } from '../portable.js';
 import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
@@ -9,6 +14,7 @@ export function webRequest(profile, o) {
   const client = profile.backend.slice(-1);
   requireOption(profile.role === 'user' && o.backend === profile.backend);
   requireOption(webOperations.includes(o.command));
+  requireOption(!isPin(o.command) || o.text === undefined);
   requireOption(positive(profile.identity) && identifier(o.chat));
   requireOption(/^[a-zA-Z0-9_-]{1,128}$/.test(o.key ?? ''));
   requireOption(o.topic === undefined || /^[1-9]\d{0,9}$/.test(o.topic));
@@ -20,7 +26,8 @@ export function webRequest(profile, o) {
     topic: o.topic,
     key: o.key,
     ...(o.message && { message: String(o.message) }),
-    ...(o.mutation && { write: o.write === true, text: o.text }),
+    ...(o.mutation && { write: o.write === true }),
+    ...(o.text !== undefined && { text: o.text }),
   };
 }
 
@@ -63,6 +70,7 @@ export function runHelper(path, request, signal) {
                   key,
                   state,
                   message,
+                  ...(isPin(request.operation) && { pinned: result.pinned }),
                   ...(request.operation === 'reply' && {
                     replyTo: request.message,
                   }),

@@ -6,11 +6,24 @@ await serveWeb((r) => {
   assert.equal(process.env.ANYGRAM_TEST_SECRET, undefined);
   assert.equal(r.account, '1');
   assert.equal(r.peer, '-100');
-  assert.ok(['edit', 'reply'].includes(r.operation));
-  assert.equal(r.text, '🙂');
+
   assert.equal(r.message, '7');
   assert.equal(r.write, true);
   assert.ok(['a', 'k'].includes(r.client));
+  if (['pin', 'unpin'].includes(r.operation)) {
+    assert.equal(r.text, undefined);
+    const pinned = r.operation === 'pin';
+    return {
+      key: r.key,
+      state: 'verified',
+      message: r.key === 'wrong' ? '8' : '7',
+      ...(r.key !== 'absent' && {
+        pinned: r.key === 'inverse' ? !pinned : pinned,
+      }),
+    };
+  }
+  assert.ok(['edit', 'reply'].includes(r.operation));
+  assert.equal(r.text, '🙂');
   if (r.operation === 'reply') {
     return {
       key: r.key,

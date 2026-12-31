@@ -49,6 +49,23 @@ async fn bridge() {
             request.key = key;
             assert!(web(path, &request).await.unwrap_err().ambiguous());
         }
+        request.text = None;
+        for operation in [Operation::Pin, Operation::Unpin] {
+            request.operation = operation;
+            request.key = "ok";
+            assert_eq!(
+                web(path, &request).await.unwrap(),
+                WebResult::PinState {
+                    key: "ok".into(),
+                    message: 7,
+                    pinned: request.operation == Operation::Pin,
+                }
+            );
+            for key in ["absent", "inverse", "wrong"] {
+                request.key = key;
+                assert!(web(path, &request).await.unwrap_err().ambiguous());
+            }
+        }
     }
 }
 

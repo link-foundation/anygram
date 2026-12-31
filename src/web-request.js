@@ -7,9 +7,20 @@ export const webOperations = Object.freeze([
   'edit',
   'send',
   'reply',
+  'pin',
+  'unpin',
 ]);
 
+export const isPin = (operation) =>
+  operation === 'pin' || operation === 'unpin';
+
 export function matchesMessage(request, item) {
+  if (isPin(request.operation)) {
+    return (
+      item.message === request.message &&
+      item.pinned === (request.operation === 'pin')
+    );
+  }
   if (request.operation === 'reply') {
     return item.replyTo === request.message && item.message !== request.message;
   }
@@ -43,6 +54,11 @@ function contentProblem(r) {
       : !positive(r.message) || !serverMessageId(Number(r.message))
   ) {
     return 'invalid-message';
+  }
+  if (isPin(r.operation)) {
+    return r.write === true && r.text === undefined
+      ? undefined
+      : 'write-consent';
   }
   if (
     r.operation === 'inspect'

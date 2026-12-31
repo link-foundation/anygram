@@ -312,3 +312,74 @@ it('accepts only versioned local bridge requests', async () => {
     });
   });
 });
+
+for (const client of ['a', 'k']) {
+  for (const operation of ['pin', 'unpin']) {
+    it(`web ${client} requires permission and server state for ${operation} across restart`, async () => {
+      const { request, session, options, item, trace, run } = fixture(client);
+      const pinned = operation === 'pin';
+      request.operation = operation;
+      options.operations = [operation];
+      await run(async (invoke) => {
+        await assert.rejects(invoke(request), { reason: 'write-consent' });
+        delete request.text;
+        await assert.rejects(invoke({ ...request, write: false }), {
+          reason: 'write-consent',
+        });
+        await assert.rejects(invoke(request), { reason: 'pin-denied' });
+        session.canPin = true;
+        if (pinned) {
+          await assert.rejects(invoke(request), {
+            reason: 'silent-pin-unavailable',
+          });
+          session.silentPin = true;
+        }
+        assert.deepEqual(trace, []);
+      });
+      item.sender = 'other-author';
+      const uncertain = async (invoke) =>
+        assert.equal((await invoke(request)).state, 'uncertain');
+      await run(uncertain);
+      item.pinned = !pinned;
+      await run(uncertain);
+      item.pinned = pinned;
+      item.message = '8';
+      await run(uncertain);
+      item.message = '7';
+      item.peer = '-101';
+      await run(uncertain);
+      item.peer = request.peer;
+      item.pending = true;
+      await run(uncertain);
+      item.pending = false;
+      const verified = async (invoke) =>
+        assert.deepEqual(await invoke(request), {
+          key: request.key,
+          state: 'verified',
+          message: '7',
+          pinned,
+        });
+      await run(verified);
+      await run(verified);
+      assert.equal(trace[0], `${operation}ChatMessage`);
+      assert.equal(trace.filter((s) => s === 'submit').length, 1);
+    });
+  }
+  it(`web ${client} rechecks the operation allowlist at the point of submission`, async () => {
+    const { request, options, run, trace } = fixture(client);
+    const diagnostics = [];
+    options.trace = (stage) => {
+      diagnostics.push(stage);
+      throw new Error('observer failure');
+    };
+    options.pacing.run = (_method, _params, _options, fn) => {
+      options.operations = [];
+      return fn();
+    };
+    await run(async (invoke) =>
+      assert.rejects(invoke(request), { reason: 'unsupported-operation' })
+    );
+    assert.deepEqual(diagnostics, ['operation-denied']);
+    assert.deepEqual(trace, []);
+  });
+}

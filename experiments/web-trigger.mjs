@@ -58,15 +58,16 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
-  for (const operation of ['send', 'edit', 'reply']) {
+  for (const operation of ['send', 'edit', 'reply', 'pin', 'unpin']) {
     const key = `${request.key}-${operation}`;
+    const pin = ['pin', 'unpin'].includes(operation);
     const input = {
       account,
       client,
       peer,
       key,
       operation,
-      text: `${text} 🙂`,
+      ...(!pin && { text: `${text} 🙂` }),
       write: true,
     };
     if (operation !== 'send') {
@@ -80,12 +81,20 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
         replyTo: request.message,
         replyPeer: peer,
       }),
+      ...(pin && { pinned: operation === 'pin' }),
       source: 'server',
       sender: account,
     };
     verified.set(key, { ...item, pending: true });
     assert.equal((await invoke(input)).state, 'uncertain');
-    assert.equal(await page.locator('output').textContent(), input.text);
+    assert.equal(
+      await page.locator('output').textContent(),
+      input.text ?? operation
+    );
+    if (pin) {
+      verified.set(key, { ...item, pending: false, pinned: !item.pinned });
+      assert.equal((await invoke(input)).state, 'uncertain');
+    }
     verified.set(key, { ...item, pending: false, peer: '-100124' });
     assert.equal((await invoke(input)).state, 'uncertain');
     if (operation === 'reply') {
@@ -97,13 +106,14 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
       key,
       state: 'verified',
       message: item.message,
+      ...(pin && { pinned: item.pinned }),
       ...(operation === 'reply' && { replyTo: request.message }),
     });
     verified.clear();
     assert.equal((await invoke(input)).state, 'verified');
     assert.equal(submitted.filter((value) => value === key).length, 1);
   }
-  assert.equal(await page.locator('output').getAttribute('data-events'), '3');
+  assert.equal(await page.locator('output').getAttribute('data-events'), '5');
   return receipt;
 }
 
@@ -119,7 +129,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
-    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button>
+    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button>
     <script>
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
@@ -176,6 +186,8 @@ async function inspectFixture(browser, client, locale, mobile) {
       url: page.url(),
       tabs: context.pages().length,
       authorized: true,
+      canPin: true,
+      silentPin: true,
       online: true,
     }),
     count: async (_, selector) => {
@@ -207,7 +219,7 @@ async function inspectFixture(browser, client, locale, mobile) {
           (intent) => intent.fingerprint && !intent.result
         )
       );
-      await page.getByRole('textbox').fill(input.text);
+      await page.getByRole('textbox').fill(input.text ?? input.operation);
       await page
         .getByRole('button', { name: input.operation, exact: true })
         .click();
@@ -231,7 +243,7 @@ async function inspectFixture(browser, client, locale, mobile) {
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'send', 'edit', 'reply'],
+      operations: ['inspect', 'send', 'edit', 'reply', 'pin', 'unpin'],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

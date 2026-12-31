@@ -142,6 +142,21 @@ func TestBridge(t *testing.T) {
 				t.Fatal(key, err)
 			}
 		}
+		request.Text = ""
+		for _, op := range []string{"pin", "unpin"} {
+			request.Operation, request.Key = op, "ok"
+			got, err := Web(context.Background(), path, request)
+			if err != nil || got.Pinned == nil || *got.Pinned != (op == "pin") || got.Message != "7" {
+				t.Fatal(op, got, err)
+			}
+			for _, key := range []string{"absent", "inverse", "wrong"} {
+				request.Key = key
+				var failure *Error
+				if _, err = Web(context.Background(), path, request); !errors.As(err, &failure) || !failure.Ambiguous {
+					t.Fatal(op, key, err)
+				}
+			}
+		}
 	}
 }
 

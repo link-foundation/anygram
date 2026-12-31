@@ -104,8 +104,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           '-100',
           '--message',
           '7',
-          '--text',
-          'test',
+          ...(['pin', 'unpin'].includes(name) ? [] : ['--text', 'test']),
           ...args,
         ],
         {
@@ -162,6 +161,24 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       operation: 'reply',
       key: 'respond',
     });
+    for (const operation of ['pin', 'unpin']) {
+      const args = ['--write', '--backend', 'web-k', '--key', operation];
+      await assert.rejects(command(operation, ...args));
+      await assert.rejects(
+        command(operation, ...args, '--confirm', '--text', 'ignored')
+      );
+      await command(operation, ...args, '--confirm');
+      assert.deepEqual(calls.at(-1)[1], {
+        operation,
+        key: operation,
+        client: 'k',
+        account: '123',
+        peer: '-100',
+        message: '7',
+        write: true,
+        topic: undefined,
+      });
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

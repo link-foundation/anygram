@@ -15,7 +15,7 @@ class WebRequest(TypedDict):
     key: str
     account: str
     client: Literal["a", "k"]
-    operation: Literal["inspect", "edit", "send", "reply"]
+    operation: Literal["inspect", "edit", "send", "reply", "pin", "unpin"]
     peer: str
     topic: NotRequired[str]
     message: NotRequired[str]
@@ -29,6 +29,7 @@ class WebResult:
     state: Literal["verified", "uncertain"]
     message: str | None = None
     reply_to: str | None = None
+    pinned: bool | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -62,6 +63,11 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
             raise TelegramError("bridge")
     elif message != request["message"]:
         raise TelegramError("bridge")
+    if request["operation"] in ("pin", "unpin"):
+        pinned = request["operation"] == "pin"
+        if result.get("pinned") is not pinned:
+            raise TelegramError("bridge")
+        return WebResult(request["key"], "verified", message, pinned=pinned)
     return WebResult(request["key"], "verified", message)
 
 
@@ -95,6 +101,8 @@ def _valid(request: WebRequest) -> bool:
         int(request["message"])
     ):
         return False
+    if operation in ("pin", "unpin"):
+        return request.get("write") is True and "text" not in request
     if operation == "inspect":
         return request.get("write", False) is False and "text" not in request
     return (

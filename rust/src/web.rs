@@ -25,6 +25,8 @@ pub enum Operation {
     Edit,
     Send,
     Reply,
+    Pin,
+    Unpin,
 }
 
 #[derive(Serialize)]
@@ -54,6 +56,11 @@ pub enum WebResult {
         message: i64,
         reply_to: i64,
     },
+    PinState {
+        key: String,
+        message: i64,
+        pinned: bool,
+    },
     Uncertain {
         key: String,
     },
@@ -75,6 +82,17 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
         return Err(Error::Response);
     }
     match request.operation {
+        Operation::Pin | Operation::Unpin => {
+            let pinned = request.operation == Operation::Pin;
+            if Some(raw) != request.message || result["pinned"].as_bool() != Some(pinned) {
+                return Err(Error::Response);
+            }
+            return Ok(WebResult::PinState {
+                key,
+                message,
+                pinned,
+            });
+        }
         Operation::Reply => {
             let parent = request.message.ok_or(Error::Response)?;
             if raw == parent || result["replyTo"] != parent {
@@ -118,6 +136,9 @@ impl WebRequest<'_> {
             }
         } else if !self.message.and_then(number).is_some_and(server_message_id) {
             return false;
+        }
+        if matches!(self.operation, Operation::Pin | Operation::Unpin) {
+            return self.write && self.text.is_none();
         }
         if self.operation == Operation::Inspect {
             return !self.write && self.text.is_none();

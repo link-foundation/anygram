@@ -1,4 +1,4 @@
-import { webOperations } from '../web-request.js';
+import { webOperations, isPin } from '../web-request.js';
 import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
@@ -257,11 +257,13 @@ export function render({ format, value }) {
   return encodeRecord(value, format);
 }
 
+const webOnly = (name) => name === 'inspect' || isPin(name);
+
 function checkRoute(profile, o) {
   requireOption((o.backend ?? 'native') === profile.backend);
   if (profile.backend === 'native') {
     requireOption(
-      o.topic === undefined && o.key === undefined && o.command !== 'inspect'
+      o.topic === undefined && o.key === undefined && !webOnly(o.command)
     );
     return false;
   }
@@ -282,7 +284,7 @@ function describe(o) {
     backend,
     commands: Object.fromEntries(
       Object.entries(commands).filter(([name]) =>
-        web ? webOperations.includes(name) : name !== 'inspect'
+        web ? webOperations.includes(name) : !webOnly(name)
       )
     ),
   };

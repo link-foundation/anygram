@@ -29,6 +29,7 @@ type WebResult struct {
 	State   string `json:"state"`
 	Message string `json:"message,omitempty"`
 	ReplyTo string `json:"replyTo,omitempty"`
+	Pinned  *bool  `json:"pinned,omitempty"`
 }
 
 func webNumber(s string, positive bool) bool {
@@ -64,6 +65,8 @@ func (r WebRequest) valid() bool {
 		}
 	}
 	switch r.Operation {
+	case "pin", "unpin":
+		return r.Write && r.Text == ""
 	case "inspect":
 		return !r.Write && r.Text == ""
 	case "edit", "send", "reply":
@@ -123,6 +126,13 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	id, err := strconv.ParseInt(result.Message, 10, 64)
 	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) {
 		return WebResult{}, unknown
+	}
+	if request.Operation == "pin" || request.Operation == "unpin" {
+		if result.Pinned == nil || *result.Pinned != (request.Operation == "pin") {
+			return WebResult{}, unknown
+		}
+	} else {
+		result.Pinned = nil
 	}
 	switch request.Operation {
 	case "reply":

@@ -1,5 +1,5 @@
 import { identifier, positive } from './telegram-id.js';
-import { webProblem, matchesMessage } from './web-request.js';
+import { webProblem, matchesMessage, isPin } from './web-request.js';
 import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
@@ -41,6 +41,7 @@ function selector(client, message, channel) {
 async function target(config, ctx, request, signal) {
   signal.throwIfAborted();
   const facts = await config.driver.inspect(ctx, signal);
+  validate(config, request);
   allowed(
     matches(facts.url, config.client) && facts.build === config.build,
     'client-drift'
@@ -57,6 +58,13 @@ async function target(config, ctx, request, signal) {
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
     'unavailable'
   );
+  if (isPin(request.operation)) {
+    allowed(facts.canPin === true, 'pin-denied');
+    allowed(
+      request.operation !== 'pin' || facts.silentPin === true,
+      'silent-pin-unavailable'
+    );
+  }
   if (request.operation !== 'send') {
     const count = await config.driver.count(
       ctx,
@@ -66,6 +74,14 @@ async function target(config, ctx, request, signal) {
     allowed(count === 1, 'ambiguous-message');
   }
   signal.throwIfAborted();
+}
+
+function trace(config, stage) {
+  try {
+    config.trace?.(stage);
+  } catch {
+    // A diagnostic observer must never change a delivery decision.
+  }
 }
 
 function validate(config, request) {
@@ -81,13 +97,24 @@ function validate(config, request) {
   );
   const problem = webProblem(request);
   allowed(!problem, problem);
-  allowed(
-    config.operations.includes(request.operation),
-    'unsupported-operation'
-  );
+  if (
+    !Array.isArray(config.operations) ||
+    !config.operations.includes(request.operation)
+  ) {
+    trace(config, 'operation-denied');
+    allowed(false, 'unsupported-operation');
+  }
   allowed(
     request.account === config.account && request.client === config.client,
     'route-mismatch'
+  );
+}
+
+function matchesContent(r, item) {
+  return (
+    r.operation === 'inspect' ||
+    isPin(r.operation) ||
+    (item.sender === r.account && item.text === r.text)
   );
 }
 
@@ -111,13 +138,7 @@ function confirm(r, item) {
   if (r.operation === 'reply' && item.replyPeer !== r.peer) {
     return false;
   }
-  if (!matchesMessage(r, item)) {
-    return false;
-  }
-  return (
-    r.operation === 'inspect' ||
-    (item.sender === r.account && item.text === r.text)
-  );
+  return matchesMessage(r, item) && matchesContent(r, item);
 }
 
 async function run(config, ctx, request, store, signal) {
@@ -144,7 +165,11 @@ async function run(config, ctx, request, store, signal) {
   await target(config, ctx, request, signal);
   const write = request.operation !== 'inspect';
   const method =
-    request.operation === 'edit' ? 'editMessageText' : 'sendMessage';
+    {
+      edit: 'editMessageText',
+      pin: 'pinChatMessage',
+      unpin: 'unpinChatMessage',
+    }[request.operation] ?? 'sendMessage';
   const params = { chat_id: request.peer, message_thread_id: request.topic };
   const unknown = { state: 'uncertain', key: request.key };
   const submit = async () => {
@@ -158,6 +183,9 @@ async function run(config, ctx, request, store, signal) {
     });
     if (first) {
       await target(config, ctx, request, signal);
+      trace(config, 'intent-saved');
+      validate(config, request);
+      signal.throwIfAborted();
       await config.driver.submit(ctx, request, signal);
     }
   };
@@ -187,6 +215,7 @@ async function run(config, ctx, request, store, signal) {
     signal.throwIfAborted();
     await target(config, ctx, request, signal);
     if (!confirm(request, item)) {
+      trace(config, 'evidence-mismatch');
       return unknown;
     }
     return await change(
@@ -195,6 +224,7 @@ async function run(config, ctx, request, store, signal) {
           state: 'verified',
           key: request.key,
           message: item.message,
+          ...(isPin(request.operation) && { pinned: item.pinned }),
           ...(request.operation === 'reply' && { replyTo: request.message }),
         })
     );
