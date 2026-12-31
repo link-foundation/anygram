@@ -1,0 +1,199 @@
+"""Inspect the fields prepared by both installed SDKs without networking."""
+
+import asyncio
+import json
+import re
+import unittest
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qsl
+
+from aiogram import Bot
+from aiogram.client.session.aiohttp import AiohttpSession
+from anygram import TelegramError, Upload
+from anygram.aiogram import Aiogram
+from anygram.ptb import PythonTelegramBot
+from telegram.ext import Defaults, ExtBot
+from telegram.request import BaseRequest
+
+CONTRACTS = Path(__file__).parents[1] / "contracts"
+
+
+class Wire:
+    def __init__(self):
+        self.result: Any = {"id": 1, "is_bot": True, "first_name": "Test"}
+        self.sent = []
+
+    def reply(self, name, values, files):
+        self.sent.append((name, values, files))
+        return json.dumps({"ok": True, "result": self.result})
+
+
+class Poll(BaseRequest):
+    read_timeout = 1
+
+    def __init__(self, wire):
+        self.wire = wire
+
+    async def initialize(self):
+        pass
+
+    async def shutdown(self):
+        pass
+
+    async def do_request(self, url, method, request_data=None, *args, **kwargs):
+        if method != "POST":
+            raise AssertionError(method)
+        return 200, self.wire.reply(
+            url.rsplit("/", 1)[-1],
+            request_data.json_parameters,
+            {k: v[:2] for k, v in request_data.multipart_data.items()},
+        ).encode()
+
+
+class Session(AiohttpSession):
+    def __init__(self, wire):
+        super().__init__()
+        self.wire = wire
+
+    async def make_request(self, bot, method, timeout=None):
+        values = {}
+        files = {}
+        form = self.build_form_data(bot, method)
+        if not form.is_multipart:
+            payload = await form().as_bytes()
+            values = dict(parse_qsl(payload.decode(), keep_blank_values=True))
+        for meta, _, value in form._fields if form.is_multipart else []:
+            if "filename" in meta:
+                files[meta["name"]] = (
+                    meta["filename"],
+                    b"".join([chunk async for chunk in value]),
+                )
+            else:
+                values[meta["name"]] = value
+        response = self.wire.reply(method.__api_method__, values, files)
+        return self.check_response(bot, method, 200, response).result
+
+
+class MethodsTest(unittest.IsolatedAsyncioTestCase):
+    async def test_no_silent_clear_or_dangling_attachment(self):
+        wire = Wire()
+        wire.result = True
+        async with Bot("1:fixture", session=Session(wire)) as sdk:
+            methods = Aiogram(sdk).methods
+            self.assertIs(
+                await methods.set_chat_administrator_custom_title(
+                    chat_id=-1001234567890, user_id=1, custom_title=""
+                ),
+                True,
+            )
+            self.assertEqual(
+                wire.sent.pop(),
+                (
+                    "setChatAdministratorCustomTitle",
+                    {"chat_id": "-1001234567890", "user_id": "1", "custom_title": ""},
+                    {},
+                ),
+            )
+            with self.assertRaises(ValueError):
+                await methods.send_media_group(
+                    chat_id=1, media=[{"type": "photo", "media": "attach://file0"}]
+                )
+        self.assertEqual(wire.sent, [])
+
+    async def test_aiogram(self):
+        wire = Wire()
+        async with Bot("1:fixture", session=Session(wire)) as sdk:
+            await self.check_methods(Aiogram(sdk).methods, wire)
+
+    async def test_ptb(self):
+        wire = Wire()
+        async with ExtBot(
+            "1:fixture",
+            defaults=Defaults(parse_mode="HTML"),
+            request=Poll(wire),
+            get_updates_request=Poll(wire),
+        ) as sdk:
+            self.assertEqual(wire.sent.pop(), ("getMe", {}, {}))
+            await self.check_methods(PythonTelegramBot(sdk).methods, wire)
+
+    async def check_methods(self, methods, wire):
+        def operation(name):
+            return getattr(methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name))
+
+        rows = (CONTRACTS / "bot-methods.lino").read_text().splitlines()[1:]
+        self.assertEqual(len(rows), 194)
+        results: list[Any] = [
+            None,
+            True,
+            0,
+            "value",
+            {"opaque": 9007199254740993},
+            [{}],
+            True,
+        ]
+        for row in rows:
+            await asyncio.sleep(0)
+            name, kind, *keys = row.split()
+            call = operation(name)
+            params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+            for key in keys:
+                missing = dict(params)
+                del missing[key]
+                with self.assertRaises(ValueError):
+                    await call(**missing)
+                with self.assertRaises(ValueError):
+                    await call(**missing, **{key: None})
+            wire.result = results[int(kind)]
+            self.assertEqual(await call(**params), wire.result, name)
+            self.assertEqual(wire.sent, [(name, {**params, "extension": "false"}, {})])
+            wire.result = False
+            with self.assertRaises(TelegramError) as failure:
+                await call(**params)
+            self.assertTrue(failure.exception.ambiguous)
+            self.assertEqual(len(wire.sent), 2)
+            wire.sent.clear()
+
+        wire.result = [{}]
+        media = [{"type": "photo", "media": "fixture"}]
+        await methods.send_media_group(chat_id=1, media=media)
+        self.assertEqual(json.loads(wire.sent.pop()[1]["media"]), media)
+        data = bytes([0, 255, 13, 10])
+        uploads = json.loads((CONTRACTS / "upload.json").read_text())
+        self.assertEqual(len(uploads), 3)
+        for name, params, key, filename, result in uploads:
+            call = operation(name)
+            wire.result = result
+            if name == "sendMediaGroup":
+                params["media"][0]["caption"] = "🙂 attach://file0"
+            for bad in (Upload("a\r\nb", data), Upload(filename, b"")):
+                with self.assertRaises(ValueError):
+                    await call(**params, **{key: bad})
+            self.assertEqual(
+                await call(**params, **{key: Upload(filename, data)}), result
+            )
+            self.assertEqual(len(wire.sent), 1)
+            method, fields, files = wire.sent.pop()
+            self.assertEqual(method, name)
+            if name == "sendMediaGroup":
+                media = json.loads(fields["media"])
+                ref = media[0]["media"]
+                self.assertTrue(ref.startswith("attach://"))
+                file_key = ref[9:]
+                media[0]["media"] = "attach://file0"
+                fields["media"] = json.dumps(media)
+            else:
+                ref = fields.pop(key, "attach://" + key)
+                self.assertTrue(ref.startswith("attach://"))
+                file_key = ref[9:]
+            self.assertEqual(files, {file_key: (filename, data)})
+            self.assertEqual(set(fields), set(params))
+            for field, value in params.items():
+                raw = fields[field]
+                self.assertEqual(
+                    raw if isinstance(value, str) else json.loads(raw), value
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

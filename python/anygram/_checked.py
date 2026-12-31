@@ -1,9 +1,7 @@
-from typing import TYPE_CHECKING, Any
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from .portable import valid_bot_result
-
-if TYPE_CHECKING:
-    from . import Bot
 
 
 def _kind(value: Any) -> int:
@@ -21,15 +19,15 @@ def _kind(value: Any) -> int:
 
 
 class Checked:
-    def __init__(self, bot: "Bot") -> None:
-        self._bot = bot
+    def __init__(self, send: Callable[[str, dict[str, Any]], Awaitable[Any]]) -> None:
+        self._send = send
 
     async def _invoke(
         self, name: str, kind: int, required: str, params: dict[str, Any]
     ) -> Any:
         if any(params.get(key) is None for key in required.split()):
             raise ValueError("Missing Bot API parameter")
-        result = await self._bot.call(name, **params)
+        result = await self._send(name, params)
         if not valid_bot_result(kind, _kind(result)):
             from . import TelegramError
 

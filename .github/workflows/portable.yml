@@ -109,6 +109,7 @@ jobs:
           pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock
           pip check
           python -I python/test_ptb.py
+          python -I python/test_sdk_methods.py
       - run: go test -count=1 ./...
         working-directory: go
       - run: cargo test --locked --all-features -j 1 -- --include-ignored

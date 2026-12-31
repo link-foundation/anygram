@@ -2,9 +2,9 @@
 
 from collections.abc import Awaitable
 from datetime import timedelta
-from typing import TypeVar
+from typing import Any, TypeVar
 
-from telegram import Bot, Message, User
+from telegram import Bot, InputFile, Message, User
 from telegram.error import (
     BadRequest,
     ChatMigrated,
@@ -15,7 +15,8 @@ from telegram.error import (
 )
 
 from . import TelegramError
-from ._bot_sdk import checked_message
+from ._bot_sdk import checked_message, sdk_fields
+from ._methods import Methods
 
 T = TypeVar("T")
 
@@ -47,6 +48,17 @@ async def _call(operation: Awaitable[T]) -> T:
 class PythonTelegramBot:
     def __init__(self, sdk: Bot):
         self.sdk = sdk
+        self.methods = Methods(self._request)
+
+    async def _request(self, method: str, params: dict[str, Any]) -> Any:
+        # PTB 22.8's ExtBot._insert_defaults assumes media contains SDK
+        # objects with .parse_mode, even for a JSON-encoded media field.
+        # Enter the SDK after default insertion and before rate limiting,
+        # request preparation and selection of the separate polling pool.
+        fields = sdk_fields(
+            params, lambda data, name: InputFile(data, filename=name), inline=False
+        )
+        return await _call(self.sdk._do_post(method, data=fields))
 
     async def get_me(self) -> User:
         return await _call(self.sdk.get_me())

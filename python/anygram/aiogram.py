@@ -1,7 +1,8 @@
 """Optional aiogram binding. The caller owns its session and polling."""
 
 from collections.abc import Awaitable
-from typing import TypeVar
+from functools import lru_cache
+from typing import Any, ClassVar, TypeVar
 
 from aiogram import Bot
 from aiogram.exceptions import (
@@ -11,10 +12,12 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
     TelegramUnauthorizedError,
 )
-from aiogram.types import BotFullInfo, Message
+from aiogram.methods import TelegramMethod
+from aiogram.types import BotFullInfo, BufferedInputFile, Message
 
 from . import TelegramError
-from ._bot_sdk import checked_message
+from ._bot_sdk import checked_message, sdk_fields
+from ._methods import Methods
 
 T = TypeVar("T")
 
@@ -39,9 +42,36 @@ async def _call(operation: Awaitable[T]) -> T:
         raise TelegramError("transport") from None
 
 
+@lru_cache(maxsize=194)
+def _method(name: str) -> type[TelegramMethod[Any]]:
+    # The generated bindings own the endpoint. Return plain JSON so a typed
+    # model cannot erase future result fields or coerce a malformed result.
+    class Named(TelegramMethod[Any]):
+        __api_method__: ClassVar[str] = name
+        __returning__: ClassVar[Any] = Any
+
+    return Named
+
+
+class _EmptyField(str):
+    """Keep the zero-length string through aiogram 3.34's truthiness filter."""
+
+    def __bool__(self) -> bool:
+        return True
+
+
 class Aiogram:
     def __init__(self, sdk: Bot):
         self.sdk = sdk
+        self.methods = Methods(self._request)
+
+    async def _request(self, method: str, params: dict[str, Any]) -> Any:
+        fields = sdk_fields(params, BufferedInputFile, inline=True)
+        for key, value in fields.items():
+            if isinstance(value, str) and value == "":
+                fields[key] = _EmptyField()
+        request = _method(method)(**fields)
+        return await _call(self.sdk(request))
 
     async def get_me(self) -> BotFullInfo:
         return await _call(self.sdk.get_me())

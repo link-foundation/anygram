@@ -100,7 +100,7 @@ class Bot:
         self._url = f"https://api.telegram.org/bot{token}/"
         self._http = transport or httpx.AsyncHTTPTransport(trust_env=False)
         self._closed = False
-        self.methods = Methods(self)
+        self.methods = Methods(self._request)
         self._active = False
 
     async def __aenter__(self) -> Self:
@@ -116,6 +116,9 @@ class Bot:
     async def call(self, method: str, **params: Any) -> Any:
         if not re.fullmatch(r"[a-z][A-Za-z0-9]+", method):
             raise ValueError("Invalid method")
+        return await self._request(method, params)
+
+    async def _request(self, method: str, params: dict[str, Any]) -> Any:
         if self._active or self._closed:
             raise RuntimeError("Client closed or busy")
         body = payload(params)
