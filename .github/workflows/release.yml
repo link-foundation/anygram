@@ -181,6 +181,13 @@ jobs:
       - run: node scripts/ci-install.mjs
       - run: node --test experiments/ci.test.mjs
       - run: node experiments/test-changeset-scripts.mjs
+      - name: Verify application migrations with inert clients and terminals
+        run: |
+          node --test --test-concurrency=2 --test-reporter=tap tests/{follow-*,community-*,terminal-*}.test.js | tee migrations.tap
+          awk '/^# tests / {count=$3} END {exit count < 162}' migrations.tap
+          grep -q '^ok .*redacts malformed invitation text' migrations.tap
+          grep -q '^# skipped 0$' migrations.tap
+          grep -q '^# todo 0$' migrations.tap
       - name: Require durable intake and adapter contracts
         run: |
           node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-migration.test.js tests/durable-hive.test.js | tee contracts.tap

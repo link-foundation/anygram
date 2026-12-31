@@ -21,7 +21,7 @@ it('retains the reviewed protocol, design, candidate and application denominator
   const parser = new Parser();
   const sources = await read(`${root}/sources.lino`);
   for (const [file, required] of Object.entries(counts)) {
-    const lines = (await read(`${root}/${file}.lino`)).trimEnd().split('\n');
+    const lines = (await read(`${root}/${file}.lino`)).trimEnd().split(/\r?\n/);
     for (const line of lines) {
       assert.ok(parser.parse(line.trim()).length, `${file} ${line}`);
     }
@@ -121,10 +121,10 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
 });
 
 it('ties each Web A and K comparison to real method names and explicit evidence levels', async () => {
-  const rows = (await read(`${root}/web/surface.lino`)).trim().split('\n');
+  const rows = (await read(`${root}/web/surface.lino`)).trim().split(/\r?\n/);
   const methods = [];
   for (const id of ['bot-api', 'mtproto', 'tdlib']) {
-    const lines = (await read(`${root}/${id}.lino`)).split('\n');
+    const lines = (await read(`${root}/${id}.lino`)).split(/\r?\n/);
     methods.push(
       new Set(
         lines.filter((l) => l.startsWith('method ')).map((l) => l.split(' ')[1])
@@ -149,4 +149,40 @@ it('ties each Web A and K comparison to real method names and explicit evidence 
     }
   }
   assert.equal(seen.size, 23);
+});
+
+it('checks the actual migration source bytes against both application revisions', async () => {
+  const { createHash } = await import('node:crypto');
+  const rows = (await read(`${root}/applications.lino`)).split(/\r?\n/);
+  const archived = 'docs/case-studies/issue-1/data';
+  for (const [project, folder, files] of [
+    [
+      'follow',
+      'follow-source/',
+      ['telegram-follow.mjs', 'telegram-join-group.mjs', 'telegram.lib.mjs'],
+    ],
+    [
+      'telegram-terminal-bot',
+      'terminal-source/',
+      ['src/text-bot.js', 'src/visual-bot.js', 'src/virtual-terminal.js'],
+    ],
+    ['telegram-community-posts', 'community-posts-', ['index.js']],
+  ]) {
+    const index = rows.findIndex((row) =>
+      row.startsWith(`application konard/${project} `)
+    );
+    assert.ok(index >= 0);
+    const end = rows.findIndex(
+      (line, i) => i > index && line.startsWith('application ')
+    );
+    const modules = rows.slice(index + 1, end < 0 ? undefined : end);
+    for (const path of files) {
+      const bytes = await readFile(`${archived}/${folder}${path}`);
+      const oid = createHash('sha1')
+        .update(`blob ${bytes.length}\0`)
+        .update(bytes)
+        .digest('hex');
+      assert.ok(modules.includes(`  module "${path}" ${oid} ${oid}`), path);
+    }
+  }
 });
