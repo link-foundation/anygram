@@ -152,16 +152,23 @@ it('requires an explicit matching Web route, intent and signed user profile', as
 });
 
 it('resolves explicit profile definitions and rejects unresolved identities', async () => {
-  const profile = await readFile('contracts/profile.lino', 'utf8');
-  assert.deepEqual(profileTree(profile), { ...profileTree(tree), role: 'bot' });
-  for (const input of [
-    profile.replace('@route: native\n', ''),
-    `@route: web-k\n${profile}`,
-    `@extra: unused\n${profile}`,
-    profile.replace('@route: native', '@route: @route'),
-    profile.replace('backend @route', 'backend: @route'),
-  ]) {
-    assert.throws(() => profileTree(input));
+  const inputFile = await readFile('contracts/profile.lino', 'utf8');
+  for (const eol of ['\n', '\r\n']) {
+    const profile = inputFile.replace(/\r?\n/g, eol);
+    assert.deepEqual(profileTree(profile), {
+      ...profileTree(tree),
+      role: 'bot',
+    });
+    for (const input of [
+      profile.replace(`@route: native${eol}`, ''),
+      `@route: web-k${eol}${profile}`,
+      `@extra: unused${eol}${profile}`,
+      profile.replace('@route: native', '@route: @route'),
+      profile.replace('backend @route', 'backend: @route'),
+    ]) {
+      assert.notEqual(input, profile);
+      assert.throws(() => profileTree(input));
+    }
   }
 });
 
