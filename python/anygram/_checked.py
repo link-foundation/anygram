@@ -92,16 +92,30 @@ def _field(test: str, value: Any) -> bool:
     return test == "peer" and type(value) is int and valid_bot_id(abs(value))
 
 
+def _result_field(item: Any, path: str, test: str) -> bool:
+    if test == "optional-text":
+        return path not in item or _field("text", item[path])
+    if path != "self":
+        for field in path.split("."):
+            if not isinstance(item, dict):
+                return False
+            item = item.get(field)
+    return _field(test, item)
+
+
 def _mutation(name: str, params: dict[str, Any], result: Any) -> bool:
     for path, test, key in CHECKS.get(name, ()):
-        value = result
-        for field in path.split("."):
-            if not isinstance(value, dict):
+        if path.startswith("each."):
+            if not all(_result_field(item, path[5:], test) for item in result):
                 return False
-            value = value.get(field)
-        if not _field(test, value):
-            return False
-        if key and (type(value) is not type(params[key]) or value != params[key]):
+        elif (
+            not _result_field(result, path, test)
+            or key
+            and (
+                type(result[path]) is not type(params[key])
+                or result[path] != params[key]
+            )
+        ):
             return False
     return True
 

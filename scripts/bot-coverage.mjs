@@ -121,7 +121,8 @@ export async function botCoverage(methods, mutations) {
     routes.map((row) => [[row[1], row[2]].join(' '), row])
   );
   assert.equal(pending.size, routes.length);
-  const edits = (await rows('contracts/bot-methods.lino'))
+  const bindings = await rows('contracts/bot-methods.lino');
+  const edits = bindings
     .filter(([, kind]) => kind === '6')
     .map(([name]) => name);
   const cases = JSON.parse(await read('contracts/edit.json'));
@@ -161,6 +162,19 @@ export async function botCoverage(methods, mutations) {
       new Set(lookups)
     );
   }
+  const scenarios = [
+    'getMe',
+    'sendMessage',
+    ...edits,
+    ...outgoing,
+    ...lookups,
+    ...mutations,
+  ];
+  const nonAcknowledgments = bindings
+    .slice(1)
+    .filter(([, kind]) => kind !== '1')
+    .map(([name]) => name);
+  assert.deepEqual(scenarios.sort(), nonAcknowledgments.sort());
   const results = JSON.parse(await read('contracts/mutations.json'));
   for (const status of ['ok', 'uncertain']) {
     assert.deepEqual(

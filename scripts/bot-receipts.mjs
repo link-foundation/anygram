@@ -12,13 +12,24 @@ const types = new Map([
   ['true', 'Boolean'],
   ['false', 'Boolean'],
   ['text', 'String'],
+  ['optional-text', 'String'],
   ['positive', 'Integer'],
   ['peer', 'Integer'],
 ]);
 
 function fieldType(name, path, method, models) {
-  let type = method.type;
-  for (const field of path.split('.')) {
+  if (path === 'self') {
+    return method.type;
+  }
+  const parts = path.split('.');
+  const array = method.type.startsWith('Array of ');
+  assert.equal(parts[0] === 'each', array, name);
+  if (array) {
+    parts.shift();
+  }
+  assert.ok(parts.length > 0 && parts.length <= 2, path);
+  let type = array ? method.type.slice(9) : method.type;
+  for (const field of parts) {
     const model = models.get(type);
     const variants = model?.type.includes(' or ')
       ? model.type.split(' or ')
@@ -50,27 +61,13 @@ export async function receiptRules(methods, models) {
         extra.length === 0,
       name
     );
-    assert.ok(path.split('.').length <= 2, path);
-    const type = fieldType(name, path, method, models);
-    if (test === 'objects' || test === 'matrix') {
-      const prefix = test === 'objects' ? 'Array of ' : 'Array of Array of ';
-      assert.ok(
-        type.startsWith(prefix) && models.has(type.slice(prefix.length)),
-        path
-      );
-    } else {
-      assert.equal(type, types.get(test), `${name} ${path}`);
-    }
-    if (key) {
-      const input = method.fields.find((item) => item.name === key);
-      assert.ok(input && !input.optional && input.type === type, key);
-    }
+    validateRule(name, path, test, key, method, models);
     const list = table.get(name) ?? [];
     assert.ok(!list.some(([field]) => field === path), path);
     list.push([path, test, key]);
     table.set(name, list);
   }
-  assert.equal(table.size, 34);
+  assert.equal(table.size, 47);
   return table;
 }
 
@@ -124,4 +121,29 @@ export async function generateReceipts(table, source, output) {
   await output('go/receipts_gen.go', go.join('\n'));
   await output('python/anygram/_receipts.py', python.join('\n'));
   await output('rust/src/receipts_gen.rs', rust.join('\n'));
+}
+
+function validateRule(name, path, test, key, method, models) {
+  if (test === 'optional-text') {
+    assert.ok(
+      models.get(method.type)?.fields.find((field) => field.name === path)
+        ?.optional,
+      path
+    );
+  }
+  const type = fieldType(name, path, method, models);
+  if (test === 'objects' || test === 'matrix') {
+    const prefix = test === 'objects' ? 'Array of ' : 'Array of Array of ';
+    assert.ok(
+      type.startsWith(prefix) && models.has(type.slice(prefix.length)),
+      path
+    );
+  } else {
+    assert.equal(type, types.get(test), `${name} ${path}`);
+  }
+  if (key) {
+    assert.ok(!path.includes('.') && path !== 'self', path);
+    const input = method.fields.find((item) => item.name === key);
+    assert.ok(input && !input.optional && input.type === type, key);
+  }
 }

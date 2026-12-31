@@ -44,27 +44,44 @@ fn objects(value: &Value) -> bool {
 
 fn valid_mutation(name: &str, targets: &Value, result: &Value) -> bool {
     checks(name).iter().all(|&(path, test, key)| {
-        let value = path.split('.').fold(result, |item, field| &item[field]);
-        let valid = match test {
-            "objects" => objects(value),
-            "matrix" => value
+        if let Some(field) = path.strip_prefix("each.") {
+            return result
                 .as_array()
-                .is_some_and(|items| items.iter().all(objects)),
-            "integer" => value.as_i64().is_some_and(|n| n.unsigned_abs() < 1 << 53),
-            "count" => value.as_u64().is_some_and(|n| n < 1 << 53),
-            "string" => value.is_string(),
-            "bool" => value.is_boolean(),
-            "true" => value == true,
-            "false" => value == false,
-            "text" => value.as_str().is_some_and(|s| !s.is_empty()),
-            "positive" => value.as_i64().is_some_and(|id| id > 0 && id < 1 << 53),
-            "peer" => value
-                .as_i64()
-                .is_some_and(|id| crate::portable::valid_bot_id(id.saturating_abs())),
-            _ => false,
-        };
-        valid && (key.is_empty() || value == &targets[key])
+                .is_some_and(|items| items.iter().all(|item| valid_field(item, field, test)));
+        }
+        valid_field(result, path, test) && (key.is_empty() || result[path] == targets[key])
     })
+}
+
+fn valid_field(result: &Value, path: &str, test: &str) -> bool {
+    if test == "optional-text" {
+        return result
+            .get(path)
+            .is_none_or(|value| value.as_str().is_some_and(|s| !s.is_empty()));
+    }
+    let value = if path == "self" {
+        result
+    } else {
+        path.split('.').fold(result, |item, field| &item[field])
+    };
+    match test {
+        "objects" => objects(value),
+        "matrix" => value
+            .as_array()
+            .is_some_and(|items| items.iter().all(objects)),
+        "integer" => value.as_i64().is_some_and(|n| n.unsigned_abs() < 1 << 53),
+        "count" => value.as_u64().is_some_and(|n| n < 1 << 53),
+        "string" => value.is_string(),
+        "bool" => value.is_boolean(),
+        "true" => value == true,
+        "false" => value == false,
+        "text" => value.as_str().is_some_and(|s| !s.is_empty()),
+        "positive" => value.as_i64().is_some_and(|id| id > 0 && id < 1 << 53),
+        "peer" => value
+            .as_i64()
+            .is_some_and(|id| crate::portable::valid_bot_id(id.saturating_abs())),
+        _ => false,
+    }
 }
 
 fn valid_lookup(name: &str, target: &Value, result: &Value) -> bool {

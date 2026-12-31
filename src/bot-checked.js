@@ -72,20 +72,34 @@ function validField(test, value) {
   }
 }
 
+function validResultField(item, path, test) {
+  if (test === 'optional-text') {
+    return !Object.hasOwn(item, path) || validField('text', item[path]);
+  }
+  if (path === 'self') {
+    return validField(test, item);
+  }
+  for (const field of path.split('.')) {
+    if (!record(item) || !Object.hasOwn(item, field)) {
+      return false;
+    }
+    item = item[field];
+  }
+  return validField(test, item);
+}
+
 function validMutation(name, params, result) {
   return (
     !checks[name] ||
     checks[name].every(([path, test, key]) => {
-      const value = path
-        .split('.')
-        .reduce(
-          (item, field) =>
-            record(item) && Object.hasOwn(item, field)
-              ? item[field]
-              : undefined,
-          result
-        );
-      return validField(test, value) && (!key || value === params[key]);
+      if (path.startsWith('each.')) {
+        const field = path.slice(5);
+        return result.every((item) => validResultField(item, field, test));
+      }
+      return (
+        validResultField(result, path, test) &&
+        (!key || result[path] === params[key])
+      );
     })
   );
 }
@@ -128,7 +142,7 @@ function resultKind(value) {
   if (record(value)) {
     return 4;
   }
-  return Array.isArray(value) && value.every(record) ? 5 : 0;
+  return objects(value) ? 5 : 0;
 }
 
 function parameters(params, required) {

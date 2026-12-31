@@ -219,7 +219,7 @@ it('binds edits and outgoing messages to the requested destination', async () =>
   const mutations = JSON.parse(
     await readFile('contracts/mutations.json', 'utf8')
   );
-  assert.equal(mutations.length, 114);
+  assert.equal(mutations.length, 158);
   lookups.push(...mutations);
   for (const [name, params, result, status] of [
     ...cases,

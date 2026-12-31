@@ -93,14 +93,36 @@ func validMutation(name string, fields messageFields, raw json.RawMessage) bool 
 	if len(rules) == 0 {
 		return true
 	}
-	var item messageFields
-	if json.Unmarshal(raw, &item) != nil {
-		return false
+	if rules[0][0] == "self" {
+		return validField(rules[0][1], raw)
 	}
+	if strings.HasPrefix(rules[0][0], "each.") {
+		var items []messageFields
+		if json.Unmarshal(raw, &items) != nil || items == nil {
+			return false
+		}
+		for _, item := range items {
+			if !validResultFields(item, fields, rules) {
+				return false
+			}
+		}
+		return true
+	}
+	var item messageFields
+	return json.Unmarshal(raw, &item) == nil && validResultFields(item, fields, rules)
+}
+
+func validResultFields(item, fields messageFields, rules [][3]string) bool {
 	for _, rule := range rules {
 		path, test, key := rule[0], rule[1], rule[2]
-		field, child, nested := strings.Cut(path, ".")
+		field, child, nested := strings.Cut(strings.TrimPrefix(path, "each."), ".")
 		value := item[field]
+		if test == "optional-text" {
+			if value == nil {
+				continue
+			}
+			test = "text"
+		}
 		if nested {
 			var object messageFields
 			if json.Unmarshal(value, &object) != nil {

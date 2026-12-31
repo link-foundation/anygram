@@ -11,7 +11,7 @@ func Mutations(t *testing.T, path string) [][]json.RawMessage {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	var cases [][]json.RawMessage
-	if err != nil || json.Unmarshal(data, &cases) != nil || len(cases) != 114 {
+	if err != nil || json.Unmarshal(data, &cases) != nil || len(cases) != 158 {
 		t.Fatal(err, len(cases))
 	}
 	return cases

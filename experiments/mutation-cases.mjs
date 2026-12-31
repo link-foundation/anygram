@@ -233,3 +233,92 @@ for (const [name, params, key] of [
 ]) {
   check(name, params, { [key]: [] }, { [key]: {} }, { [key]: [null] });
 }
+
+const invoice = {
+  title: 'Item',
+  description: 'Fixture',
+  payload: 'fixture',
+  currency: 'XTR',
+  prices: [{ label: 'Item', amount: 1 }],
+};
+for (const [name, params, value] of [
+  ['exportChatInviteLink', chat, link.invite_link],
+  ['getManagedBotToken', user, 'opaque'],
+  ['replaceManagedBotToken', user, 'opaque'],
+  ['createInvoiceLink', invoice, 'https://t.me/$fixture'],
+  ['getChatMemberCount', chat, 0],
+]) {
+  cases.push(
+    [name, params, value, 'ok'],
+    [name, params, value === 0 ? -1 : '', 'uncertain']
+  );
+}
+const web = { web_app_query_id: 'ref', result };
+check(
+  'answerWebAppQuery',
+  web,
+  {},
+  { inline_message_id: null },
+  { inline_message_id: '' }
+);
+cases.push(['answerWebAppQuery', web, { inline_message_id: 'ref' }, 'ok']);
+
+function list(name, params, item, ...changes) {
+  cases.push([name, params, [item], 'ok'], [name, params, [], 'ok']);
+  for (const change of changes) {
+    cases.push([name, params, [item, { ...item, ...change }], 'uncertain']);
+  }
+}
+list(
+  'getUpdates',
+  {},
+  { update_id: 1 },
+  { update_id: -1 },
+  { update_id: true },
+  { update_id: undefined }
+);
+const player = { id: 1, is_bot: false, first_name: 'Test' };
+list(
+  'getChatAdministrators',
+  chat,
+  { user: player, status: 'creator', is_anonymous: false },
+  { user: {} },
+  { status: '' }
+);
+list(
+  'getUserPersonalChatMessages',
+  { ...user, limit: 2 },
+  { message_id: 1, date: 1, chat: story.chat },
+  { message_id: 0 },
+  { chat: { id: 0 } }
+);
+const sticker = {
+  file_id: 'id',
+  file_unique_id: 'unique',
+  type: 'custom_emoji',
+  width: 100,
+  height: 100,
+  is_animated: false,
+  is_video: false,
+};
+for (const [name, params] of [
+  ['getForumTopicIconStickers', {}],
+  ['getCustomEmojiStickers', { custom_emoji_ids: ['1'] }],
+]) {
+  list(name, params, sticker, { file_unique_id: '' }, { file_id: null });
+}
+list(
+  'getMyCommands',
+  {},
+  { command: 'start', description: 'Begin' },
+  { command: '' },
+  { description: null }
+);
+list(
+  'getGameHighScores',
+  { ...user, inline_message_id: 'ref' },
+  { user: player, position: 1, score: 0 },
+  { user: null },
+  { position: 0 },
+  { score: false }
+);

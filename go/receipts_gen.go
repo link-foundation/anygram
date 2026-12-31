@@ -145,4 +145,50 @@ var checks = map[string][][3]string{
 	"getStarTransactions": {
 		{"transactions", "objects", ""},
 	},
+	"exportChatInviteLink": {
+		{"self", "text", ""},
+	},
+	"getManagedBotToken": {
+		{"self", "text", ""},
+	},
+	"replaceManagedBotToken": {
+		{"self", "text", ""},
+	},
+	"createInvoiceLink": {
+		{"self", "text", ""},
+	},
+	"getChatMemberCount": {
+		{"self", "count", ""},
+	},
+	"answerWebAppQuery": {
+		{"inline_message_id", "optional-text", ""},
+	},
+	"getUpdates": {
+		{"each.update_id", "count", ""},
+	},
+	"getChatAdministrators": {
+		{"each.user.id", "positive", ""},
+		{"each.status", "text", ""},
+	},
+	"getUserPersonalChatMessages": {
+		{"each.message_id", "positive", ""},
+		{"each.chat.id", "peer", ""},
+	},
+	"getForumTopicIconStickers": {
+		{"each.file_id", "text", ""},
+		{"each.file_unique_id", "text", ""},
+	},
+	"getCustomEmojiStickers": {
+		{"each.file_id", "text", ""},
+		{"each.file_unique_id", "text", ""},
+	},
+	"getMyCommands": {
+		{"each.command", "text", ""},
+		{"each.description", "text", ""},
+	},
+	"getGameHighScores": {
+		{"each.user.id", "positive", ""},
+		{"each.position", "positive", ""},
+		{"each.score", "integer", ""},
+	},
 }
