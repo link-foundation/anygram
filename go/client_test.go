@@ -366,3 +366,11 @@ func TestWireIntegers(t *testing.T) {
 		t.Fatal("accepted invalid UTF-8")
 	}
 }
+
+func TestInvalidResultKinds(t *testing.T) {
+	for _, raw := range []string{`[{},null]`, `1.2`, `9223372036854775808`, `null`} {
+		if resultKind(json.RawMessage(raw)) != 0 {
+			t.Fatal(raw)
+		}
+	}
+}

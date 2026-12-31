@@ -1,16 +1,28 @@
 package anygram
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Methods names the Bot API 10.5 operations on a single client.
-type Methods struct{ client *Client }
+type Methods struct {
+	client *Client
+	sdk    func(context.Context, string, map[string]string, map[string]Upload) (json.RawMessage, error)
+}
 
-func (c *Client) Methods() Methods { return Methods{c} }
+// MultipartMethods binds the named methods to an explicit SDK transport.
+// It receives validated multipart fields and files, and returns the JSON
+// result without its envelope. The transport owns cancellation and errors.
+func MultipartMethods(send func(context.Context, string, map[string]string, map[string]Upload) (json.RawMessage, error)) Methods {
+	return Methods{sdk: send}
+}
+
+func (c *Client) Methods() Methods { return Methods{client: c} }
 
 // envelope has already validated JSON. Keep numbers in their exact wire form.
 func resultKind(raw json.RawMessage) int64 {
@@ -44,23 +56,42 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if params == nil {
-		params = map[string]any{}
+	if a.client != nil {
+		request, release, err := a.client.begin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		ctx = request
 	}
-	request, release, err := a.client.begin(ctx)
+	fields, files, err := splitParams(params, strings.Fields(required))
 	if err != nil {
 		return nil, err
 	}
-	defer release()
-	body, contentType, err := botPayload(request, params, strings.Fields(required))
+	var raw json.RawMessage
+	if a.client != nil {
+		var body []byte
+		var contentType string
+		body, contentType, err = botPayload(ctx, fields, files)
+		if err != nil {
+			return nil, err
+		}
+		raw, err = a.client.post(ctx, name, contentType, body)
+	} else {
+		if a.sdk == nil {
+			return nil, ErrInvalid
+		}
+		var values map[string]string
+		values, err = formValues(fields, files)
+		if err != nil {
+			return nil, err
+		}
+		raw, err = a.sdk(ctx, name, values, files)
+	}
 	if err != nil {
 		return nil, err
 	}
-	raw, err := a.client.post(request, name, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	if !ValidBotResult(kind, resultKind(raw)) {
+	if !utf8.Valid(raw) || !json.Valid(raw) || !ValidBotResult(kind, resultKind(bytes.TrimSpace(raw))) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return raw, nil

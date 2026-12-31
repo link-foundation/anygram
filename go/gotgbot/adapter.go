@@ -3,7 +3,9 @@
 package gotgbot
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 
 	tg "github.com/PaulSonOfLars/gotgbot/v2"
@@ -51,4 +53,29 @@ func (a Adapter) SendMessage(ctx context.Context, chat int64, text string) (*tg.
 		return nil, err
 	}
 	return item, nil
+}
+
+// Methods sends Anygram's checked Bot API operations using gotgbot's
+// multipart client. No fallback to the native transport is performed.
+func (a Adapter) Methods() anygram.Methods {
+	return anygram.MultipartMethods(a.request)
+}
+
+func (a Adapter) request(ctx context.Context, method string, values map[string]string, files map[string]anygram.Upload) (json.RawMessage, error) {
+	params := make(map[string]any, len(values)+len(files))
+	for name, value := range values {
+		params[name] = value
+	}
+	for name, file := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		// gotgbot streams on a goroutine. Own its bytes until the pipe closes.
+		params[name] = &tg.FileReader{Name: file.Filename, Data: bytes.NewReader(bytes.Clone(file.Data))}
+	}
+	raw, err := a.SDK.RequestWithContext(ctx, method, params, nil)
+	if err != nil {
+		return nil, failure(err)
+	}
+	return raw, nil
 }

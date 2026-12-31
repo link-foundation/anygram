@@ -1,4 +1,4 @@
-package anygram
+package anygram_test
 
 import (
 	"context"
@@ -10,9 +10,40 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	tg "github.com/PaulSonOfLars/gotgbot/v2"
+	"github.com/link-foundation/anygram/go"
+	"github.com/link-foundation/anygram/go/gotgbot"
+	"github.com/link-foundation/anygram/go/internal/sdktest"
 )
 
+type backend string
+
+const native backend = "native"
+
+func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Methods, func()) {
+	t.Helper()
+	if b == native {
+		client, err := anygram.NewBot("1:fixture", transport)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client.Methods(), client.Close
+	}
+	sdk, err := tg.NewBot("1:fixture", &tg.BotOpts{DisableTokenCheck: true, BotClient: &tg.BaseBotClient{Client: http.Client{Transport: transport}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return gotgbot.Adapter{SDK: sdk}.Methods(), func() {}
+}
+
 func TestMethods(t *testing.T) {
+	for _, b := range []backend{native, "gotgbot"} {
+		t.Run(string(b), b.checkMethods)
+	}
+}
+
+func (b backend) checkMethods(t *testing.T) {
 	fixture, err := os.ReadFile("testdata/bot-methods.lino")
 	if err != nil {
 		t.Fatal(err)
@@ -31,18 +62,34 @@ func TestMethods(t *testing.T) {
 		}
 		response := replies[fields[1]]
 		calls := 0
-		client, err := NewBot("1:fixture", responder(func(req *http.Request) (*http.Response, error) {
+		methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
 			calls++
-			var body map[string]any
-			if req.Method != "POST" || req.URL.Path != "/bot1:fixture/"+name || json.NewDecoder(req.Body).Decode(&body) != nil || !reflect.DeepEqual(body, params) {
-				t.Fatal(name, body)
+			defer req.Body.Close()
+			if req.Method != "POST" || req.URL.Path != "/bot1:fixture/"+name {
+				t.Fatal(name)
+			}
+			if b == native {
+				var body map[string]any
+				if json.NewDecoder(req.Body).Decode(&body) != nil || !reflect.DeepEqual(body, params) {
+					t.Fatal(name, body)
+				}
+			} else {
+				if err := req.ParseMultipartForm(8192); err != nil {
+					t.Fatal(err)
+				}
+				defer req.MultipartForm.RemoveAll()
+				if len(req.MultipartForm.Value) != len(params) || req.FormValue("extension") != "false" {
+					t.Fatal(name)
+				}
+				for _, key := range fields[2:] {
+					if req.FormValue(key) != "🙂" {
+						t.Fatal(name, key)
+					}
+				}
 			}
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"result":` + response + "}"))}, nil
-		}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		op := reflect.ValueOf(client.Methods()).MethodByName(strings.ToUpper(name[:1]) + name[1:])
+		})
+		op := reflect.ValueOf(methods).MethodByName(strings.ToUpper(name[:1]) + name[1:])
 		invoke := func() (string, error) {
 			out := op.Call([]reflect.Value{reflect.ValueOf(context.Background()), reflect.ValueOf(params)})
 			failure, _ := out[1].Interface().(error)
@@ -50,11 +97,11 @@ func TestMethods(t *testing.T) {
 		}
 		for _, key := range fields[2:] {
 			delete(params, key)
-			if _, err := invoke(); !errors.Is(err, ErrInvalid) {
+			if _, err := invoke(); !errors.Is(err, anygram.ErrInvalid) {
 				t.Fatal(name, key)
 			}
 			params[key] = (*string)(nil)
-			if _, err := invoke(); !errors.Is(err, ErrInvalid) {
+			if _, err := invoke(); !errors.Is(err, anygram.ErrInvalid) {
 				t.Fatal(name, key)
 			}
 			params[key] = "🙂"
@@ -63,16 +110,11 @@ func TestMethods(t *testing.T) {
 			t.Fatal(name, result, err, calls)
 		}
 		response = "false"
-		_, err = invoke()
-		var failure *Error
+		_, err := invoke()
+		var failure *anygram.Error
 		if !errors.As(err, &failure) || failure.Reason(true) != "uncertain" || calls != 2 {
 			t.Fatal(name, err, calls)
 		}
-		client.Close()
-	}
-	for _, raw := range []string{`[{},null]`, `1.2`, `9223372036854775808`, `null`} {
-		if resultKind(json.RawMessage(raw)) != 0 {
-			t.Fatal(raw)
-		}
+		closeClient()
 	}
 }
