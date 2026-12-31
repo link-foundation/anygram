@@ -25,6 +25,12 @@ function botFileOptions(name, token, options, override) {
   };
 }
 
+const botLibraries = {
+  grammy: () => import('grammy'),
+  telegraf: () => import('telegraf'),
+  'node-telegram-bot-api': () => import('node-telegram-bot-api'),
+};
+
 async function optionalLibrary(name, options) {
   const { apiId, apiHash, token, session, clientOptions = {} } = options;
   if (name === 'gramjs' || name === 'teleproto') {
@@ -62,8 +68,8 @@ async function optionalLibrary(name, options) {
       new MTProto({ api_id: apiId, api_hash: apiHash, ...clientOptions })
     );
   }
-  if (['grammy', 'telegraf', 'node-telegram-bot-api'].includes(name)) {
-    const module = await import(name);
+  if (typeof name === 'string' && Object.hasOwn(botLibraries, name)) {
+    const module = await botLibraries[name]();
     const Constructor = module.Bot ?? module.Telegraf;
     return createAdapter(
       name,

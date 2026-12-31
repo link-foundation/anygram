@@ -1,8 +1,95 @@
-// Check static runtime dependencies independently of a particular entry point.
+// Check both eager and lazy runtime dependencies, including re-exports.
 import { parse } from 'acorn';
 import { readFile, readdir } from 'node:fs/promises';
 import { posix } from 'node:path';
 import assert from 'node:assert/strict';
+
+function specifiers(node) {
+  if (node.type === 'ConditionalExpression') {
+    return [...specifiers(node.consequent), ...specifiers(node.alternate)];
+  }
+  assert.ok(
+    node.type === 'Literal' && typeof node.value === 'string',
+    'Unresolved module specifier'
+  );
+  return [node.value];
+}
+
+function importsOf(text) {
+  const tree = parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
+  const imports = [];
+  function visit(node) {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+    if (
+      [
+        'ImportDeclaration',
+        'ImportExpression',
+        'ExportAllDeclaration',
+        'ExportNamedDeclaration',
+      ].includes(node.type) &&
+      node.source
+    ) {
+      imports.push(...specifiers(node.source));
+    }
+    if (node.type === 'CallExpression' && node.callee.name === 'require') {
+      throw new Error('Unexpected CommonJS dependency');
+    }
+    for (const child of Object.values(node)) {
+      visit(child);
+    }
+  }
+  visit(tree);
+  return imports;
+}
+
+function check(file, dependency) {
+  assert.ok(
+    !dependency.includes('\\') &&
+      !dependency.startsWith('/') &&
+      !dependency.startsWith('file:'),
+    file
+  );
+  if (dependency.startsWith('.')) {
+    const other = posix.join(posix.dirname(file), dependency);
+    assert.ok(!other.startsWith('../'), `${file} imports outside src`);
+    assert.ok(
+      file.startsWith('cli/') || !other.startsWith('cli/'),
+      `${file} imports CLI`
+    );
+    if (other.endsWith('.js')) {
+      return other;
+    }
+    assert.ok(other.endsWith('.json'), `Unsupported import in ${file}`);
+  }
+  if (['node:fs', 'fs'].includes(dependency)) {
+    assert.ok(['journal.js', 'journal-files.js'].includes(file), file);
+  }
+  if (['node:child_process', 'child_process'].includes(dependency)) {
+    assert.equal(file, 'cli/web.js');
+  }
+}
+
+assert.deepEqual(
+  importsOf(
+    "export * from './a.js'; async function load(){return import(flag?'./b.js':'./c.js')}"
+  ),
+  ['./a.js', './b.js', './c.js']
+);
+for (const code of [
+  "import('node:fs')",
+  "import(flag?'node:url':'child_process')",
+  "import('./cli/main.js')",
+  "import('../example.js')",
+  'import(config.path)',
+  "require('fs')",
+]) {
+  assert.throws(
+    () => importsOf(code).forEach((name) => check('library.js', name)),
+    code
+  );
+}
 
 const graph = new Map();
 const filePaths = await readdir('src', { recursive: true });
@@ -12,28 +99,8 @@ for (const name of filePaths.sort()) {
   }
   const file = name.replaceAll('\\', '/');
   const text = await readFile(`src/${file}`, 'utf8');
-  const tree = parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
-  const imports = tree.body.filter((n) => n.source).map((n) => n.source.value);
-  const local = [];
-  for (const dependency of imports) {
-    if (dependency.startsWith('.')) {
-      const other = posix.join(posix.dirname(file), dependency);
-      assert.ok(!other.startsWith('../'), `${file} imports outside src`);
-      assert.ok(
-        file.startsWith('cli/') || !other.startsWith('cli/'),
-        `${file} imports CLI`
-      );
-      if (other.endsWith('.js')) {
-        local.push(other);
-      }
-    }
-    if (dependency === 'node:fs') {
-      assert.ok(['journal.js', 'journal-files.js'].includes(file), file);
-    }
-    if (dependency === 'node:child_process') {
-      assert.equal(file, 'cli/web.js');
-    }
-  }
+  const imports = importsOf(text);
+  const local = imports.map((name) => check(file, name)).filter(Boolean);
   if (file === 'portable.js') {
     assert.deepEqual(imports, []);
   }
