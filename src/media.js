@@ -1,4 +1,5 @@
 import { TelegramError, UnsupportedError } from './errors.js';
+import { samePeer } from './account-message-id.js';
 import { randomId } from './random.js';
 import { joinBytes } from './bytes.js';
 import { PART_SIZE, withFileSource, uploadSource } from './file-source.js';
@@ -28,6 +29,26 @@ function downloadEnd({ offset, size, maxBytes }) {
     throw new RangeError('Download exceeds configured byte limit');
   }
   return size ?? maxBytes;
+}
+
+function checkedChunk(value, limit, remaining, size, boundedRange) {
+  const bytes = value?.bytes;
+  if (
+    value?._ !== 'upload.file' ||
+    !(bytes instanceof Uint8Array) ||
+    bytes.length > limit
+  ) {
+    throw new TelegramError('Invalid download chunk');
+  }
+  if (!boundedRange && bytes.length > remaining) {
+    throw new RangeError('Download exceeds configured byte limit');
+  }
+  if (size !== undefined && bytes.length < Math.min(remaining, limit)) {
+    throw new TelegramError('Download ended before the advertised size', {
+      type: 'TRUNCATED_FILE',
+    });
+  }
+  return bytes.subarray(0, remaining);
 }
 
 function fileOf(media) {
@@ -82,8 +103,15 @@ export class MediaOperations {
         ...options,
         ids: [media.id],
       });
-      const fresh = messages.find((message) => message.id === media.id);
-      if (!fresh?.media || fileOf(fresh).id !== location.id) {
+      const [fresh] = messages;
+      if (
+        messages.length !== 1 ||
+        fresh?.id !== media.id ||
+        !samePeer(fresh.peer_id, media.peer_id) ||
+        !fresh.media ||
+        fileOf(fresh)._ !== fileOf(media)._ ||
+        fileOf(fresh).id !== location.id
+      ) {
         throw new TelegramError(
           'The original message no longer contains this file',
           {
@@ -241,35 +269,39 @@ export class MediaOperations {
     } = {}
   ) {
     const file = fileOf(media);
+    const boundedRange = size !== undefined;
     size = advertisedSize(file, size);
     const end = downloadEnd({ offset, size, maxBytes });
     options = { dc: file.dc_id, ...options };
     refreshFileReference ??= this.originRefresh(media, options);
     let location = locationOf(media);
-    for (let position = offset; position < end; position += PART_SIZE) {
+    // An exact multiple of PART_SIZE has no short final chunk. Request
+    // the minimum aligned part at the ceiling to distinguish EOF from overflow.
+    const last = size === undefined ? end : end - 1;
+    for (let position = offset; position <= last; position += PART_SIZE) {
+      const limit = position === end ? 4096 : PART_SIZE;
       options.signal?.throwIfAborted();
       const result = await this.getFileChunk(
         location,
         position,
         options,
-        refreshFileReference
+        refreshFileReference,
+        limit
       );
+      options.signal?.throwIfAborted();
       location = result.location;
-      const bytes = result.value.bytes;
-      if (!(bytes instanceof Uint8Array) || bytes.length > PART_SIZE) {
-        throw new TelegramError('Invalid download chunk');
-      }
-      const chunk = bytes.subarray(0, end - position);
+      const chunk = checkedChunk(
+        result.value,
+        limit,
+        end - position,
+        size,
+        boundedRange
+      );
       if (chunk.length) {
         yield chunk;
       }
       await onProgress?.(position + chunk.length, size);
-      if (bytes.length < PART_SIZE) {
-        if (size !== undefined && position + bytes.length < end) {
-          throw new TelegramError('Download ended before the advertised size', {
-            type: 'TRUNCATED_FILE',
-          });
-        }
+      if (chunk.length < PART_SIZE) {
         return;
       }
     }
@@ -278,7 +310,7 @@ export class MediaOperations {
     }
   }
 
-  async getFileChunk(location, offset, options, refresh) {
+  async getFileChunk(location, offset, options, refresh, limit) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const value = await this.rpc(
@@ -286,7 +318,7 @@ export class MediaOperations {
           {
             location,
             offset: BigInt(offset),
-            limit: PART_SIZE,
+            limit,
             cdn_supported: false,
           },
           options
