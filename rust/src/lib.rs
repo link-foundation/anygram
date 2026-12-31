@@ -2,6 +2,7 @@
 //! work but cannot prove absence at Telegram. Reconcile before another write.
 mod download;
 pub mod portable;
+pub mod records;
 #[cfg(feature = "teloxide")]
 pub mod teloxide;
 #[cfg(feature = "web")]
