@@ -144,12 +144,14 @@ func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json
 		return nil, err
 	}
 	var item struct {
-		ID   int64 `json:"message_id"`
+		ID   int64   `json:"message_id"`
+		Text *string `json:"text"`
 		Chat struct {
 			ID *int64 `json:"id"`
 		} `json:"chat"`
 	}
-	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat || !ServerMessageId(item.ID) {
+	if json.Unmarshal(data, &item) != nil || item.Chat.ID == nil || *item.Chat.ID != chat ||
+		item.Text == nil || *item.Text != text || !ServerMessageId(item.ID) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return data, nil

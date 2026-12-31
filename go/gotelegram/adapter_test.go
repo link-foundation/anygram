@@ -45,8 +45,8 @@ func TestSDK(t *testing.T) {
 			}
 		}
 		i := calls - 1
-		if calls == 5 {
-			i = 2
+		if calls >= 6 {
+			i = []int{2, 4}[calls-6]
 		}
 		body := string(fixtures[i])
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
@@ -77,13 +77,20 @@ func TestSDK(t *testing.T) {
 	if err != nil || me.ID != 1 {
 		t.Fatal(err)
 	}
+	if _, err = send(); !errors.As(err, &failure) || !failure.Ambiguous {
+		t.Fatal("accepted wrong text", err)
+	}
 	raw, err := sdk.SendMessage(context.Background(), &bot.SendMessageParams{ChatID: int64(-1001234567890), Text: "🙂"})
 	if err != nil || raw.Chat.ID != 1 {
 		t.Fatal(err)
 	}
+	raw, err = sdk.SendMessage(context.Background(), &bot.SendMessageParams{ChatID: int64(-1001234567890), Text: "🙂"})
+	if err != nil || raw.Text != "different" {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err = adapter.SendMessage(ctx, 1, "cancelled"); !errors.Is(err, context.Canceled) || calls != 5 {
+	if _, err = adapter.SendMessage(ctx, 1, "cancelled"); !errors.Is(err, context.Canceled) || calls != 7 {
 		t.Fatal(err)
 	}
 }

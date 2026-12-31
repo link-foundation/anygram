@@ -17,7 +17,7 @@ class Session(BaseSession):
         data = json.loads(
             (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
         )
-        self.responses = iter([*data, data[2]])
+        self.responses = iter([*data, data[2], data[4]])
 
     async def make_request(self, bot, method, timeout=None):
         self.requests.append(method)
@@ -53,8 +53,15 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
             for method in session.requests[:3]:
                 self.assertIsInstance(method, SendMessage)
                 self.assertEqual((method.chat_id, method.text), (-1001234567890, "🙂"))
-            # The SDK itself accepts a server reply for a different peer.
+            with self.assertRaises(TelegramError) as changed:
+                await bot.send_message(-1001234567890, "🙂")
+            self.assertTrue(changed.exception.ambiguous)
+            self.assertIsNone(session.requests[-1].parse_mode)
+            # The SDK itself accepts a server reply for a different peer or text.
             self.assertEqual((await sdk.send_message(-1001234567890, "🙂")).chat.id, 1)
+            self.assertEqual(
+                (await sdk.send_message(-1001234567890, "🙂")).text, "different"
+            )
         self.assertTrue(session.closed)
 
 

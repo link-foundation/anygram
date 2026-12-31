@@ -47,5 +47,18 @@
       "can_manage_bots": false,
       "supports_join_request_queries": false
     }
+  },
+  {
+    "ok": true,
+    "result": {
+      "message_id": 7,
+      "date": 123,
+      "chat": {
+        "id": -1001234567890,
+        "type": "supergroup",
+        "title": "fixture"
+      },
+      "text": "different"
+    }
   }
 ]

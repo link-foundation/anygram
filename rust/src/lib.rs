@@ -68,8 +68,9 @@ fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
     })
 }
 
-fn sent(chat_id: i64, item: Value) -> Result<Value, Error> {
+fn sent(chat_id: i64, text: &str, item: Value) -> Result<Value, Error> {
     if item["chat"]["id"].as_i64() != Some(chat_id)
+        || item["text"].as_str() != Some(text)
         || !item["message_id"]
             .as_i64()
             .is_some_and(portable::server_message_id)
@@ -134,7 +135,7 @@ impl Bot {
         let item = self
             .call("sendMessage", json!({"chat_id":chat_id,"text":text}))
             .await?;
-        sent(chat_id, item)
+        sent(chat_id, text, item)
     }
     /// Poll the next item only after persisting the preceding item.
     pub fn updates(
@@ -178,7 +179,7 @@ mod tests {
             serde_json::from_str(include_str!("../tests/bot-wire.json")).unwrap();
         let send = |row: &Value| {
             result(200, &serde_json::to_vec(row).unwrap())
-                .and_then(|value| sent(-1001234567890, value))
+                .and_then(|value| sent(-1001234567890, "🙂", value))
         };
         assert_eq!(send(&rows[0]).unwrap()["message_id"], 7);
         assert_eq!(
@@ -189,6 +190,7 @@ mod tests {
             }
         );
         assert_eq!(send(&rows[2]).unwrap_err(), Error::Response);
+        assert_eq!(send(&rows[4]).unwrap_err(), Error::Response);
     }
     #[test]
     fn response_contract() {

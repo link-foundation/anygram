@@ -14,7 +14,7 @@ async fn telegram_http() {
     let host = thread::spawn(move || {
         let rows: Vec<serde_json::Value> =
             serde_json::from_str(include_str!("bot-wire.json")).unwrap();
-        for index in [0, 1, 2, 3, 2] {
+        for index in [0, 1, 2, 3, 4, 2, 4] {
             let body = rows[index].to_string();
             let (mut socket, _) = listener.accept().unwrap();
             let mut buffer = Vec::new();
@@ -79,11 +79,24 @@ async fn telegram_http() {
         anygram::Error::Response
     );
     assert_eq!(adapter.get_me().await.unwrap().id.0, 1);
+    assert_eq!(
+        adapter
+            .send_message(-1001234567890, "🙂")
+            .await
+            .unwrap_err(),
+        anygram::Error::Response
+    );
     let raw = adapter
         .0
         .send_message(ChatId(-1001234567890), "🙂")
         .await
         .unwrap();
     assert_eq!(raw.chat.id.0, 1);
+    let changed = adapter
+        .0
+        .send_message(ChatId(-1001234567890), "🙂")
+        .await
+        .unwrap();
+    assert_eq!(changed.text(), Some("different"));
     host.join().unwrap();
 }

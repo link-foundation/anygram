@@ -118,6 +118,8 @@ class Bot:
             type(peer.get("id")) is not int
             or type(item.get("message_id")) is not int
             or not server_message_id(item["message_id"])
+            or not isinstance(item.get("text"), str)
+            or (not options.get("parse_mode") and item["text"] != text)
         ):
             raise TelegramError("response")
         if isinstance(chat_id, str) and chat_id.startswith("@"):

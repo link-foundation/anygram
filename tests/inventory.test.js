@@ -89,16 +89,16 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
 
 it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
   const source = await read('contracts/sdk.lino');
-  assert.equal(new Parser().parse(source).length, 9);
+  assert.equal(new Parser().parse(source).length, 10);
   const [header, ...records] = source
     .trim()
     .split('\n')
     .map((line) => line.trim().split(' '));
   const corpus = JSON.parse(await read(header.at(-1)));
-  assert.equal(corpus.length, 4);
+  assert.equal(corpus.length, 5);
   assert.deepEqual(
     records.filter(([k]) => k === 'scenario').map(([, name]) => name),
-    ['match', 'flood', 'mismatch', 'getMe']
+    ['match', 'flood', 'mismatch', 'getMe', 'wrongText']
   );
   const manifests = {
     python: 'python/pyproject.toml',

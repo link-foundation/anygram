@@ -107,7 +107,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         wire = json.loads(
             (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
         )
-        responses = iter(wire)
+        responses = iter([*wire, wire[0]])
 
         async def handler(request):
             return httpx.Response(200, json=next(responses))
@@ -123,6 +123,13 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 await bot.send_message(-1001234567890, "🙂")
             self.assertTrue(wrong.exception.ambiguous)
             self.assertEqual(next(responses), wire[3])
+            with self.assertRaises(TelegramError) as changed:
+                await bot.send_message(-1001234567890, "🙂")
+            self.assertTrue(changed.exception.ambiguous)
+            rendered = await bot.send_message(
+                -1001234567890, "<b>🙂</b>", parse_mode="HTML"
+            )
+            self.assertEqual(rendered["text"], "🙂")
 
     async def test_cancellation(self):
         ready = asyncio.Event()

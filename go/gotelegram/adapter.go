@@ -58,7 +58,7 @@ func (a Adapter) SendMessage(ctx context.Context, chat int64, text string) (*mod
 	if err != nil {
 		return nil, failure(err)
 	}
-	if item == nil || item.Chat.ID != chat || !anygram.ServerMessageId(int64(item.ID)) {
+	if item == nil || item.Chat.ID != chat || item.Text != text || !anygram.ServerMessageId(int64(item.ID)) {
 		return nil, &anygram.Error{Stage: "response", Ambiguous: true}
 	}
 	return item, nil

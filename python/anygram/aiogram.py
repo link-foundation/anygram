@@ -47,10 +47,11 @@ class Aiogram:
         return await _call(self.sdk.get_me())
 
     async def send_message(self, chat_id: int, text: str) -> Message:
-        item = await _call(self.sdk.send_message(chat_id, text))
+        item = await _call(self.sdk.send_message(chat_id, text, parse_mode=None))
         if (
             not isinstance(item, Message)
             or item.chat.id != chat_id
+            or item.text != text
             or not server_message_id(item.message_id)
         ):
             raise TelegramError("response")
