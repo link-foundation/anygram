@@ -31,6 +31,7 @@ jobs:
           node experiments/hive-controls.mjs
           node experiments/meta-routes.mjs
           node experiments/meta-actions.mjs
+          node experiments/meta-login.mjs
           node experiments/follow-links.mjs
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
