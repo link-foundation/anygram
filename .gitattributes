@@ -16,3 +16,4 @@ rust/tests/bot-wire.json text eol=lf
 docs/case-studies/issue-17/**/*.lino text eol=lf
 rust/tests/download.json text eol=lf
 rust/tests/record.jsonl text eol=lf
+scripts/BUN-LICENSE.txt -text

@@ -24,6 +24,24 @@ python3 -m venv "$dest/venv"
 
 For a separate Go project use `go mod edit -replace github.com/link-foundation/anygram/go=/absolute/path/to/anygram/go` and require the module locally. Rust consumers can add a path dependency with `cargo add --path /absolute/path/to/anygram/rust`. Python requires 3.11 or later and httpx. The Go package requires Go 1.26 for the pinned Links Notation parser. The HTTP client uses the standard library. Rust uses reqwest with native TLS, serde_json and futures. Linux build hosts need OpenSSL development headers and pkg-config. JS adapters remain optional. Browser Commander and a browser engine belong to the host. No SDK requires the Anygram CLI for ordinary requests.
 
+### Standalone command
+
+After `npm ci --ignore-scripts` in a clean checkout, run `python3 scripts/build-cli.py` with Python 3.11+ and [Bun 1.5.0](https://github.com/oven-sh/bun/tree/9749a871ac9f4fec0bc51eea60116890314e5e37) on PATH. The build uses the host architecture. The full workflow targets x64 Linux, Intel macOS and Windows. The executable embeds Bun, the native CLI, its journal worker and production JS dependencies. Browser operations still need an explicitly configured helper. The archive also includes the licenses, dependency notices and a Links Notation manifest identifying the tested source before the release version commit. See the bundled Bun license for WebKit rebuild instructions. To change the runtime, build the linked Bun revision with your changes and replace the compiler on PATH for a private rebuild.
+
+The build checks the archive and runs the extracted command from an isolated directory with synthetic profile data. It verifies doctor, capabilities, environment isolation, a dry run, refused writes and a worker-backed journal read. No Telegram credentials or installed Node runtime are needed to run the executable. For example, on Linux x64 after building or obtaining both files from a trusted release, use a new empty directory for each version.
+
+```sh
+cd dist
+sha256sum -c anygram-linux-x64.zip.sha256
+dest=$(mktemp -d)
+unzip -q anygram-linux-x64.zip -d "$dest"
+(cd "$dest" && ./anygram doctor --format json)
+```
+
+Use `shasum -a 256 -c` on macOS. On Windows compare `Get-FileHash -Algorithm SHA256` with the sidecar, extract with `Expand-Archive` and run `.\anygram.exe doctor --format json`. Check the revision and executable hash against a trusted build before granting account access. Checksums alone do not establish publisher identity. Keep the previous executable and a private backup of the closed profile directory for rollback. Stop the active process before switching versions and reconcile pending requests before restarting. Never start two writers or replay an old cursor from backup automatically.
+
+The main release job requires all three archives and checksum files from the same workflow. It checks contents, target, revision and hashes before versioning and attaches the files to the GitHub release. PR checks only produce candidates. Published binary installs and upgrades remain unverified.
+
 ### Native Bot API calls
 
 These fragments make an authenticated read only. The caller supplies a token privately. Disable HTTP wire logging in every runtime. A token occurs in the URL required by Telegram.
