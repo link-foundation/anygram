@@ -105,6 +105,23 @@ async function needsAddress(ctx, externalPeers) {
   return false;
 }
 
+function commandEntity(ctx) {
+  const { text, entities } = ctx.message ?? {};
+  const entity = entities?.[0];
+  if (
+    !text ||
+    entity?.type !== 'bot_command' ||
+    entity.offset !== 0 ||
+    !Number.isSafeInteger(entity.length) ||
+    entity.length <= 1 ||
+    entity.length > text.length ||
+    !/^[\p{White_Space}\p{Cf}]|^$/u.test(text.slice(entity.length))
+  ) {
+    return null;
+  }
+  return /^\/(\w+)(?:@(\w+))?$/u.exec(text.slice(0, entity.length));
+}
+
 // The application owns authorization, scheduling and the old receipt format.
 export async function installCommands(
   bot,
@@ -115,7 +132,15 @@ export async function installCommands(
     limits,
     peerGroup,
     externalPeers,
-    tools = [],
+    tools = [
+      'claude',
+      'opencode',
+      'agent',
+      'qwen',
+      'gemini',
+      'antigravity',
+      'agy',
+    ],
     queue,
     invitations,
   }
@@ -149,26 +174,39 @@ export async function installCommands(
       await next();
     }
   };
-  bot.command(
-    ['codex', 'solve', 'fix', 'resume', ...tools],
-    claim,
-    async (ctx) => {
-      const job = await ctx.delivery.effect(
-        'schedule',
-        (key) =>
-          jobs.enqueueOnce(
-            key,
-            ctx.message,
-            String(ctx.update.update_id),
-            commandArguments(ctx.message)
-          ),
-        (key) => jobs.lookup(key)
-      );
-      ctx.delivery.result(job);
-      // Save the original update key with the job in the application scheduler.
-      ctx.delivery.status(`Scheduled job ${job.id}`);
+  const schedule = async (ctx) => {
+    const job = await ctx.delivery.effect(
+      'schedule',
+      (key) =>
+        jobs.enqueueOnce(
+          key,
+          ctx.message,
+          String(ctx.update.update_id),
+          commandArguments(ctx.message)
+        ),
+      (key) => jobs.lookup(key)
+    );
+    ctx.delivery.result(job);
+    // Save the original update key with the job in the application scheduler.
+    ctx.delivery.status(`Scheduled job ${job.id}`);
+  };
+  const names = ['codex', 'solve', 'do', 'continue', 'fix', 'resume', ...tools];
+  bot.command(names, claim, schedule);
+  // Hive Mind also accepts mixed-case commands. grammY only accepts strings
+  // as command names, so check the original entity without rewriting it.
+  bot.use((ctx, next) => {
+    const match = commandEntity(ctx);
+    const username = ctx.botInfo?.username ?? ctx.me?.username;
+    if (
+      !match ||
+      match[1] === match[1].toLowerCase() ||
+      !names.includes(match[1].toLowerCase()) ||
+      (match[2] && match[2].toLowerCase() !== username?.toLowerCase())
+    ) {
+      return next();
     }
-  );
+    return claim(ctx, () => schedule(ctx));
+  });
   if (invitations) {
     registerInvitations(bot, invitations, claim);
   }

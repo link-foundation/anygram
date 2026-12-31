@@ -72,6 +72,64 @@ for (const Type of [Bot, Telegraf]) {
     assert.equal(calls[0][1].reply_parameters.message_id, 17);
   });
 
+  it(`routes Hive Mind solve shortcuts once with ${Type.name}`, async () => {
+    for (const word of [
+      'solve',
+      'do',
+      'continue',
+      'codex',
+      'claude',
+      'opencode',
+      'agent',
+      'qwen',
+      'gemini',
+      'antigravity',
+      'agy',
+      'AGY',
+    ]) {
+      const { bot, calls } = fixture(Type);
+      const jobs = [];
+      await installCommands(bot, {
+        authorized: () => true,
+        receipts: [],
+        jobs: {
+          enqueueOnce(key, message, id, parsed) {
+            jobs.push([message.text, parsed]);
+            return { id };
+          },
+        },
+      });
+      const name = `/${word}@HelperBOT`;
+      const tail = '\u200b —tool old "🙂 one"';
+      const command = update(name, tail);
+      await bot.handleUpdate(command);
+      await bot.handleUpdate(command);
+      assert.deepEqual(
+        jobs,
+        [[name + tail, { args: tail.slice(2), offset: name.length + 2 }]],
+        word
+      );
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0][1].reply_parameters.message_id, 17);
+    }
+    for (const name of [
+      '/DO@OtherBot',
+      '/DO@HelperBOT@OtherBot',
+      '/AGY',
+      '/unknown',
+    ]) {
+      const { bot, calls } = fixture(Type);
+      await installCommands(bot, {
+        receipts: [],
+        tools: ['local'],
+        authorized: () => true,
+        jobs: { enqueueOnce: () => assert.fail('Unexpected scheduling') },
+      });
+      await bot.handleUpdate(update(name, ' url'));
+      assert.deepEqual(calls, []);
+    }
+  });
+
   it(`reconnects a Hive Mind job after both kinds of OOM with ${Type.name}`, async () => {
     const store = isolatedJournal();
     const first = fixture(Type, store);
