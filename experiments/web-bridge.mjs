@@ -66,3 +66,22 @@ for (const client of ['a', 'k']) {
     await assert.rejects(run(key, 'reply'));
   }
 }
+
+if (process.env.ANYGRAM_TEST_BROWSER) {
+  for (const client of ['a', 'k']) {
+    const request = {
+      key: 'matrix',
+      client,
+      account: '11',
+      peer: '-100123',
+      message: '42',
+      operation: 'edit',
+      write: true,
+      text: '🙂',
+    };
+    assert.deepEqual(
+      await runHelper(process.env.ANYGRAM_TEST_BROWSER, request, signal),
+      { key: 'matrix', state: 'verified', message: '42' }
+    );
+  }
+}

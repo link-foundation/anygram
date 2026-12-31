@@ -92,6 +92,17 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 await web(helper, request), WebResult("ok", "verified", "7")
             )
+            if browser := os.environ.get("ANYGRAM_TEST_BROWSER"):
+                edit: WebRequest = {
+                    **request,
+                    "key": "matrix",
+                    "account": "11",
+                    "peer": "-100123",
+                    "message": "42",
+                }
+                self.assertEqual(
+                    await web(browser, edit), WebResult("matrix", "verified", "42")
+                )
             request["key"] = "pending"
             self.assertEqual(
                 await web(helper, request), WebResult("pending", "uncertain")

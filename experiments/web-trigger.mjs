@@ -4,7 +4,10 @@ import { createHash } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { mountTelegramWeb } from '../src/web.js';
-const root = process.argv[2];
+const root =
+  process.argv[2] ??
+  `${import.meta.dirname}/web-runtime/node_modules/browser-commander/src/core`;
+
 for (const [name, hash] of Object.entries({
   'page-trigger-manager':
     '48e443dc3bbea0664475e34ba0e93fe66ebb4efa0bc1435114bbf49275609611',
@@ -180,7 +183,13 @@ async function countTargets({ page, client, locale, mobile }, selector) {
   return count;
 }
 
-async function inspectFixture(browser, client, locale, mobile) {
+export async function inspectFixture(
+  browser,
+  client,
+  locale,
+  mobile,
+  scenario = exercise
+) {
   const context = await browser.newContext({
     locale,
     viewport: mobile
@@ -293,7 +302,7 @@ async function inspectFixture(browser, client, locale, mobile) {
     },
     async (invoke) => {
       try {
-        const receipt = await exercise({
+        const receipt = await scenario({
           invoke,
           request,
           page,
@@ -319,7 +328,9 @@ async function inspectFixture(browser, client, locale, mobile) {
     await page.goto(url);
     await context.setOffline(true);
     navigationManager.emit('onPageReady', { url });
-    assert.equal((await result.promise).state, 'verified');
+    const receipt = await result.promise;
+    assert.equal(receipt.state, 'verified');
+    return receipt;
   } finally {
     await close();
     await commander.destroy();

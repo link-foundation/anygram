@@ -15,6 +15,7 @@ jobs:
     env:
       ANYGRAM_TEST_HELPER: ${{ github.workspace }}/experiments/web-helper.mjs
       ANYGRAM_TEST_SECRET: fixture
+      ANYGRAM_TEST_BROWSER: ${{ github.workspace }}/experiments/web-engine.mjs
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -37,7 +38,6 @@ jobs:
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
           node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
-          node experiments/web-bridge.mjs
           node --test tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/archive.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js tests/cli-webhook.test.js tests/cli-session.test.js tests/session.test.js
           node experiments/package-consumer.mjs
       - name: Detect source drift without Telegram credentials
@@ -66,8 +66,10 @@ jobs:
           cd "$RUNNER_TEMP"
           npm pack --ignore-scripts browser-commander@0.37.2
           tar xzf browser-commander-0.37.2.tgz package/src/core/{page-trigger-manager,subscriptions}.js package/package.json
+          ln -s "$RUNNER_TEMP/package" "$runtime/browser-commander"
           "$runtime/.bin/playwright" install --with-deps --only-shell chromium firefox webkit
           node "$GITHUB_WORKSPACE/experiments/web-trigger.mjs" "$RUNNER_TEMP/package/src/core" "$runtime/playwright/index.mjs"
+          node "$GITHUB_WORKSPACE/experiments/web-bridge.mjs"
       - uses: actions/checkout@v7.0.1
         with:
           repository: link-foundation/universal-translator
@@ -103,7 +105,7 @@ jobs:
           pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock
           pip check
           python -I python/test_ptb.py
-      - run: go test ./...
+      - run: go test -count=1 ./...
         working-directory: go
       - run: cargo test --locked --all-features -j 1 -- --include-ignored
         working-directory: rust

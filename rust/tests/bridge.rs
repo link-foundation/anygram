@@ -26,6 +26,23 @@ async fn bridge() {
                 message: 7
             }
         );
+        if let Some(browser) = std::env::var_os("ANYGRAM_TEST_BROWSER") {
+            let edit = WebRequest {
+                key: "matrix",
+                account: "11",
+                peer: "-100123",
+                message: Some("42"),
+                operation: Operation::Edit,
+                ..request
+            };
+            assert_eq!(
+                web(Path::new(&browser), &edit).await.unwrap(),
+                WebResult::Verified {
+                    key: "matrix".into(),
+                    message: 42
+                }
+            );
+        }
         request.key = "pending";
         assert_eq!(
             web(path, &request).await.unwrap(),

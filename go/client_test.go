@@ -127,6 +127,14 @@ func TestBridge(t *testing.T) {
 	}
 	for _, client := range []string{"a", "k"} {
 		request := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
+		if browser := os.Getenv("ANYGRAM_TEST_BROWSER"); browser != "" {
+			edit := request
+			edit.Key, edit.Account, edit.Peer, edit.Message = "matrix", "11", "-100123", "42"
+			receipt, err := Web(context.Background(), browser, edit)
+			if err != nil || receipt.State != "verified" || receipt.Message != "42" || receipt.Key != "matrix" {
+				t.Fatal(client, receipt, err)
+			}
+		}
 		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": ""} {
 			request.Key = key
 			got, err := Web(context.Background(), path, request)
