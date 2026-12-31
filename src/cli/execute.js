@@ -1,3 +1,4 @@
+import { userAction } from './user-peer.js';
 import { botReceipt } from './receipt.js';
 import {
   updateFilter,
@@ -206,7 +207,12 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
         const me = await checkIdentity(scoped, o, signal);
         await pending.accept();
         signal.throwIfAborted();
-        return o.command === 'whoami' || start ? me : act(scoped, o, signal);
+        if (o.command === 'whoami' || start) {
+          return me;
+        }
+        return commands[o.command].includes('chat')
+          ? userAction(scoped, o, me, signal, act)
+          : act(scoped, o, signal);
       },
       { signal, start }
     );

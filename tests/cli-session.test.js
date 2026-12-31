@@ -228,6 +228,11 @@ it('checks native user identity before saving a login or using a session', () =>
           }
           return task({
             getMe: async () => me,
+            getInputEntity: async (peer) => ({
+              ...peer,
+              _: 'inputPeerUser',
+              access_hash: 2n,
+            }),
             sendMessage: () => sends.push('send'),
           });
         },
@@ -270,5 +275,145 @@ it('keeps journal and limits inspection offline with a configured session', () =
         recovery: local,
       }));
       assert.deepEqual(result.value, { local: true });
+    }
+  }));
+
+const signedIn = { _: 'user', id: 1n, self: true, bot: false, deleted: false };
+const target = { _: 'inputPeerUser', user_id: 9n, access_hash: 10n };
+const original = {
+  _: 'message',
+  id: 7,
+  peer_id: { _: 'peerUser', user_id: 9n },
+};
+const affected = { _: 'messages.affectedMessages', pts: 20, pts_count: 1 };
+const deletion = (chat) => [
+  'delete',
+  ...agree,
+  '--chat',
+  chat,
+  '--message',
+  '7',
+];
+const nativeUser = (methods) => () => ({
+  withConnection: (task) => task({ getMe: async () => signedIn, ...methods }),
+});
+
+it('checks the exact message and peer before native account writes', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    let writes = 0;
+    const mutate = () => {
+      writes++;
+      return affected;
+    };
+    for (const command of ['delete', 'reply', 'edit']) {
+      const args = deletion('@target');
+      args[0] = command;
+      if (command !== 'delete') {
+        args.push('--text', 'updated');
+      }
+      for (const rows of [
+        [],
+        [original, original],
+        [{ ...original, id: 8 }],
+        [{ ...original, _: 'messageEmpty' }],
+        [{ ...original, peer_id: { _: 'peerUser', user_id: 10n } }],
+        [{ ...original, peer_id: { _: 'peerChat', chat_id: 9n } }],
+        [{ ...original, peer_id: 9n }],
+      ]) {
+        await assert.rejects(
+          run(
+            args,
+            undefined,
+            nativeUser({
+              getInputEntity: async () => target,
+              getMessages: async () => rows,
+              sendMessage: mutate,
+              deleteMessages: mutate,
+              editMessage: mutate,
+            })
+          ),
+          { type: 'MESSAGE_MISMATCH' }
+        );
+      }
+    }
+    assert.equal(writes, 0);
+  }));
+
+it('resolves a signed dialog ID once and checks deletion acknowledgement', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    for (const [chat, peer, inputPeer] of [
+      ['1', { _: 'peerUser', user_id: 1n }, { _: 'inputPeerSelf' }],
+      [
+        '-1007',
+        { _: 'peerChat', chat_id: 1007n },
+        { _: 'inputPeerChat', chat_id: 1007n },
+      ],
+      ['9', original.peer_id, target],
+      [
+        '-1000000000009',
+        { _: 'peerChannel', channel_id: 9n },
+        { _: 'inputPeerChannel', channel_id: 9n, access_hash: 20n },
+      ],
+    ]) {
+      const calls = [];
+      const create = nativeUser({
+        async getInputEntity(expected) {
+          assert.deepEqual(expected, peer);
+          throw Object.assign(new Error('No cache'), {
+            type: 'PEER_NOT_FOUND',
+          });
+        },
+        async *iterDialogs({ limit, maxPages }) {
+          assert.equal(limit, 10000);
+          assert.equal(maxPages, 100);
+          yield { inputPeer: { _: 'inputPeerChat', chat_id: 9n } };
+          yield { inputPeer };
+        },
+        async getMessages(input, { ids }) {
+          assert.deepEqual(input, inputPeer);
+          calls.push(['read', ids]);
+          return [{ ...original, peer_id: peer }];
+        },
+        async deleteMessages(input, ids) {
+          assert.deepEqual(input, inputPeer);
+          calls.push(['delete', ids]);
+          return affected;
+        },
+      });
+      assert.deepEqual(
+        (await run(deletion(chat), undefined, create)).value,
+        affected
+      );
+      assert.deepEqual(calls, [
+        ['read', [7]],
+        ['delete', [7]],
+      ]);
+    }
+    for (const chat of [
+      '-1000000000000',
+      '-1997852516353',
+      '-2002147483648',
+      '-4000000000001',
+    ]) {
+      await assert.rejects(
+        run(deletion(chat), undefined, nativeUser({})),
+        RangeError
+      );
+    }
+    for (const result of [false, {}, { ...affected, pts_count: 0 }]) {
+      await assert.rejects(
+        run(
+          deletion('@target'),
+          undefined,
+          nativeUser({
+            getInputEntity: async () => target,
+            getMessages: async () => [original],
+            deleteMessages: async () => result,
+          })
+        ),
+        { type: 'MESSAGE_MISMATCH' }
+      );
     }
   }));
