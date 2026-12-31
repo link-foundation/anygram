@@ -71,15 +71,20 @@ jobs:
           path: upstream-translator
           sparse-checkout: |
             js/src
+            rust/src
             vendor/meta-language-grammar
             scripts
             common-library
             data
       - name: Compare source and release
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '0'
         run: |
           (cd upstream-translator && npm ci --ignore-scripts --omit=dev && node scripts/update-meta-grammar.mjs)
           export ANYGRAM_TRANSLATOR="$PWD/upstream-translator/js/src/index.js"
-          node experiments/portable-probe.mjs "$ANYGRAM_TRANSLATOR"
+          cargo build --locked -j 1 --manifest-path upstream-translator/Cargo.toml --bin universal-translator
+          node experiments/portable-probe.mjs "$ANYGRAM_TRANSLATOR" "$PWD/upstream-translator/target/debug/universal-translator"
           node scripts/translate-portable.mjs --check
       - run: |
           python3 -m venv "$RUNNER_TEMP/venv"

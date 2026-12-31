@@ -1,5 +1,6 @@
 // Pass the pinned checkout's absolute js/src/index.js to test source instead.
 import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 const { createTranslator, readRules } = await import(
   process.argv[2] || '@link-foundation/universal-translator'
@@ -104,11 +105,15 @@ if (process.argv[2]) {
   );
 }
 const languages = ['javascript', 'python', 'go', 'rust'];
+const batch = [];
+const expected = [];
 console.log('profiles', translator.languages().length);
 for (const from of languages) {
   const input = translate(source, 'javascript', from);
   for (const to of languages) {
     const output = translate(input, from, to);
+    batch.push({ source: input, from, to });
+    expected.push({ translation: output });
     assert.equal(output.match(/\breturn\b/g)?.length, 11, `${from} -> ${to}`);
     assert.equal(
       output,
@@ -117,4 +122,35 @@ for (const from of languages) {
     );
     console.log(from, to, output.length);
   }
+}
+// A batch with individual failures also exits successfully. Compare every
+// entry, including output order and whitespace, without executing the output.
+if (process.argv[3]) {
+  const rust = (args, input) =>
+    execFileSync(process.argv[3], args, { input, encoding: 'utf8' });
+  const results = JSON.parse(
+    rust(['translate-batch', '-'], JSON.stringify(batch))
+  );
+  assert.deepEqual(results, expected);
+  const staged = rust(
+    [
+      'translate',
+      'javascript',
+      'python',
+      '-',
+      '--rules',
+      'contracts/meta-stages.lino',
+      '--all-or-nothing',
+    ],
+    sample
+  );
+  assert.equal(
+    staged.trim(),
+    translate(sample, 'javascript', 'python', readRules(ruleText)).trim()
+  );
+  console.log(
+    'Rust engine matched',
+    results.length,
+    'translations and staged rules'
+  );
 }
