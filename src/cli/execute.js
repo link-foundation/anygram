@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { encodeRecord } from '../records.js';
 import { createClient, InputFile } from '../index.js';
-import { checkedBotIdentity } from '../bot-checked.js';
+import { checkIdentity, pendingSession } from './identity.js';
 import { input } from '../input.js';
 import { readTextFile } from '../storage.js';
 import { CliSessionStore, sessionCommand, withLogin } from './session.js';
@@ -46,11 +46,6 @@ function act(client, o, signal) {
   const options = { signal, limit: o.limit };
   const bot = (method, params) => client.callBotApi(method, params, { signal });
   const actions = {
-    whoami: async () => {
-      const me = await client.getMe({ signal });
-      return o.role === 'bot' ? checkedBotIdentity(me) : me;
-    },
-    'auth login': () => client.getMe({ signal }),
     lookup: () =>
       o.role === 'bot'
         ? bot('getChat', { chat_id: o.chat })
@@ -105,6 +100,7 @@ export async function runCommand(
   const home = env.ANYGRAM_HOME ?? join(homedir(), '.anygram', 'profiles');
   const profile = await readProfile(home, o, signal);
   o.role = profile.role;
+  o.identity = profile.identity;
   if (!o.explicitFormat) {
     o.format = profile.format ?? 'lino';
   }
@@ -172,9 +168,17 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
       backend: 'native',
     },
   };
+  const local = ['limits', 'journal'].includes(o.command);
   if (o.role === 'bot') {
     requireOption(token);
-    return act(await create({ ...base, token }), o, signal);
+    const client = await create({ ...base, token });
+    if (o.command === 'whoami') {
+      return checkIdentity(client, o, signal);
+    }
+    if (o.identity && !local) {
+      await checkIdentity(client, o, signal);
+    }
+    return act(client, o, signal);
   }
   const apiId = Number(env[`${key}API_ID`]);
   const apiHash = env[`${key}API_HASH`];
@@ -182,17 +186,26 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
   const session = await sessionStore.load({ signal });
   const connect = async (start) => {
     requireOption(start || session);
+    const pending = pendingSession(sessionStore, session);
     const client = await create({
       ...base,
       apiId,
       apiHash,
-      sessionStore,
+      sessionStore: pending,
       session,
     });
-    return client.withConnection((scoped) => act(scoped, o, signal), {
-      signal,
-      start,
-    });
+    if (local) {
+      return act(client, o, signal);
+    }
+    return client.withConnection(
+      async (scoped) => {
+        const me = await checkIdentity(scoped, o, signal);
+        await pending.accept();
+        signal.throwIfAborted();
+        return o.command === 'whoami' || start ? me : act(scoped, o, signal);
+      },
+      { signal, start }
+    );
   };
   return o.command === 'auth login'
     ? withLogin(stdin, signal, connect)

@@ -206,6 +206,8 @@ anygram
 
 Supply `ANYGRAM_WORK_BOT_TOKEN` through a private environment or secret manager. For `personal.lino` choose `account personal` and `role user` and supply `ANYGRAM_PERSONAL_API_ID` and `ANYGRAM_PERSONAL_API_HASH`. Keep labels stable and never reuse one for a different identity. The session file and journal contain private data.
 
+Add an indented `identity 123` row to bind a native profile to a specific Telegram ID. Replace 123 with the expected positive ID. A bound bot checks `getMe` before online operations. An unbound bot retains the existing single-call behavior. Every native user connection checks that the account is the active user and rejects bot sessions. With an identity configured, the ID must also match exactly. The CLI holds new session material in memory until this check passes. Local import, export, status and logout do not contact Telegram and cannot verify the identity. Use `whoami` to check imported credentials before use.
+
 ```sh
 anygram help
 anygram doctor

@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCommand } from '../src/cli/execute.js';
+import { TlCodec } from '../src/tl.js';
 import { Session } from '../src/session.js';
 
 const session = new Session({ authKey: Buffer.alloc(256, 7) });
@@ -205,4 +206,69 @@ it('cancels a pending import and releases stdin without publishing a file', () =
     );
     assert.equal(closed, true);
     assert.deepEqual(await readdir(dir), ['personal.lino']);
+  }));
+
+it('checks native user identity before saving a login or using a session', () =>
+  setup(async ({ dir, file, run, status }) => {
+    const codec = new TlCodec();
+    const user = codec.decode(
+      codec.encode({ _: 'user', id: 9007199254740993n, self: true })
+    );
+    await writeFile(
+      join(dir, 'personal.lino'),
+      `anygram\n  account personal\n  role user\n  backend native\n  identity ${user.id}\n`
+    );
+    const sends = [];
+    const create =
+      (me) =>
+      ({ sessionStore }) => ({
+        async withConnection(task, { start }) {
+          if (start) {
+            await sessionStore.save(session.save());
+          }
+          return task({
+            getMe: async () => me,
+            sendMessage: () => sends.push('send'),
+          });
+        },
+      });
+    const login = (me) =>
+      run(['auth', 'login', '--write'], input(''), create(me));
+    const wrong = { ...user, id: user.id - 1n };
+    await assert.rejects(login(wrong), { type: 'ACCOUNT_MISMATCH' });
+    assert.equal(await status(), false);
+    assert.deepEqual((await login(user)).value, user);
+    assert.equal(await readFile(file, 'utf8'), session.save());
+    const send = (me) =>
+      run(
+        ['send', '--write', '--chat', '1', '--text', 'test'],
+        undefined,
+        create(me)
+      );
+    for (const me of [
+      wrong,
+      { ...user, bot: true },
+      { ...user, self: false },
+      { ...user, deleted: true },
+      { ...user, _: 'userEmpty' },
+      { ...user, id: Number(user.id) },
+      null,
+    ]) {
+      await assert.rejects(send(me), { type: 'ACCOUNT_MISMATCH' });
+    }
+    await send(user);
+    assert.deepEqual(sends, ['send']);
+  }));
+
+it('keeps journal and limits inspection offline with a configured session', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const local = { health: () => ({ local: true }) };
+    for (const command of ['limits', 'journal']) {
+      const result = await run([command], undefined, () => ({
+        pacing: local,
+        recovery: local,
+      }));
+      assert.deepEqual(result.value, { local: true });
+    }
   }));

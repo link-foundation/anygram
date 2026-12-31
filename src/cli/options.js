@@ -1,5 +1,5 @@
-import { identifier } from '../telegram-id.js';
-import { serverMessageId } from '../portable.js';
+import { identifier, positive } from '../telegram-id.js';
+import { serverMessageId, validBotId } from '../portable.js';
 import { makeConfig } from 'lino-arguments';
 import { checkDocument, Parser } from 'links-notation';
 
@@ -187,5 +187,11 @@ export function profileTree(text) {
     ['native', 'web-a', 'web-k'].includes(profile.backend) &&
       ['json', 'lino'].includes(profile.format ?? 'lino')
   );
+  if (profile.identity !== undefined) {
+    requireOption(positive(profile.identity));
+    if (profile.role === 'bot') {
+      requireOption(validBotId(Number(profile.identity)));
+    }
+  }
   return profile;
 }

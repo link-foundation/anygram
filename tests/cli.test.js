@@ -20,6 +20,9 @@ it('parses reference trees and rejects malformed or ambiguous profiles', () => {
     `${tree}  account other`,
     `${tree}  backend: other`,
     `${tree}  token secret`,
+    `${tree}  role bot\n  identity 4503599627370496`,
+    `${tree}  identity 0`,
+    `${tree}  identity -1`,
   ]) {
     assert.throws(() => profileTree(input));
   }
@@ -276,17 +279,18 @@ it('reads login input split inside a UTF-8 sequence without echoing it', async (
       ANYGRAM_ALICE_API_ID: '1',
       ANYGRAM_ALICE_API_HASH: 'fixture',
     };
+    const me = { _: 'user', id: 1n, self: true, bot: false, deleted: false };
     const create = () => ({
       async withConnection(task, { start }) {
         assert.equal(await start.password(), '🙂');
-        return task({ getMe: () => ({ id: 1 }) });
+        return task({ getMe: () => me });
       },
     });
     const result = await runCommand(
       ['auth', 'login', '--account', 'alice', '--write'],
       { env, stdin, create }
     );
-    assert.deepEqual(result.value, { id: 1 });
+    assert.deepEqual(result.value, me);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -324,5 +328,37 @@ it('rejects invalid browser targets and missing consent before starting a helper
         ),
       TypeError
     );
+  }
+});
+
+it('binds a native bot profile to the selected identity before writing', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'anygram-selected-'));
+  try {
+    await chmod(dir, 0o700);
+    await writeFile(
+      join(dir, 'work-bot.lino'),
+      `${tree}  role bot\n  identity 2\n`,
+      { mode: 0o600 }
+    );
+    const calls = [];
+    const run = (id, args) =>
+      runCommand([...args, '--account', 'work-bot'], {
+        env: { ANYGRAM_HOME: dir, ANYGRAM_WORK_BOT_TOKEN: '2:fixture' },
+        create: () => ({
+          getMe() {
+            calls.push('getMe');
+            return { is_bot: true, id };
+          },
+          sendMessage: () => calls.push('send'),
+        }),
+      });
+    const send = ['send', '--chat', '1', '--text', 'hello', '--write'];
+    await assert.rejects(run(3, send), { type: 'ACCOUNT_MISMATCH' });
+    await assert.rejects(run(3, ['whoami']), { type: 'ACCOUNT_MISMATCH' });
+    await run(2, send);
+    assert.equal((await run(2, ['whoami'])).value.id, 2);
+    assert.deepEqual(calls, ['getMe', 'getMe', 'getMe', 'send', 'getMe']);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });
