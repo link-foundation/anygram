@@ -59,8 +59,13 @@ type Client struct {
 	active bool
 }
 
+var tokenFormat = regexp.MustCompile("^[0-9]+:[A-Za-z0-9_-]+$")
+
+// ValidBotToken checks token syntax before embedding it in an SDK request path.
+func ValidBotToken(token string) bool { return tokenFormat.MatchString(token) }
+
 func NewBot(token string, transport http.RoundTripper) (*Client, error) {
-	if !regexp.MustCompile("^[0-9]+:[A-Za-z0-9_-]+$").MatchString(token) {
+	if !ValidBotToken(token) {
 		return nil, ErrInvalid
 	}
 	life, stop := context.WithCancel(context.Background())
@@ -127,11 +132,16 @@ func (c *Client) post(request context.Context, method, contentType string, body 
 		return nil, &Error{Stage: "transport", Ambiguous: true}
 	}
 	defer response.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(response.Body, (4<<20)+1))
+	return ReadBotResponse(response.Body, response.StatusCode)
+}
+
+// ReadBotResponse decodes one bounded Telegram response, leaving Close to the caller.
+func ReadBotResponse(body io.Reader, status int) (json.RawMessage, error) {
+	data, err := io.ReadAll(io.LimitReader(body, (4<<20)+1))
 	if err != nil || len(data) > 4<<20 {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
-	return envelope(data, response.StatusCode)
+	return envelope(data, status)
 }
 
 func envelope(data []byte, status int) (json.RawMessage, error) {

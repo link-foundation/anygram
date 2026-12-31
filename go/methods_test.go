@@ -13,6 +13,7 @@ import (
 
 	tg "github.com/PaulSonOfLars/gotgbot/v2"
 	"github.com/link-foundation/anygram/go"
+	"github.com/link-foundation/anygram/go/gotg"
 	"github.com/link-foundation/anygram/go/gotgbot"
 	"github.com/link-foundation/anygram/go/internal/sdktest"
 )
@@ -30,6 +31,16 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 		}
 		return client.Methods(), client.Close
 	}
+	if b == "go-tg" {
+		client, err := gotg.New("1:fixture", transport)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client.Methods(), func() {}
+	}
+	if b != "gotgbot" {
+		t.Fatal(b)
+	}
 	sdk, err := tg.NewBot("1:fixture", &tg.BotOpts{DisableTokenCheck: true, BotClient: &tg.BaseBotClient{Client: http.Client{Transport: transport}}})
 	if err != nil {
 		t.Fatal(err)
@@ -38,7 +49,7 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 }
 
 func TestMethods(t *testing.T) {
-	for _, b := range []backend{native, "gotgbot"} {
+	for _, b := range []backend{native, "gotgbot", "go-tg"} {
 		t.Run(string(b), b.checkMethods)
 	}
 }
@@ -74,11 +85,8 @@ func (b backend) checkMethods(t *testing.T) {
 					t.Fatal(name, body)
 				}
 			} else {
-				if err := req.ParseMultipartForm(8192); err != nil {
-					t.Fatal(err)
-				}
-				defer req.MultipartForm.RemoveAll()
-				if len(req.MultipartForm.Value) != len(params) || req.FormValue("extension") != "false" {
+				defer sdktest.ParseFields(t, req)()
+				if len(req.PostForm) != len(params) || req.FormValue("extension") != "false" {
 					t.Fatal(name)
 				}
 				for _, key := range fields[2:] {

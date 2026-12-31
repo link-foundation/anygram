@@ -26,6 +26,21 @@ type Calls struct {
 	Original func(context.Context, int64, string) (int64, string, error)
 }
 
+// ParseFields reads the form encoding chosen by the underlying SDK.
+func ParseFields(t *testing.T, r *http.Request) func() {
+	t.Helper()
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
+		if err := r.ParseForm(); err != nil {
+			t.Fatal(err)
+		}
+		return func() {}
+	}
+	if err := r.ParseMultipartForm(8192); err != nil {
+		t.Fatal(err)
+	}
+	return func() { r.MultipartForm.RemoveAll() }
+}
+
 func Compare(t *testing.T, path string, init func(Transport) Calls) {
 	t.Helper()
 	calls := 0
@@ -51,10 +66,7 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 				t.Fatal("wrong SDK method")
 			}
 		} else {
-			if err := r.ParseMultipartForm(8192); err != nil {
-				t.Fatal(err)
-			}
-			defer r.MultipartForm.RemoveAll()
+			defer ParseFields(t, r)()
 			if !strings.HasSuffix(r.URL.Path, "/sendMessage") || r.FormValue("text") != "🙂" || r.FormValue("chat_id") != "-1001234567890" {
 				t.Fatal("wrong SDK request")
 			}

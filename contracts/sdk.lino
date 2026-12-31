@@ -9,4 +9,5 @@ comparison 1 bot-api synthetic contracts/bot-wire.json
   adapter python python-telegram-bot 22.8 async python/test_ptb.py
   adapter go github.com/go-telegram/bot v1.33.0 context go/gotelegram/adapter_test.go
   adapter go github.com/PaulSonOfLars/gotgbot/v2 v2.0.0-rc.37 context go/gotgbot/adapter_test.go
+  adapter go github.com/mr-linch/go-tg v0.18.0 context go/gotg/adapter_test.go
   adapter rust teloxide-core 0.13.0 future rust/tests/teloxide.rs
