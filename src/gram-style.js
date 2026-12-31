@@ -1,6 +1,7 @@
 import { RpcOperations, iterateHistory, normalize } from './operations.js';
 import { camel, gramClassName } from './requests.js';
 import { bindAccountMessage } from './account-message.js';
+import { draftMethods } from './account-drafts.js';
 import { accountMessageId } from './account-message-id.js';
 import {
   accountTextSettings,
@@ -139,6 +140,7 @@ export function createGramStyle(client, kind = 'gramjs') {
     );
   }
   const style = {
+    ...draftMethods(client, operations),
     get parseMode() {
       return clientParseMode(client, true);
     },

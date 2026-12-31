@@ -796,6 +796,13 @@ media and file metadata getters. Helpers extract correlated sent/edit responses;
 the general `invoke` and `sendMessage` facades retain detached response containers.
 The GramJS message deletion default is `revoke: false`; teleproto uses `true`.
 Their separate contexts share the same canonical operation implementation.
+
+Both styles expose the [dialog draft and teleproto draft helpers](examples/typed-account-collections.ts).
+Calling `saveDraft(peer)` without content or `clearDraft(peer)` clears that
+draft. `clearAllDrafts()` affects the entire signed-in account. Check the
+returned boolean and read back the affected state before discarding local
+changes. A lost response leaves the outcome unknown. Older GramJS layers
+reject unsupported draft fields such as suggested posts before submission.
 See [typed message examples](examples/typed-account-messages.ts) and the
 [message compatibility evidence](docs/case-studies/issue-1/account-messages.md).
 Messages expose `buttons`, `buttonCount`, `getButtons` and `click` for callback,

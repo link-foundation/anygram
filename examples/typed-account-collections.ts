@@ -24,3 +24,20 @@ export async function* dialogDrafts(client: Anygram) {
     }
   }
 }
+
+export async function saveTopicDraft(
+  client: Anygram,
+  peer: unknown,
+  message: string,
+  topMsgId: number,
+  signal: AbortSignal
+): Promise<boolean> {
+  if (!message.trim()) throw new TypeError('Expected nonempty draft text');
+  return client.teleproto.saveDraft(peer, {
+    message,
+    topMsgId,
+    parseMode: false,
+    linkPreview: false,
+    signal,
+  });
+}

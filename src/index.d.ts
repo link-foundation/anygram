@@ -27,6 +27,8 @@ import type {
   AccountParseMode,
   AccountParseModeInput,
   AccountMessageOptions,
+  AccountDraftOptions,
+  DraftControls,
   AccountMessageEditOptions,
   AccountMediaMethods,
   AccountUploadOptions,
@@ -436,6 +438,9 @@ export interface GramStyleClient
   get parseMode(): AccountParseMode | undefined;
   set parseMode(mode: AccountParseModeInput);
   setParseMode(mode: AccountParseModeInput): void;
+  saveDraft(peer: unknown, options?: AccountDraftOptions): Promise<boolean>;
+  clearDraft(peer: unknown, options?: DraftControls): Promise<boolean>;
+  clearAllDrafts(options?: DraftControls): Promise<boolean>;
   sendMessage(peer: unknown, options: AccountMessageOptions): Promise<unknown>;
   getMe(options?: RequestOptions): Promise<GramStyleObject>;
   getEntity(peer: unknown, options?: RequestOptions): Promise<GramStyleObject>;

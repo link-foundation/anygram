@@ -135,6 +135,30 @@ export interface AccountMediaOptions extends AccountUploadOptions {
   livePhoto?: boolean;
   video?: AccountShareInput;
 }
+type DraftObject =
+  | { className: string }
+  | { _: string; [key: string]: unknown };
+export type DraftControls = Pick<
+  RequestOptions,
+  'signal' | 'timeout' | 'dc' | 'migrate'
+>;
+export interface AccountDraftOptions extends DraftControls {
+  message?: string;
+  parseMode?: AccountParseModeInput;
+  formattingEntities?: readonly AccountTextEntityInput[] | null;
+  linkPreview?: boolean;
+  replyTo?: number | { id: number } | DraftObject;
+  topMsgId?: number | { id: number };
+  replyToPeerId?: unknown;
+  quoteText?: string;
+  quoteEntities?: readonly AccountTextEntityInput[];
+  quoteOffset?: number;
+  invertMedia?: boolean;
+  media?: DraftObject;
+  effect?: LongValue;
+  suggestedPost?: DraftObject;
+  richMessage?: DraftObject;
+}
 export interface AccountMessageOptions extends AccountMediaOptions {
   message?: string | FormattedText;
   file?: unknown;
