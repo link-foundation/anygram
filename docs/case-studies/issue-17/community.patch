@@ -1,0 +1,13 @@
+diff --git a/anygram-community.mjs b/anygram-community.mjs
+new file mode 100644
+--- /dev/null
++++ b/anygram-community.mjs
+@@ -0,0 +1,8 @@
++import { resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { communityMain } from './anygram/examples/community-posts-cli.mjs';
++export { runCommunityCli as run } from './anygram/examples/community-posts-cli.mjs';
++
++if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
++  await communityMain();
++}

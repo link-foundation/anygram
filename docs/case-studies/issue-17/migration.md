@@ -177,6 +177,12 @@ For instance, channel 7 has Bot API ID -1000000000007. A different channel
 or missing history peer stops the operation. A changed author username
 cancels an outstanding prompt. Commands for another bot leave it intact.
 
+Run `node experiments/community-cutover.mjs` in Anygram for the [offline rehearsal](../../../experiments/community-cutover.mjs).
+It exercises the original global listener, reset quotas, unanswered callbacks
+and early delete. Then it imports a receipt, replaces once, replays the
+callback after restart and reverses the patch. The pinned `index.js` must
+remain byte-identical.
+
 1. Stop the original poller. Save a private copy of its offset and the
    [version 1 journal](../issue-1/community-posts.md) if present. Verify the
    account, bot and channel before using any legacy file without a channel
@@ -188,7 +194,12 @@ cancels an outstanding prompt. Commands for another bot leave it intact.
    `users["1"].postUsername` only from the verified channel post and the
    numeric author, replacing 1 with the real author ID. Keep prior quota
    timestamps. An embedded deployment can supply its own verified index.
-3. Run the [CLI](../../../examples/community-posts-cli.mjs) on an isolated
+3. Place a tested checkout of Anygram with installed dependencies at
+   `./anygram` in the consumer. Apply the [entry point](community.patch)
+   with `git apply anygram/docs/case-studies/issue-17/community.patch`.
+   Run `node anygram-community.mjs --help`. Keep the original token file
+   private and provide a separate authorized search account. Configure
+   only this [CLI](../../../examples/community-posts-cli.mjs) on an isolated
    channel first. Test the Russian menu, two authors, forum and direct-message
    topics, restart, callback replay, /cancel and /status. Compare the exact
    returned post and check the old ID survived every uncertain result.
@@ -197,6 +208,7 @@ cancels an outstanding prompt. Commands for another bot leave it intact.
    can consume a new journal. Retain the latest verified receipts and offsets.
    Restoring stale limits or global once listeners can repeat posts. Keep
    publication disabled if the previous service cannot enforce these checks.
+   Remove the entry point with `git apply --reverse anygram/docs/case-studies/issue-17/community.patch`.
 
 Local tests use the pinned handler, synthetic updates and isolated transports.
 Real channel ownership, permissions, search latency and rollback with live

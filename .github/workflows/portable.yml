@@ -38,6 +38,7 @@ jobs:
           node experiments/telegram-commands.mjs
           node experiments/follow-links.mjs
           node experiments/follow-cutover.mjs
+          node experiments/community-cutover.mjs
           node scripts/generate-bot-bindings.mjs --check
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs

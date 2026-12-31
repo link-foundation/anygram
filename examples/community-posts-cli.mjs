@@ -70,7 +70,7 @@ export async function runCommunityCli(args, io = {}) {
   });
 }
 
-async function main() {
+export async function communityMain() {
   const controller = new globalThis.AbortController();
   const stop = () => controller.abort(new Error('Interrupted'));
   process.once('SIGINT', stop);
@@ -97,5 +97,5 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  await main();
+  await communityMain();
 }
