@@ -1,6 +1,7 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { telegramExports } from '../examples/telegram-export.mjs';
+import { mkdtemp, rm, readFile, mkdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { decode } from 'lino-objects-codec';
@@ -111,5 +112,103 @@ it('protects a frozen contact preview through expiry, crash and process replacem
     assert.equal(calls, 1);
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('exports protected paired parts, media bounds and Lino records for one user', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'anygram-export-'));
+  try {
+    const store = join(root, 'private');
+    const folder = join(root, 'export');
+    await mkdir(store, { mode: 0o700 });
+    let calls = 0;
+    const api = telegramExports({
+      client: {
+        getMe: () => ({ id: 1n }),
+        iterMessages(chat) {
+          calls++;
+          assert.equal(chat, peer);
+          return [
+            {
+              id: 3,
+              date: 86401,
+              message: '🙂\n'.repeat(60),
+              media: { _: 'messageMediaPhoto' },
+            },
+            {
+              id: 2,
+              date: 86400,
+              message: 'hello',
+              media: { _: 'messageMediaPhoto' },
+            },
+            { id: 1, date: 86399, message: 'yesterday' },
+          ];
+        },
+      },
+      store,
+      account: '1',
+      reveal: (path) => path,
+      async *download(message, { maxBytes }) {
+        yield Buffer.from([message.id]);
+        if (message.id === 3) {
+          yield Buffer.alloc(maxBytes);
+        }
+      },
+    });
+    assert.equal(api.exportDefaults().scope, 'all');
+    assert.equal(api.exportDefaults(true).scope, 'active');
+    const input = {
+      folder,
+      chat: peer,
+      formats: ['markdown', 'lino', 'json', 'html'],
+      maxLines: 32,
+      media: 'all',
+      sizeLimitMb: 1,
+      from: '1970-01-02',
+    };
+    for (const patch of [
+      { chat: 'Some Group' },
+      { chat: 'https://t.me/+invite' },
+      { maxLines: 2 },
+      { gapHours: 0 },
+      { to: '1970-02-30' },
+      { scope: 'private' },
+    ]) {
+      assert.throws(() => api.exportStart({ ...input, ...patch }));
+    }
+    api.exportStart({ ...input, folder: join(store, 'no') });
+    assert.equal((await api.exportWait()).phase, 'failed');
+    assert.equal(calls, 0);
+    assert.throws(() => api.exportReveal());
+    api.exportStart(input);
+    assert.throws(() => api.exportStart(input));
+    assert.equal((await api.exportWait()).phase, 'complete');
+    assert.equal(api.exportStatus().mediaFailures, 1);
+    assert.equal(api.exportReveal(), await realpath(folder));
+    const read = (name) => readFile(join(folder, name), 'utf8');
+    const result = JSON.parse(await read('result.json'));
+    assert.deepEqual(decode({ notation: await read('result.lino') }), result);
+    assert.deepEqual(
+      result.rows.map((m) => m.download),
+      ['media-2.bin', 'failed']
+    );
+    assert.equal(result.rows[0].source_chat, peer);
+    await assert.rejects(read('media-3.bin'));
+    const rows = [];
+    for (const n of [1, 2, 3]) {
+      const md = await read(`history-${n}.md`);
+      const json = await read(`history-${n}.json`);
+      assert.ok(md.split('\n').length <= 32 && json.split('\n').length <= 32);
+      rows.push(...JSON.parse(json));
+    }
+    assert.equal(rows.filter((m) => m.id === '3' && !m.continuation).length, 1);
+    assert.equal(rows.at(-1).originalPart, 1);
+    api.exportStart(input);
+    assert.equal((await api.exportWait()).phase, 'failed');
+    assert.equal(calls, 1);
+    api.exportStart({ ...input, folder: join(root, 'stop') });
+    assert.equal((await api.exportCancel()).phase, 'cancelled');
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });

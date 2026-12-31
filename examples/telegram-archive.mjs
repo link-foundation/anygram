@@ -27,6 +27,13 @@ function usersOf(message) {
   for (const entity of message.entities ?? []) {
     track(entity.user_id, 'mention');
   }
+  track(message.fwd_from?.from_id?.user_id, 'forward');
+  if (
+    message.media?._ === 'messageMediaContact' &&
+    String(message.media.user_id) !== '0'
+  ) {
+    track(message.media.user_id, 'contact');
+  }
   const action = message.action;
   if (action?._ === 'messageActionChatAddUser') {
     for (const id of action.users) {
@@ -58,7 +65,10 @@ function project(message) {
   };
 }
 
-function checkArchiveOptions(limit, full) {
+function checkArchiveOptions(limit, full, gapHours) {
+  if (!Number.isFinite(gapHours) || gapHours < 0.01 || gapHours > 168) {
+    throw new RangeError('Invalid gap');
+  }
   if (
     !Number.isSafeInteger(limit) ||
     limit < 1 ||
@@ -85,21 +95,56 @@ function summarize(rows, boundary) {
   };
 }
 
+async function attachMedia(item, message, media) {
+  if (item.media && media) {
+    item.download = await media(message, item.id);
+  }
+}
+
+function inRange(item, from, to) {
+  const day = item.timestamp.slice(0, 10);
+  return (!from || day >= from) && (!to || day <= to);
+}
+
+function separated(previous, date, full, gapHours) {
+  if (previous === undefined) {
+    return false;
+  }
+  if (previous < date) {
+    throw new Error('History out of order');
+  }
+  return !full && previous - date >= gapHours * 3600;
+}
+
 export async function archive(
   client,
   peer,
-  { full = false, limit = 1000, signal, progress } = {}
+  {
+    full = false,
+    limit = 1000,
+    signal,
+    progress,
+    gapHours = 4,
+    from,
+    to,
+    media,
+  } = {}
 ) {
-  checkArchiveOptions(limit, full);
+  checkArchiveOptions(limit, full, gapHours);
   const rows = [];
   let previous;
   let boundary = 'visible-end';
   const seen = new Set();
+  let scanned = 0;
   for await (const message of client.iterMessages(peer, {
     limit: limit + 1,
     signal,
   })) {
     signal?.throwIfAborted();
+    if (++scanned > limit) {
+      boundary = 'limit';
+      break;
+    }
     if (message._ === 'messageEmpty') {
       continue;
     }
@@ -107,22 +152,18 @@ export async function archive(
     if (seen.has(item.id)) {
       continue;
     }
-    if (previous !== undefined) {
-      if (previous < message.date) {
-        throw new Error('History out of order');
-      }
-      if (!full && previous - message.date >= 14400) {
-        boundary = 'gap';
-        break;
-      }
-    }
-    if (rows.length === limit) {
-      boundary = 'limit';
+    if (separated(previous, message.date, full, gapHours)) {
+      boundary = 'gap';
       break;
     }
     previous = message.date;
-    rows.push(item);
     seen.add(item.id);
+    if (!inRange(item, from, to)) {
+      continue;
+    }
+    item.source_chat = String(peer);
+    await attachMedia(item, message, media);
+    rows.push(item);
     await progress?.(rows.length);
   }
   signal?.throwIfAborted();
