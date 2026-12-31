@@ -26,6 +26,11 @@ contract 1
   validIntentSize 1 true
   validIntentSize 128 true
   validIntentSize 129 false
+  validReactionSize -1 false
+  validReactionSize 0 false
+  validReactionSize 1 true
+  validReactionSize 32 true
+  validReactionSize 33 false
   validTextSize 0 false
   validTextSize 1 true
   validTextSize 4096 true

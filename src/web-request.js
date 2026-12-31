@@ -1,4 +1,9 @@
-import { serverMessageId, validIntentSize, validTextSize } from './portable.js';
+import {
+  serverMessageId,
+  validIntentSize,
+  validReactionSize,
+  validTextSize,
+} from './portable.js';
 
 import { identifier, positive } from './telegram-id.js';
 
@@ -92,8 +97,7 @@ function reactionProblem({ text, write }) {
   }
   if (
     typeof text !== 'string' ||
-    !text.length ||
-    text.length > 32 ||
+    !validReactionSize(text.length) ||
     /\p{Surrogate}/u.test(text)
   ) {
     return 'invalid-reaction';

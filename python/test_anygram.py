@@ -26,6 +26,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "validRecordShape": portable.valid_record_shape,
             "validRecordDepth": portable.valid_record_depth,
             "fitsChunk": portable.fits_chunk,
+            "validReactionSize": portable.valid_reaction_size,
             "validTextSize": portable.valid_text_size,
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,

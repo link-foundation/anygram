@@ -39,6 +39,10 @@ pub fn valid_intent_size(units: i64) -> bool {
     return units > 0 && units <= 128;
 }
 
+pub fn valid_reaction_size(units: i64) -> bool {
+    return units > 0 && units <= 32;
+}
+
 pub fn valid_text_size(units: i64) -> bool {
     return units > 0 && units <= 4096;
 }

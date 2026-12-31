@@ -68,8 +68,7 @@ func (r WebRequest) valid() bool {
 	}
 	switch r.Operation {
 	case "reaction", "unreact":
-		n := units(r.Text)
-		return r.Write && n > 0 && n <= 32
+		return r.Write && ValidReactionSize(units(r.Text))
 	case "pin", "unpin":
 		return r.Write && r.Text == ""
 	case "inspect":

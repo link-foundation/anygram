@@ -39,6 +39,10 @@ def valid_intent_size(units):
     return units > 0 and units <= 128
 
 
+def valid_reaction_size(units):
+    return units > 0 and units <= 32
+
+
 def valid_text_size(units):
     return units > 0 and units <= 4096
 

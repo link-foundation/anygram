@@ -41,6 +41,10 @@ func ValidIntentSize(units int64) bool {
 	return units > 0 && units <= 128
 }
 
+func ValidReactionSize(units int64) bool {
+	return units > 0 && units <= 32
+}
+
 func ValidTextSize(units int64) bool {
 	return units > 0 && units <= 4096
 }

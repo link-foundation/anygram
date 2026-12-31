@@ -54,6 +54,8 @@ func TestContract(t *testing.T) {
 			got = ValidRecordDepth(v[0])
 		case "fitsChunk":
 			got = FitsChunk(v[0], v[1], v[2])
+		case "validReactionSize":
+			got = ValidReactionSize(v[0])
 		case "validTextSize":
 			got = ValidTextSize(v[0])
 		case "serverMessageId":

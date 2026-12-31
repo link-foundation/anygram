@@ -8,7 +8,12 @@ from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
 
 from . import TelegramError
-from .portable import server_message_id, valid_intent_size, valid_text_size
+from .portable import (
+    server_message_id,
+    valid_intent_size,
+    valid_reaction_size,
+    valid_text_size,
+)
 
 
 class WebRequest(TypedDict):
@@ -116,7 +121,9 @@ def _valid(request: WebRequest) -> bool:
     ):
         return False
     if operation in ("reaction", "unreact"):
-        return request.get("write") is True and 1 <= _units(request.get("text")) <= 32
+        return request.get("write") is True and valid_reaction_size(
+            _units(request.get("text"))
+        )
     if operation in ("pin", "unpin"):
         return request.get("write") is True and "text" not in request
     if operation == "inspect":

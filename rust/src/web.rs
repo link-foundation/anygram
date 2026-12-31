@@ -1,7 +1,7 @@
 //! Explicit Browser Commander v1 bridge. Dropping the future kills the helper.
 //! Treat an interrupted write as unresolved and reconcile with the same key.
 use super::{
-    portable::{server_message_id, valid_intent_size, valid_text_size},
+    portable::{server_message_id, valid_intent_size, valid_reaction_size, valid_text_size},
     Error,
 };
 use serde::Serialize;
@@ -168,7 +168,7 @@ impl WebRequest<'_> {
             return self.write
                 && self
                     .text
-                    .is_some_and(|s| (1..=32).contains(&s.encode_utf16().count()));
+                    .is_some_and(|s| valid_reaction_size(s.encode_utf16().count() as i64));
         }
         if self.operation == Operation::Inspect {
             return !self.write && self.text.is_none();

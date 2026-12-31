@@ -39,6 +39,10 @@ export function validIntentSize(units) {
   return units > 0 && units <= 128;
 }
 
+export function validReactionSize(units) {
+  return units > 0 && units <= 32;
+}
+
 export function validTextSize(units) {
   return units > 0 && units <= 4096;
 }
