@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { classify } from '../receipts.js';
 import { runCommand, render } from './execute.js';
 const controller = new globalThis.AbortController();
 const cancel = () => controller.abort();
@@ -15,7 +16,7 @@ try {
     ? 130
     : error instanceof TypeError
       ? 2
-      : error?.code === 429
+      : error?.code === 429 && classify(error, true) === 'flood'
         ? 4
         : 1;
   console.error(

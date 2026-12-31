@@ -38,8 +38,8 @@ impl Error {
             } => match i64::from(*code) {
                 n if portable::revoked(n) => "revoked",
                 409 => "conflict",
-                n if portable::flood(n) || *retry_after_ms > 0 => "flood",
                 n if portable::server_failure(n) => "server",
+                n if portable::flood(n) || *retry_after_ms > 0 => "flood",
                 _ => "rejected",
             },
         }
@@ -55,20 +55,27 @@ impl Error {
 
 fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
     let mut value: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
-    if status == 200 && value["ok"] == true && value.get("result").is_some() {
+    if status == 200
+        && value["ok"] == true
+        && value.get("result").is_some()
+        && value.get("error_code").is_none()
+    {
         return Ok(value["result"].take());
     }
-    let code = value["error_code"]
-        .as_u64()
-        .filter(|c| (400..600).contains(c))
-        .ok_or(Error::Response)?;
+    if value["ok"] != false
+        || value.get("result").is_some()
+        || value.get("parameters").is_some_and(|p| !p.is_object())
+    {
+        return Err(Error::Response);
+    }
+    let code = value["error_code"].as_i64().ok_or(Error::Response)?;
     let seconds = match value.pointer("/parameters/retry_after") {
         None => 0,
-        Some(wait) => wait
-            .as_i64()
-            .filter(|s| (0..=i32::MAX as i64).contains(s))
-            .ok_or(Error::Response)?,
+        Some(wait) => wait.as_i64().ok_or(Error::Response)?,
     };
+    if !portable::valid_provider_failure(code, seconds) {
+        return Err(Error::Response);
+    }
     Err(Error::Provider {
         code: if status >= 500 { status } else { code as u16 },
         retry_after_ms: portable::retry_milliseconds(seconds),
@@ -203,6 +210,21 @@ impl Bot {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn error_envelopes() {
+        let rows: Vec<(u16, Value, String, i64)> =
+            serde_json::from_str(include_str!("../tests/envelopes.json")).unwrap();
+        assert_eq!(rows.len(), 14);
+        for (status, body, expected, delay) in rows {
+            let error = result(status, &serde_json::to_vec(&body).unwrap()).unwrap_err();
+            assert_eq!(error.reason(true), expected, "{body}");
+            let wait = match error {
+                Error::Provider { retry_after_ms, .. } => retry_after_ms,
+                _ => 0,
+            };
+            assert_eq!(wait, delay);
+        }
+    }
     #[test]
     fn send_destination() {
         let rows: Vec<Value> =

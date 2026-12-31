@@ -81,6 +81,12 @@ Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 update
 
 For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both imports from `@link-foundation/anygram/tl`. The default stays on 232. Verify the negotiated layer, transport and live peer separately.
 
+### Ambiguous Bot API responses
+
+All four native clients check the [Bot API envelope](https://core.telegram.org/bots/api#making-requests) before interpreting results. A successful response needs HTTP 200, boolean `ok` set to true, a result and no error code. Failures need `ok` set to false, an integer error code and no result. When present, `parameters` must be an object and `retry_after` an integer in the supported range of 0 to 2,147,483,647 seconds.
+
+A malformed envelope or a server error leaves writes uncertain. Even a valid retry delay in an HTTP 502 response with Bot API code 429 only tells the caller how long to wait. Reconcile the earlier write before sending it again. JavaScript exposes both `httpStatus` and the SDK-compatible `error_code` on provider errors. The [shared cases](../contracts/envelopes.json) exercise both contradictory responses and ordinary refusals.
+
 ### Bounded bot file downloads
 
 The four native bot clients call [getFile](https://core.telegram.org/bots/api#getfile) with an opaque file ID, then fetch its relative path on the configured server. Telegram documents a 20 MB cloud download limit. A larger local byte budget does not raise that limit. The [grammY files plugin](https://grammy.dev/plugins/files) also exposes a URL and [aiogram](https://docs.aiogram.dev/en/latest/api/download_file.html) accepts file destinations. Here the client keeps credential-bearing URLs private and the application controls where bytes go.

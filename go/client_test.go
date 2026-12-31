@@ -60,6 +60,8 @@ func TestContract(t *testing.T) {
 			got = ServerMessageId(v[0])
 		case "retryMilliseconds":
 			got = RetryMilliseconds(v[0])
+		case "validProviderFailure":
+			got = ValidProviderFailure(v[0], v[1])
 		case "stalePollOffset":
 			got = StalePollOffset(v[0])
 		case "nextOffset":
@@ -302,5 +304,27 @@ func TestPollOffsetExpiry(t *testing.T) {
 	}, func() time.Time { return clock })
 	if err != io.EOF || fmt.Sprint(consumed) != "[727334707 117314199 117314200]" {
 		t.Fatal(err, consumed)
+	}
+}
+
+func TestErrorEnvelopes(t *testing.T) {
+	data, err := os.ReadFile("testdata/envelopes.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows [][]json.RawMessage
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 14 {
+		t.Fatal(err, len(rows))
+	}
+	for index, row := range rows {
+		status, err := strconv.Atoi(string(row[0]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = envelope(row[1], status)
+		var provider *Error
+		if !errors.As(err, &provider) || strconv.Quote(provider.Reason(true)) != string(row[2]) || fmt.Sprint(provider.RetryAfterMs) != string(row[3]) {
+			t.Errorf("unexpected outcome for case %d", index)
+		}
 	}
 }

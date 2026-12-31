@@ -61,3 +61,7 @@ def valid_record_depth(depth):
 
 def stale_poll_offset(elapsed):
     return elapsed >= 86400000
+
+
+def valid_provider_failure(code, seconds):
+    return code >= 400 and code < 600 and seconds >= 0 and seconds <= 2147483647

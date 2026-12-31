@@ -64,3 +64,7 @@ func ValidRecordDepth(depth int64) bool {
 func StalePollOffset(elapsed int64) bool {
 	return elapsed >= 86400000
 }
+
+func ValidProviderFailure(code int64, seconds int64) bool {
+	return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647
+}

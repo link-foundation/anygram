@@ -56,3 +56,11 @@ contract 1
   stalePollOffset 86399999 false
   stalePollOffset 86400000 true
   stalePollOffset 604800000 true
+  validProviderFailure 399 0 false
+  validProviderFailure 400 0 true
+  validProviderFailure 429 7 true
+  validProviderFailure 599 0 true
+  validProviderFailure 600 0 false
+  validProviderFailure 429 -1 false
+  validProviderFailure 429 2147483647 true
+  validProviderFailure 429 2147483648 false

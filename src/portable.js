@@ -62,3 +62,7 @@ export function validRecordDepth(depth) {
 export function stalePollOffset(elapsed) {
   return elapsed >= 86400000;
 }
+
+export function validProviderFailure(code, seconds) {
+  return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
+}

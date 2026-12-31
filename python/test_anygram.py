@@ -30,6 +30,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
             "stalePollOffset": portable.stale_poll_offset,
+            "validProviderFailure": portable.valid_provider_failure,
             "nextOffset": portable.next_offset,
         }
         for row in (
@@ -39,6 +40,21 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    async def test_error_envelopes(self):
+        rows = json.loads(
+            (Path(__file__).parents[1] / "contracts/envelopes.json").read_text()
+        )
+        self.assertEqual(len(rows), 14)
+        for index, (status, body, expected, delay) in enumerate(rows):
+            with self.subTest(index=index):
+                response = httpx.Response(status, json=body)
+                transport = httpx.MockTransport(lambda _, r=response: r)
+                async with Bot("1:fixture", transport=transport) as bot:
+                    with self.assertRaises(TelegramError) as caught:
+                        await bot.call("sendMessage", chat_id=1, text="test")
+                    self.assertEqual(caught.exception.reason(writing=True), expected)
+                    self.assertEqual(caught.exception.retry_after_ms, delay)
 
     def test_provider_reasons(self):
         count = 0

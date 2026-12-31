@@ -1,3 +1,4 @@
+import { validProviderFailure } from './portable.js';
 import { journal } from './journal.js';
 import { joinBytes } from './bytes.js';
 import { Pacing } from './pacing.js';
@@ -15,6 +16,29 @@ import {
 } from './http.js';
 
 export { stringify } from './bot-api-upload.js';
+
+function validEnvelope(body) {
+  if (body?.ok === true) {
+    return Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error_code');
+  }
+  if (body?.ok !== false || Object.hasOwn(body, 'result')) {
+    return false;
+  }
+  const { error_code: code, parameters = {} } = body;
+  if (
+    !parameters ||
+    typeof parameters !== 'object' ||
+    Array.isArray(parameters)
+  ) {
+    return false;
+  }
+  const { retry_after: seconds = 0 } = parameters;
+  return (
+    Number.isInteger(code) &&
+    Number.isInteger(seconds) &&
+    validProviderFailure(code, seconds)
+  );
+}
 
 function expectedSize(response, size) {
   const length = response.headers.get('content-length');
@@ -162,27 +186,28 @@ export class BotApi extends BotOperations {
         return { response, envelope };
       }
     );
-    if (!envelope || typeof envelope.ok !== 'boolean') {
+    if (!validEnvelope(envelope)) {
       throw new TelegramError('Bot API returned an invalid envelope', {
         code: response.status,
         type: 'INVALID_RESPONSE',
       });
     }
     if (envelope.ok !== true) {
-      throw botApiError(
+      const error = botApiError(
         {
           ...envelope,
-          error_code: envelope.error_code ?? response.status,
           description: String(
             envelope.description ?? 'Bot API request failed'
           ).replaceAll(this.#token, '[redacted]'),
         },
         { method }
       );
+      error.httpStatus = response.status;
+      throw error;
     }
-    if (!response.ok) {
+    if (response.status !== 200) {
       throw new TelegramError(
-        'Bot API returned success with a failed HTTP status',
+        'Bot API returned success with an unexpected HTTP status',
         {
           code: response.status,
           type: 'INVALID_RESPONSE',

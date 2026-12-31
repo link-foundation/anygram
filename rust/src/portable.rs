@@ -62,3 +62,7 @@ pub fn valid_record_depth(depth: i64) -> bool {
 pub fn stale_poll_offset(elapsed: i64) -> bool {
     return elapsed >= 86400000;
 }
+
+pub fn valid_provider_failure(code: i64, seconds: i64) -> bool {
+    return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
+}

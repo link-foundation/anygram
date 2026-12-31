@@ -17,6 +17,7 @@ from .portable import (
     server_failure,
     server_message_id,
     stale_poll_offset,
+    valid_provider_failure,
 )
 
 
@@ -34,28 +35,42 @@ class TelegramError(Exception):
             return "revoked"
         if self.code == 409:
             return "conflict"
-        if flood(self.code) or self.retry_after_ms:
-            return "flood"
         if server_failure(self.code):
             return "server"
+        if flood(self.code) or self.retry_after_ms:
+            return "flood"
         if self.code:
             return "rejected"
         return "transport" if self.stage == "transport" else "invalid-response"
 
 
 def _result(data: bytes | bytearray, status: int) -> Any:
-    value = json.loads(data)
+    try:
+        value = json.loads(data)
+    except (ValueError, RecursionError):
+        raise TelegramError("response") from None
     if not isinstance(value, dict):
         raise TelegramError("response")
-    if status == 200 and value.get("ok") is True and "result" in value:
+    if (
+        status == 200
+        and value.get("ok") is True
+        and "result" in value
+        and "error_code" not in value
+    ):
         return value["result"]
-    code = value.get("error_code", 0)
-    wait = value.get("parameters", {}).get("retry_after", 0)
+    params = value.get("parameters", {})
+    if (
+        value.get("ok") is not False
+        or "result" in value
+        or not isinstance(params, dict)
+    ):
+        raise TelegramError("response")
+    code = value.get("error_code")
+    wait = params.get("retry_after", 0)
     if (
         type(code) is not int
-        or not 400 <= code < 600
         or type(wait) is not int
-        or not 0 <= wait < 2**31
+        or not valid_provider_failure(code, wait)
     ):
         raise TelegramError("response")
     raise TelegramError("response", code if status < 500 else status, wait)

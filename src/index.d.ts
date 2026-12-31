@@ -339,6 +339,7 @@ export interface BotApiFailure {
 }
 export declare class TelegramError extends Error {
   code?: number;
+  httpStatus?: number;
   type?: string;
   backend?: string;
   retryAfter?: number;

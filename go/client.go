@@ -36,10 +36,10 @@ func (e *Error) Reason(writing bool) string {
 		return "revoked"
 	case code == 409:
 		return "conflict"
-	case Flood(code) || e.RetryAfterMs > 0:
-		return "flood"
 	case ServerFailure(code):
 		return "server"
+	case Flood(code) || e.RetryAfterMs > 0:
+		return "flood"
 	case code != 0:
 		return "rejected"
 	case e.Stage == "transport":
@@ -130,27 +130,35 @@ func (c *Client) call(request context.Context, method string, params any) (json.
 }
 
 func envelope(data []byte, status int) (json.RawMessage, error) {
-	var value struct {
-		OK         bool            `json:"ok"`
-		Code       int             `json:"error_code"`
-		Result     json.RawMessage `json:"result"`
-		Parameters struct {
-			Wait int64 `json:"retry_after"`
-		} `json:"parameters"`
+	invalid := &Error{Stage: "response", Ambiguous: true}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) != nil {
+		return nil, invalid
 	}
-	if json.Unmarshal(data, &value) != nil {
-		return nil, &Error{Stage: "response", Ambiguous: true}
+	if string(fields["ok"]) == "true" && status == 200 && fields["result"] != nil && fields["error_code"] == nil {
+		return fields["result"], nil
 	}
-	if value.OK && status == 200 && value.Result != nil {
-		return value.Result, nil
+	var code int64
+	if string(fields["ok"]) != "false" || fields["result"] != nil || json.Unmarshal(fields["error_code"], &code) != nil {
+		return nil, invalid
 	}
-	if value.Code < 400 || value.Code >= 600 || value.Parameters.Wait < 0 || value.Parameters.Wait > 2147483647 {
-		return nil, &Error{Stage: "response", Ambiguous: true}
+	var wait int64
+	if params, present := fields["parameters"]; present {
+		var values map[string]json.RawMessage
+		if json.Unmarshal(params, &values) != nil || values == nil {
+			return nil, invalid
+		}
+		if raw, present := values["retry_after"]; present && (string(raw) == "null" || json.Unmarshal(raw, &wait) != nil) {
+			return nil, invalid
+		}
+	}
+	if !ValidProviderFailure(code, wait) {
+		return nil, invalid
 	}
 	if status >= 500 {
-		value.Code = status
+		code = int64(status)
 	}
-	return nil, &Error{Code: value.Code, RetryAfterMs: RetryMilliseconds(value.Parameters.Wait), Stage: "response", Ambiguous: ServerFailure(int64(value.Code))}
+	return nil, &Error{Code: int(code), RetryAfterMs: RetryMilliseconds(wait), Stage: "response", Ambiguous: ServerFailure(code)}
 }
 
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {

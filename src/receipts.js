@@ -138,12 +138,27 @@ function transportReason(error, e, writing) {
   }
   return serverFailure(Number(e.code)) ? 'server' : 'transport';
 }
+function responseReason(e, code, type, writing) {
+  // A retry hint still paces the next request. It cannot establish that a
+  // failed gateway or server did not already apply this write.
+  if (
+    e.type === 'BOT_API_ERROR' &&
+    (serverFailure(e.httpStatus) || serverFailure(code))
+  ) {
+    return writing ? 'uncertain' : 'server';
+  }
+  if (type === 'INVALID_RESPONSE' || e.type === 'INVALID_RESPONSE') {
+    return writing ? 'uncertain' : 'invalid-response';
+  }
+  return undefined;
+}
 export function classify(error, writing = false) {
   const e = TelegramError.from(error);
   const code = Number(e.code);
   const type = error?.type ?? e.type;
-  if (type === 'INVALID_RESPONSE') {
-    return writing ? 'uncertain' : 'invalid-response';
+  const response = responseReason(e, code, type, writing);
+  if (response) {
+    return response;
   }
   if (
     revoked(code) ||
