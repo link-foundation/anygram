@@ -4,6 +4,8 @@
 
 The [scoped npm release](https://www.npmjs.com/package/@link-foundation/anygram) at 0.6.1 predates the CLI. A minor Changeset prepares the JS release. Python and Rust use the proposed 0.7.0 version. The Go module needs a corresponding `go/v0.7.0` tag. On 2026-12-31 the [PyPI project endpoint](https://pypi.org/pypi/anygram/json), [crate index](https://index.crates.io/an/yg/anygram) and [Go submodule proxy](https://proxy.golang.org/github.com/link-foundation/anygram/go/@v/list) returned 404. Names and publication rights remain unverified. An unrelated package with a matching name must never be substituted.
 
+Run `node experiments/package-consumer.mjs --all-runtimes` after `npm ci --ignore-scripts` with Node, Bun, Deno and Python on Linux. The [consumer check](../experiments/package-consumer.mjs) installs the integrity-pinned npm 0.6.1 release, the freshly packed candidate and then 0.6.1 again. The candidate keeps its checkout version until Changesets runs. The test distinguishes it by the tarball digest, CLI and snapshot export. Each [isolated process](../experiments/package-replay.mjs) checks the baseline exports and reopens its runtime's journal. Redeliveries must produce no repeat handler call or reply. The next command must still work. The first installation can fetch the pinned release. Subsequent installations run offline. Repeat after publication with the released artifacts before production cutover.
+
 Run from the checkout on a private machine. Use current Node 24 for the command and the runtime matrix in the release workflow for the JS library.
 
 ```sh

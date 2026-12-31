@@ -340,6 +340,9 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.14'
+      - name: Replay updates through npm upgrade and rollback on all three runtimes
+        if: runner.os == 'Linux'
+        run: node experiments/package-consumer.mjs --all-runtimes
       - name: Build and exercise the extracted standalone CLI
         run: python scripts/build-cli.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
