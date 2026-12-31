@@ -182,14 +182,18 @@ func (c *Client) GetMe(ctx context.Context) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	var me struct {
-		ID    int64 `json:"id"`
-		IsBot bool  `json:"is_bot"`
-	}
-	if json.Unmarshal(data, &me) != nil || !me.IsBot || !ValidBotId(me.ID) {
+	if !validIdentity(data) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return data, nil
+}
+
+// Match Telegram field names exactly. Struct decoding also accepts "ID" and "IS_BOT".
+func validIdentity(data json.RawMessage) bool {
+	var fields map[string]json.RawMessage
+	var id int64
+	return json.Unmarshal(data, &fields) == nil && string(fields["is_bot"]) == "true" &&
+		json.Unmarshal(fields["id"], &id) == nil && ValidBotId(id)
 }
 
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {

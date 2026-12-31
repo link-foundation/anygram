@@ -32,4 +32,8 @@ class Checked:
             from . import TelegramError
 
             raise TelegramError("response")
+        if name == "getMe":
+            from . import _check_identity
+
+            _check_identity(result.get("id"), result.get("is_bot"))
         return result

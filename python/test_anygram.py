@@ -118,7 +118,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             True,
             0,
             "value",
-            {"opaque": 9007199254740993},
+            {"id": 1, "is_bot": True, "opaque": 9007199254740993},
             [{}],
             True,
         ]
@@ -151,6 +151,12 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(error.exception.reason(writing=True), "uncertain")
                 self.assertEqual(len(sent), 2)
                 sent.clear()
+            wire = json.loads(
+                (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
+            )
+            for response in [{}, *(row["result"] for row in wire[5:])]:
+                with self.assertRaises(TelegramError):
+                    await bot.methods.get_me()
             for response in [[{}, None], 1.2, None]:
                 with self.assertRaises(TelegramError):
                     await bot.methods.get_updates()

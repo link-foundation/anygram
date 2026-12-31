@@ -128,7 +128,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             True,
             0,
             "value",
-            {"opaque": 9007199254740993},
+            {"id": 1, "is_bot": True, "opaque": 9007199254740993},
             [{}],
             True,
         ]
@@ -154,6 +154,12 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(wire.sent), 2)
             wire.sent.clear()
 
+        identities = json.loads((CONTRACTS / "bot-wire.json").read_text())[5:]
+        for row in identities:
+            wire.result = row["result"]
+            with self.assertRaises(TelegramError):
+                await methods.get_me()
+            self.assertEqual(wire.sent.pop(), ("getMe", {}, {}))
         wire.result = [{}]
         media = [{"type": "photo", "media": "fixture"}]
         await methods.send_media_group(chat_id=1, media=media)

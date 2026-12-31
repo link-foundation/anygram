@@ -36,6 +36,14 @@ impl Methods<'_> {
         if !valid_bot_result(expected, kind(&result)) {
             return Err(Error::Response);
         }
+        if name == "getMe"
+            && (result["is_bot"] != true
+                || !result["id"]
+                    .as_i64()
+                    .is_some_and(crate::portable::valid_bot_id))
+        {
+            return Err(Error::Response);
+        }
         Ok(result)
     }
 }

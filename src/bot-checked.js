@@ -59,7 +59,7 @@ for (const binding of bindings) {
         type: 'INVALID_RESPONSE',
       });
     }
-    return result;
+    return name === 'getMe' ? checkedBotIdentity(result) : result;
   };
 }
 Object.freeze(methods);

@@ -30,19 +30,25 @@ function api(body) {
 }
 it('preserves unquoted 64-bit extensions in successful Bot API responses', async () => {
   assert.deepEqual(
-    await api(`{"ok":true,"result":${wire}}`).methods.getMe(),
-    expected
+    await api(
+      `{"ok":true,"result":{"id":1,"is_bot":true,"data":${wire}}}`
+    ).methods.getMe(),
+    { id: 1, is_bot: true, data: expected }
   );
 });
 it('refuses malformed UTF-8 before accepting a successful result', async () => {
   await assert.rejects(
-    api(invalid('{"ok":true,"result":{"note":"!"}}')).methods.getMe(),
+    api(
+      invalid('{"ok":true,"result":{"id":1,"is_bot":true,"note":"!"}}')
+    ).methods.getMe(),
     { type: 'INVALID_RESPONSE' }
   );
 });
 it('keeps invalid JSON invalid when a long integer looks like an object key', async () => {
   await assert.rejects(
-    api('{"ok":true,"result":{9007199254740993:1}}').methods.getMe(),
+    api(
+      '{"ok":true,"result":{"id":1,"is_bot":true,9007199254740993:1}}'
+    ).methods.getMe(),
     { type: 'INVALID_RESPONSE' }
   );
 });

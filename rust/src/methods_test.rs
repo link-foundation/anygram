@@ -45,7 +45,7 @@ async fn checked_identity() {
     bot.root = format!("http://{}", listener.local_addr().unwrap());
     let expected = rows[3]["result"].clone();
     let server = thread::spawn(move || {
-        for index in [3, 5, 6, 7] {
+        for index in [3, 5, 6, 7, 3, 5, 6, 7] {
             let (mut reader, _) = receive(&listener, "getMe");
             let mut params = [0; 2];
             reader.read_exact(&mut params).unwrap();
@@ -56,6 +56,10 @@ async fn checked_identity() {
     assert_eq!(bot.get_me().await.unwrap(), expected);
     for _ in 0..3 {
         assert_eq!(bot.get_me().await, Err(Error::Response));
+    }
+    assert_eq!(bot.methods().get_me(json!({})).await.unwrap(), expected);
+    for _ in 0..3 {
+        assert_eq!(bot.methods().get_me(json!({})).await, Err(Error::Response));
     }
     server.join().unwrap();
 }
@@ -68,7 +72,8 @@ async fn checked_bot_methods() {
         .map(|line| line.split_whitespace().collect::<Vec<_>>())
         .collect();
     assert_eq!(rows.len(), 194);
-    let replies = json!([null,true,0,"value",{"opaque":9007199254740993_i64},[{}],true]);
+    let replies =
+        json!([null,true,0,"value",{"id":1,"is_bot":true,"opaque":9007199254740993_i64},[{}],true]);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Bot::new("1:fixture".into()).unwrap();
     bot.root = format!("http://{}", listener.local_addr().unwrap());

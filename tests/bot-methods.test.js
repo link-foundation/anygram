@@ -17,7 +17,13 @@ it('checks native bot identity without removing raw provider access', async () =
     },
   });
   assert.deepEqual(await api.whoAmI(), response.result);
-  for (response of rows.slice(5)) {
+  assert.deepEqual(await api.methods.getMe(), response.result);
+  for (response of [
+    ...rows.slice(5),
+    { ok: true, result: {} },
+    { ok: true, result: { ID: 1, IS_BOT: true } },
+  ]) {
+    await assert.rejects(api.methods.getMe(), /Invalid bot identity/);
     await assert.rejects(api.whoAmI(), /Invalid bot identity/);
     assert.deepEqual(await api.getMe(), response.result);
   }
@@ -29,7 +35,12 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     .split('\n')
     .slice(1);
   assert.equal(rows.length, 194);
-  const object = { opaque: '9007199254740993', label: '🙂' };
+  const object = {
+    id: 1,
+    is_bot: true,
+    opaque: '9007199254740993',
+    label: '🙂',
+  };
   const responses = [null, true, 0, 'value', object, [object], true];
   let response;
   const sent = [];

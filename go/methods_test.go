@@ -77,7 +77,7 @@ func (b backend) checkMethods(t *testing.T) {
 	if len(rows) != 194 {
 		t.Fatal(len(rows))
 	}
-	replies := map[string]string{"1": "true", "2": "0", "3": `"value"`, "4": `{"opaque":9007199254740993}`, "5": `[{}]`, "6": "true"}
+	replies := map[string]string{"1": "true", "2": "0", "3": `"value"`, "4": `{"id":1,"is_bot":true,"opaque":9007199254740993}`, "5": `[{}]`, "6": "true"}
 	for _, line := range rows {
 		fields := strings.Fields(line)
 		name := fields[0]
@@ -138,5 +138,32 @@ func (b backend) checkMethods(t *testing.T) {
 			t.Fatal(name, err, calls)
 		}
 		closeClient()
+	}
+}
+
+func TestNamedIdentity(t *testing.T) {
+	data, err := os.ReadFile("testdata/bot-wire.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []json.RawMessage
+	if err = json.Unmarshal(data, &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
+		t.Run(string(b), func(t *testing.T) {
+			var response json.RawMessage
+			methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
+				defer req.Body.Close()
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(response)))}, nil
+			})
+			defer closeClient()
+			for _, response = range append(rows[5:], json.RawMessage(`{"ok":true,"result":{"ID":1,"IS_BOT":true}}`)) {
+				var failure *anygram.Error
+				if _, err := methods.GetMe(context.Background(), nil); !errors.As(err, &failure) || failure.Reason(false) != "invalid-response" {
+					t.Errorf("invalid identity accepted or misclassified: %v", err)
+				}
+			}
+		})
 	}
 }

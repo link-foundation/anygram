@@ -159,11 +159,7 @@ impl Bot {
         result(response.status().as_u16(), &body)
     }
     pub async fn get_me(&mut self) -> Result<Value, Error> {
-        let me = self.call("getMe", json!({})).await?;
-        if me["is_bot"] != true || !me["id"].as_i64().is_some_and(portable::valid_bot_id) {
-            return Err(Error::Response);
-        }
-        Ok(me)
+        self.methods().get_me(json!({})).await
     }
 
     pub async fn send_message(&mut self, chat_id: i64, text: &str) -> Result<Value, Error> {
