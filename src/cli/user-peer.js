@@ -96,6 +96,15 @@ async function confirmWrite(client, o, peer, result, signal) {
   checkContent(row, peer, o);
 }
 
+function checkHistoryRow(row, peer) {
+  requireMatch(Number.isSafeInteger(row?.id) && serverMessageId(row.id));
+  if (row._ === 'messageEmpty') {
+    requireMatch(row.peer_id === undefined || samePeer(row.peer_id, peer));
+  } else {
+    requireMatch(matchesMessage(row, peer, row.id));
+  }
+}
+
 export async function userAction(client, o, me, signal, act) {
   const chat = await resolve(client, o.chat, me, signal);
   const peer = identity(chat, me);
@@ -124,6 +133,12 @@ export async function userAction(client, o, me, signal, act) {
   signal.throwIfAborted();
   if (sending || o.command === 'edit') {
     await confirmWrite(client, request, peer, result, signal);
+  }
+  if (o.command === 'history') {
+    requireMatch(Array.isArray(result) && result.length <= o.limit);
+    for (const row of result) {
+      checkHistoryRow(row, peer);
+    }
   }
   if (o.command === 'delete') {
     requireMatch(

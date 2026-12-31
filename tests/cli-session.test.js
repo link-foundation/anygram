@@ -764,3 +764,25 @@ it('verifies the requested photo variant and its full byte count over MTProto', 
     length = 3;
     assert.deepEqual((await save()).value, { bytes: 3 });
   }));
+
+it('rejects another peer in a native history response before printing it', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const history = (rows) =>
+      run(
+        ['history', '--chat', '@target'],
+        undefined,
+        nativeUser({
+          getInputEntity: async () => target,
+          getMessages: async () => rows,
+        })
+      );
+    assert.deepEqual((await history([original])).value, [original]);
+    await assert.rejects(
+      history([
+        original,
+        { ...original, id: 6, peer_id: { _: 'peerChat', chat_id: 9n } },
+      ]),
+      { type: 'MESSAGE_MISMATCH' }
+    );
+  }));
