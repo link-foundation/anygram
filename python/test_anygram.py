@@ -15,6 +15,9 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
     def test_vectors(self):
         methods: dict[str, Callable[..., int | bool]] = {
             "newer": portable.newer,
+            "revoked": portable.revoked,
+            "flood": portable.flood,
+            "serverFailure": portable.server_failure,
             "inWindow": portable.in_window,
             "validMessageId": portable.valid_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
@@ -27,6 +30,21 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    def test_provider_reasons(self):
+        count = 0
+        for line in (
+            (Path(__file__).parents[1] / "contracts/errors.lino")
+            .read_text()
+            .splitlines()
+        ):
+            if line.strip().startswith("status "):
+                _, code, read, write = line.split()
+                error = TelegramError("response", int(code))
+                self.assertEqual(error.reason(writing=False), read)
+                self.assertEqual(error.reason(writing=True), write)
+                count += 1
+        self.assertEqual(count, 7)
 
     @unittest.skipUnless(
         os.getenv("ANYGRAM_TEST_HELPER"), "workspace conformance helper"

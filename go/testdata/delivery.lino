@@ -9,3 +9,11 @@ contract 1
   validMessageId 42 true
   retryMilliseconds 7 7000
   nextOffset 2147483647 2147483648
+  revoked 401 true
+  revoked 403 true
+  revoked 409 false
+  flood 420 true
+  flood 429 true
+  flood 400 false
+  serverFailure 499 false
+  serverFailure 500 true

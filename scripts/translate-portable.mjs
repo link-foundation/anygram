@@ -14,7 +14,7 @@ const source = (await read('src/portable.js'))
   .slice(1)
   .join('\n');
 const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
-assert.equal(names.length, 5);
+assert.equal(names.length, 8);
 const rows = [
   `generation 1 npm-0.33.0 javascript src/portable.js ${digest(source)}`,
   `source 9fd92c08d2b88882d49e3c09527e6947b8697655 javascript`,
@@ -47,6 +47,8 @@ for (const [target, path] of Object.entries({
       .replace(/^package main/, 'package anygram')
       .replace(/\bint\b/g, 'int64')
       .replace(/^func ([a-z])/gm, (_, c) => `func ${c.toUpperCase()}`);
+  } else if (target === 'python') {
+    result = result.replace(/\n\ndef /g, '\n\n\ndef ');
   } else if (target === 'rust') {
     result = result.replace(/^fn /gm, 'pub fn ');
   }
@@ -62,5 +64,7 @@ for (const [target, path] of Object.entries({
 await publish('contracts/generation.lino', `${rows.join('\n')}\n`);
 // Published modules must also be testable outside this workspace.
 for (const path of ['go/testdata', 'rust/tests']) {
-  await publish(`${path}/delivery.lino`, await read('contracts/delivery.lino'));
+  for (const name of ['delivery', 'errors']) {
+    await publish(`${path}/${name}.lino`, await read(`contracts/${name}.lino`));
+  }
 }

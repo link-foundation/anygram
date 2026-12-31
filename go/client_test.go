@@ -29,6 +29,12 @@ func TestContract(t *testing.T) {
 		}
 		var got any
 		switch fields[0] {
+		case "revoked":
+			got = Revoked(v[0])
+		case "flood":
+			got = Flood(v[0])
+		case "serverFailure":
+			got = ServerFailure(v[0])
 		case "newer":
 			got = Newer(v[0], v[1])
 		case "inWindow":
@@ -105,5 +111,32 @@ func TestBridge(t *testing.T) {
 				t.Fatal(key, got, err)
 			}
 		}
+	}
+}
+
+func TestProviderReasons(t *testing.T) {
+	data, err := os.ReadFile("testdata/errors.lino")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 0 || f[0] != "status" {
+			continue
+		}
+		count++
+		code, err := strconv.Atoi(f[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = envelope([]byte(fmt.Sprintf(`{"ok":false,"error_code":%d}`, code)), code)
+		var e *Error
+		if !errors.As(err, &e) || e.Reason(false) != f[2] || e.Reason(true) != f[3] {
+			t.Fatal(line, err)
+		}
+	}
+	if count != 7 {
+		t.Fatal(count)
 	}
 }

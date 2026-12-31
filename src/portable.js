@@ -18,3 +18,15 @@ export function retryMilliseconds(seconds) {
 export function nextOffset(updateId) {
   return updateId + 1;
 }
+
+export function revoked(code) {
+  return code === 401 || code === 403;
+}
+
+export function flood(code) {
+  return code === 420 || code === 429;
+}
+
+export function serverFailure(code) {
+  return code >= 500;
+}

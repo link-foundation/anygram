@@ -26,6 +26,29 @@ type Error struct {
 
 func (e *Error) Error() string { return "telegram request failed during " + e.Stage }
 
+// Reason preserves the distinction between a failed read and a possibly applied write.
+func (e *Error) Reason(writing bool) string {
+	code := int64(e.Code)
+	switch {
+	case writing && e.Ambiguous:
+		return "uncertain"
+	case Revoked(code):
+		return "revoked"
+	case code == 409:
+		return "conflict"
+	case Flood(code) || e.RetryAfterMs > 0:
+		return "flood"
+	case ServerFailure(code):
+		return "server"
+	case code != 0:
+		return "rejected"
+	case e.Stage == "transport":
+		return "transport"
+	default:
+		return "invalid-response"
+	}
+}
+
 type Client struct {
 	token  string
 	http   *http.Client
@@ -109,7 +132,10 @@ func envelope(data []byte, status int) (json.RawMessage, error) {
 	if value.Code < 400 || value.Code >= 600 || value.Parameters.Wait < 0 || value.Parameters.Wait > 2147483647 {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
-	return nil, &Error{Code: value.Code, RetryAfterMs: RetryMilliseconds(value.Parameters.Wait), Stage: "response", Ambiguous: value.Code == 0 || status >= 500 || value.Code >= 500}
+	if status >= 500 {
+		value.Code = status
+	}
+	return nil, &Error{Code: value.Code, RetryAfterMs: RetryMilliseconds(value.Parameters.Wait), Stage: "response", Ambiguous: ServerFailure(int64(value.Code))}
 }
 
 func (c *Client) SendMessage(ctx context.Context, chat int64, text string) (json.RawMessage, error) {

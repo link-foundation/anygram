@@ -7,7 +7,7 @@ from typing import Any, Self
 
 import httpx
 
-from .portable import next_offset, retry_milliseconds
+from .portable import flood, next_offset, retry_milliseconds, revoked, server_failure
 
 
 class TelegramError(Exception):
@@ -15,7 +15,22 @@ class TelegramError(Exception):
         super().__init__(f"Telegram request failed during {stage}")
         self.stage, self.code = stage, code
         self.retry_after_ms = retry_milliseconds(wait)
-        self.ambiguous = not code or code >= 500
+        self.ambiguous = not code or server_failure(code)
+
+    def reason(self, *, writing: bool) -> str:
+        if writing and self.ambiguous:
+            return "uncertain"
+        if revoked(self.code):
+            return "revoked"
+        if self.code == 409:
+            return "conflict"
+        if flood(self.code) or self.retry_after_ms:
+            return "flood"
+        if server_failure(self.code):
+            return "server"
+        if self.code:
+            return "rejected"
+        return "transport" if self.stage == "transport" else "invalid-response"
 
 
 def _result(data: bytes | bytearray, status: int) -> Any:

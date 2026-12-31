@@ -1,3 +1,4 @@
+import { revoked, flood, serverFailure } from './portable.js';
 import { renderStatus } from './status.js';
 import { peerId } from './evidence.js';
 export { evidence } from './evidence.js';
@@ -130,7 +131,7 @@ function transportReason(error, e, writing) {
   if (['AbortError', 'TimeoutError'].includes(error?.name)) {
     return 'deadline';
   }
-  return Number(e.code) >= 500 ? 'server' : 'transport';
+  return serverFailure(Number(e.code)) ? 'server' : 'transport';
 }
 export function classify(error, writing = false) {
   const e = TelegramError.from(error);
@@ -140,7 +141,7 @@ export function classify(error, writing = false) {
     return writing ? 'uncertain' : 'invalid-response';
   }
   if (
-    [401, 403].includes(code) ||
+    revoked(code) ||
     /CHAT_WRITE_FORBIDDEN|BOT_BLOCKED|USER_IS_BLOCKED|AUTH_KEY_UNREGISTERED|CHANNEL_PRIVATE/.test(
       e.message
     )
@@ -150,7 +151,7 @@ export function classify(error, writing = false) {
   if (code === 409) {
     return 'conflict';
   }
-  if (code === 429 || code === 420 || e.retryAfter > 0) {
+  if (flood(code) || e.retryAfter > 0) {
     return 'flood';
   }
   const reason = reasons.get(type);

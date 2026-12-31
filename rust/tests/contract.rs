@@ -7,6 +7,9 @@ fn vectors() {
         let expected = fields.next_back().unwrap();
         let v: Vec<i64> = fields.map(|x| x.parse().unwrap()).collect();
         let actual = match name {
+            "revoked" => revoked(v[0]).to_string(),
+            "flood" => flood(v[0]).to_string(),
+            "serverFailure" => server_failure(v[0]).to_string(),
             "newer" => newer(v[0], v[1]).to_string(),
             "inWindow" => in_window(v[0], v[1], v[2]).to_string(),
             "validMessageId" => valid_message_id(v[0]).to_string(),
@@ -16,4 +19,23 @@ fn vectors() {
         };
         assert_eq!(actual, expected);
     }
+}
+
+#[test]
+fn provider_reasons() {
+    let mut count = 0;
+    for line in include_str!("errors.lino").lines() {
+        let f: Vec<_> = line.split_whitespace().collect();
+        if f[0] != "status" {
+            continue;
+        }
+        let error = anygram::Error::Provider {
+            code: f[1].parse().unwrap(),
+            retry_after_ms: 0,
+        };
+        assert_eq!(error.reason(false), f[2]);
+        assert_eq!(error.reason(true), f[3]);
+        count += 1;
+    }
+    assert_eq!(count, 7);
 }

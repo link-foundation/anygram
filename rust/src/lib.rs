@@ -15,10 +15,30 @@ pub enum Error {
 }
 
 impl Error {
+    pub fn reason(&self, writing: bool) -> &'static str {
+        if writing && self.ambiguous() {
+            return "uncertain";
+        }
+        match self {
+            Self::Invalid => "rejected",
+            Self::Transport => "transport",
+            Self::Response => "invalid-response",
+            Self::Provider {
+                code,
+                retry_after_ms,
+            } => match i64::from(*code) {
+                n if portable::revoked(n) => "revoked",
+                409 => "conflict",
+                n if portable::flood(n) || *retry_after_ms > 0 => "flood",
+                n if portable::server_failure(n) => "server",
+                _ => "rejected",
+            },
+        }
+    }
     pub fn ambiguous(&self) -> bool {
         match self {
             Self::Invalid => false,
-            Self::Provider { code, .. } => *code >= 500,
+            Self::Provider { code, .. } => portable::server_failure((*code).into()),
             _ => true,
         }
     }

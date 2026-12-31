@@ -48,7 +48,12 @@ for (const from of languages) {
   const input = translate(source, 'javascript', from);
   for (const to of languages) {
     const output = translate(input, from, to);
-    assert.equal(output.match(/\breturn\b/g)?.length, 5, `${from} -> ${to}`);
+    assert.equal(output.match(/\breturn\b/g)?.length, 8, `${from} -> ${to}`);
+    assert.equal(
+      output,
+      translate(source, 'javascript', to),
+      `unstable ${from} -> ${to}`
+    );
     console.log(from, to, output.length);
   }
 }

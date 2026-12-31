@@ -18,3 +18,15 @@ pub fn retry_milliseconds(seconds: i64) -> i64 {
 pub fn next_offset(update_id: i64) -> i64 {
     return update_id + 1;
 }
+
+pub fn revoked(code: i64) -> bool {
+    return code == 401 || code == 403;
+}
+
+pub fn flood(code: i64) -> bool {
+    return code == 420 || code == 429;
+}
+
+pub fn server_failure(code: i64) -> bool {
+    return code >= 500;
+}

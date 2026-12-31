@@ -2,14 +2,30 @@
 def newer(revision, previous):
     return revision > previous
 
+
 def in_window(sample, now, width):
     return sample > now - width
+
 
 def valid_message_id(message_id):
     return message_id > 0
 
+
 def retry_milliseconds(seconds):
     return seconds * 1000
 
+
 def next_offset(update_id):
     return update_id + 1
+
+
+def revoked(code):
+    return code == 401 or code == 403
+
+
+def flood(code):
+    return code == 420 or code == 429
+
+
+def server_failure(code):
+    return code >= 500

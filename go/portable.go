@@ -20,3 +20,15 @@ func RetryMilliseconds(seconds int64) int64 {
 func NextOffset(updateId int64) int64 {
 	return updateId + 1
 }
+
+func Revoked(code int64) bool {
+	return code == 401 || code == 403
+}
+
+func Flood(code int64) bool {
+	return code == 420 || code == 429
+}
+
+func ServerFailure(code int64) bool {
+	return code >= 500
+}
