@@ -100,6 +100,9 @@ for (const mode of ['text', 'visual']) {
         await entered;
         assert.equal(app.bot.botInfo.username, 'terminalbot');
         await app.send('/help');
+        await app.send('/start');
+        await app.send('`private input marker`');
+        assert.deepEqual(app.terminals[0].writes, ['private input marker\r']);
         const closed = once(app.logStream, 'close');
         await app.signal('SIGTERM');
         await closed;
@@ -124,6 +127,7 @@ for (const mode of ['text', 'visual']) {
           records.at(-1).msg,
           'All terminal sessions and polling closed'
         );
+        assert.doesNotMatch(JSON.stringify(records), /private input marker/);
         assert(records.every((record) => typeof record.time === 'string'));
         assert.equal(
           app.calls.filter(({ method }) => method === 'getMe').length,

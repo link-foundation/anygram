@@ -185,7 +185,11 @@ jobs:
       - name: Verify application migrations with inert clients and terminals
         run: |
           node --test --test-concurrency=2 --test-reporter=tap tests/{follow-*,community-*,terminal-*}.test.js | tee migrations.tap
-          awk '/^# tests / {count=$3} END {exit count < 162}' migrations.tap
+          awk '/^# tests / {count=$3} END {exit count < 166}' migrations.tap
+          for mode in text visual; do
+            grep -q "^ok .*binds pinned $mode input and lifecycle" migrations.tap
+            grep -q "^ok .*does not repeat pinned $mode input" migrations.tap
+          done
           grep -q '^ok .*redacts malformed invitation text' migrations.tap
           grep -q '^# skipped 0$' migrations.tap
           grep -q '^# todo 0$' migrations.tap

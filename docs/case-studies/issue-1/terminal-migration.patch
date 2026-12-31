@@ -1,53 +1,53 @@
 diff --git a/src/text-bot.js b/src/text-bot.js
-index 186f91e..2046d13 100644
+index 186f91e..0cd8941 100644
 --- a/src/text-bot.js
 +++ b/src/text-bot.js
-@@ -1,12 +1,15 @@
+@@ -1,2 +1,2 @@
 -import { Bot, InlineKeyboard } from "grammy";
-+import { Bot, InputFile } from "anygram";
++import { Bot, InputFile } from "@link-foundation/anygram";
  import * as pty from "node-pty";
- import { config } from "dotenv";
+@@ -4,3 +4,3 @@ import { config } from "dotenv";
  import pino from "pino";
 -import { createWriteStream } from "fs";
 +import { mkdirSync } from "fs";
  import VirtualTerminal from "./virtual-terminal.js";
- 
- config();
+@@ -9,4 +9,11 @@ config();
  
 +mkdirSync('./logs', { recursive: true });
 +const logStream = pino.destination({ dest: './logs/bot.log', sync: true });
 +
  // Setup logger with file and console output
  const logger = pino({
++  redact: {
++    paths: ['messageText', 'originalText', 'parsed', 'command', 'error', 'reason', 'promise', 'stack'],
++    remove: true,
++  },
    level: 'debug',
-@@ -18,7 +21,7 @@ const logger = pino({
-   },
- }, pino.multistream([
+@@ -20,3 +27,3 @@ const logger = pino({
    { stream: process.stdout },
 -  { stream: createWriteStream('./logs/bot.log', { flags: 'a' }) }
 +  { stream: logStream }
  ]));
- 
- // Global error handlers
-@@ -97,7 +100,8 @@ bot.use((ctx, next) => {
-     messageType: ctx.message?.text ? 'text' : ctx.update_type 
-   }, 'Processing message');
+@@ -99,3 +106,4 @@ bot.use((ctx, next) => {
    
 -  if (!isAuthorized(ctx.from)) {
 +  if (!ctx.from || !isAuthorized(ctx.from)) {
 +    if (ctx.callbackQuery) { return ctx.answerCallbackQuery({ text: "You are not authorized to use this bot.", show_alert: true }); }
      logger.warn({ userId: ctx.from?.id, username: ctx.from?.username }, 'Unauthorized access attempt');
-     return ctx.reply("❌ You are not authorized to use this bot.");
-   }
-@@ -138,6 +142,111 @@ function parseCommandInput(text) {
-   return parsed;
- }
+@@ -140,2 +148,151 @@ function parseCommandInput(text) {
  
 +const terminalControls = (function installTerminalControls({ bot, userSessions, logger, capture }) {
 +  const pending = new Set();
 +  const selected = (ctx) => {
 +    const session = userSessions.get(ctx.from?.id);
-+    return session?.chatId === ctx.chat?.id ? session : undefined;
++    const message = ctx.callbackQuery?.message ?? ctx.message;
++    return session &&
++      session.chatId === ctx.chat?.id &&
++      session.topicId === message?.message_thread_id &&
++      session.directTopicId === message?.direct_messages_topic?.topic_id &&
++      session.business === message?.business_connection_id
++      ? session
++      : undefined;
 +  };
 +  const warn = (error) =>
 +    logger.warn({ error: error.message }, 'Terminal control failed');
@@ -81,6 +81,43 @@ index 186f91e..2046d13 100644
 +    pending.add(task);
 +    return task;
 +  };
++  bot.use(async (ctx, next) => {
++    if (
++      !ctx.message?.text &&
++      !ctx.callbackQuery?.data?.startsWith('terminal:')
++    ) {
++      return next();
++    }
++    const original = userSessions.get(ctx.from.id);
++    if (original && !selected(ctx)) {
++      ctx.delivery?.disposition('unauthorized');
++      if (ctx.callbackQuery) {
++        return ctx.answerCallbackQuery({
++          text: 'Terminal controls have expired. Use /controls.',
++          show_alert: true,
++        });
++      }
++      return;
++    }
++    if (!ctx.delivery) {
++      return next();
++    }
++    // Reissued updates can have a new update ID for the same chat message.
++    // Callback buttons share one message and each press is a separate update.
++    if (ctx.message && !(await ctx.delivery.claim(`terminal/${ctx.me.id}`))) {
++      return;
++    }
++    // A PTY cannot confirm whether it already consumed the input. Persist the
++    // attempt before dispatch and hold interrupted handlers for manual review.
++    await ctx.delivery.effect('terminal-dispatch', async () => {
++      if (userSessions.get(ctx.from.id) !== original) {
++        ctx.delivery.disposition('filtered');
++        return false;
++      }
++      await next();
++      return true;
++    });
++  });
 +  bot.command('controls', (ctx) => {
 +    const session = selected(ctx);
 +    if (!session) {
@@ -149,57 +186,41 @@ index 186f91e..2046d13 100644
 +})({ bot, userSessions, logger, capture: undefined });
 +
  // Start command handler
- bot.command("start", async (ctx) => {
-   const userId = ctx.from.id;
-@@ -157,6 +266,7 @@ bot.command("start", async (ctx) => {
-     // Kill existing session if any
-     if (userSessions.has(userId)) {
+@@ -159,2 +316,3 @@ bot.command("start", async (ctx) => {
        logger.info({ userId }, 'Killing existing terminal session');
 +      userSessions.get(userId).cleanup();
        userSessions.get(userId).terminal.kill();
-       userSessions.delete(userId);
-     }
-@@ -175,6 +285,7 @@ bot.command("start", async (ctx) => {
-     const virtualTerminal = new VirtualTerminal(cols, rows);
-     let messageId = null;
+@@ -170,3 +328,3 @@ bot.command("start", async (ctx) => {
+       cwd: process.env.HOME,
+-      env: process.env
++      env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'BOT_TOKEN'))
+     });
+@@ -177,2 +335,3 @@ bot.command("start", async (ctx) => {
      let updateTimeout = null;
 +    let initialUpdateTimeout = null;
      let lastMessageContent = '';
-     
-     // Subscribe to terminal changes for optimized updates
-@@ -201,6 +312,7 @@ bot.command("start", async (ctx) => {
-     
-     // Handle terminal output
+@@ -203,2 +362,3 @@ bot.command("start", async (ctx) => {
      terminal.onData((data) => {
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
        logger.debug({ 
-         userId, 
-         dataLength: data.length,
-@@ -214,6 +326,8 @@ bot.command("start", async (ctx) => {
-     
-     // Handle terminal exit
+@@ -216,2 +376,4 @@ bot.command("start", async (ctx) => {
      terminal.onExit((exitCode, signal) => {
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
 +      userSessions.get(userId).cleanup();
        logger.info({ userId, exitCode, signal }, 'Terminal session ended');
-       if (updateTimeout) {
-         clearTimeout(updateTimeout);
-@@ -226,6 +340,7 @@ bot.command("start", async (ctx) => {
-     
-     // Function to update the terminal message
+@@ -228,2 +390,3 @@ bot.command("start", async (ctx) => {
      async function updateTerminalMessage() {
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
        try {
-         const formattedOutput = formatTerminalOutput(virtualTerminal);
-         const messageText = `🚀 **Terminal ${name} (${cols}x${rows})** - Ready!
-@@ -319,9 +434,20 @@ ${formattedOutput}
-     // Store session
-     userSessions.set(userId, {
+@@ -321,2 +484,7 @@ ${formattedOutput}
        terminal,
 +      chatId: ctx.chat.id,
++      topicId: ctx.message.message_thread_id,
++      directTopicId: ctx.message.direct_messages_topic?.topic_id,
++      business: ctx.message.business_connection_id,
 +      controlKey: String(ctx.update.update_id),
        virtualTerminal,
-       messageId,
+@@ -324,2 +492,11 @@ ${formattedOutput}
        updateTerminalMessage,
 +      cleanup() {
 +        clearTimeout(updateTimeout);
@@ -211,20 +232,12 @@ index 186f91e..2046d13 100644
 +        }
 +      },
        unsubscribeFromChanges,
-       cols,
-       rows,
-@@ -354,7 +480,7 @@ ${initialOutput}
-     logger.debug({ userId, messageId }, 'Initial terminal message sent');
-     
+@@ -356,3 +533,3 @@ ${initialOutput}
      // Wait a bit for initial shell prompt, then update
 -    setTimeout(updateTerminalMessage, 500);
 +    initialUpdateTimeout = setTimeout(updateTerminalMessage, 500);
      
-   } catch (error) {
-     logger.error({ userId, error: error.message, stack: error.stack }, 'Failed to start terminal session');
-@@ -363,81 +489,6 @@ ${initialOutput}
-   }
- });
+@@ -365,77 +542,2 @@ ${initialOutput}
  
 -// Handle all text messages as terminal commands
 -bot.on("message:text", async (ctx) => {
@@ -302,39 +315,27 @@ index 186f91e..2046d13 100644
 -});
 -
  // Handle stop command
- bot.command("stop", async (ctx) => {
-   const userId = ctx.from.id;
-@@ -447,7 +498,9 @@ bot.command("stop", async (ctx) => {
-   
-   if (session) {
+@@ -449,3 +551,5 @@ bot.command("stop", async (ctx) => {
      try {
 +      session.cleanup();
        session.terminal.kill();
 +      await session.screenshotTask;
        userSessions.delete(userId);
-       logger.info({ userId }, 'Terminal session stopped successfully');
-       await ctx.reply("🛑 Terminal session stopped.");
-@@ -477,7 +530,8 @@ bot.command("restart", async (ctx) => {
-         from: ctx.from,
-         chat: ctx.chat,
+@@ -479,3 +583,8 @@ bot.command("restart", async (ctx) => {
          date: Date.now(),
 -        text: "/start"
 +        text: "/start",
++        message_thread_id: ctx.message.message_thread_id,
++        is_topic_message: ctx.message.is_topic_message,
++        direct_messages_topic: ctx.message.direct_messages_topic,
++        business_connection_id: ctx.message.business_connection_id,
 +        entities: [{ type: "bot_command", offset: 0, length: 6 }]
        }
-     });
-     logger.info({ userId }, 'Terminal session restart initiated');
-@@ -493,6 +547,7 @@ bot.command("help", async (ctx) => {
-   const helpMessage = `🤖 **Telegram Terminal Bot Help**
- 
+@@ -495,2 +604,3 @@ bot.command("help", async (ctx) => {
  **Commands:**
 +• /controls - Open terminal keyboard controls
  • \`/start\` - Start terminal with default 16:9 aspect ratio
- • \`/start 1:1\` - Start with square terminal (44x44)
- • \`/start 16:9\` - Start with landscape terminal (56x32)
-@@ -521,6 +576,82 @@ bot.command("help", async (ctx) => {
-   logger.info({ userId: ctx.from.id }, 'Help command sent');
- });
+@@ -523,4 +633,84 @@ bot.command("help", async (ctx) => {
  
 +// Handle all text messages as terminal commands
 +bot.on("message:text", async (ctx) => {
@@ -414,10 +415,12 @@ index 186f91e..2046d13 100644
 +
  // Error handling
  bot.catch((err) => {
++  if (err.error?.type === 'UNSAFE_EFFECT') {
++    logger.warn('Interrupted terminal input requires manual review');
++    return;
++  }
    logger.error({ error: err.message, stack: err.stack }, 'Bot error occurred');
-@@ -528,39 +659,40 @@ bot.catch((err) => {
- });
- 
+@@ -530,31 +720,32 @@ bot.catch((err) => {
  // Graceful shutdown
 -process.once("SIGINT", () => {
 -  logger.info('Received SIGINT, shutting down gracefully...');
@@ -477,65 +480,61 @@ index 186f91e..2046d13 100644
 +process.once("SIGINT", shutdownTerminal);
 +process.once("SIGTERM", shutdownTerminal);
  
- // Start the bot
+@@ -562,3 +753,3 @@ process.once("SIGTERM", () => {
  logger.info('Initializing bot...');
 -bot.start({
 +const polling = bot.start({
    onStart: () => {
-     logger.info('Telegram Terminal Bot started successfully!');
-     logger.info({ 
 diff --git a/src/visual-bot.js b/src/visual-bot.js
-index 9ad84e0..f928a74 100644
+index 9ad84e0..6a2af33 100644
 --- a/src/visual-bot.js
 +++ b/src/visual-bot.js
-@@ -1,14 +1,17 @@
+@@ -1,2 +1,2 @@
 -import { Bot, InlineKeyboard } from "grammy";
-+import { Bot, InputFile } from "anygram";
++import { Bot, InputFile } from "@link-foundation/anygram";
  import * as pty from "node-pty";
- import { config } from "dotenv";
+@@ -4,3 +4,3 @@ import { config } from "dotenv";
  import pino from "pino";
 -import { createWriteStream } from "fs";
 +import { mkdirSync } from "fs";
  import GIFEncoder from "gifencoder";
- import { createCanvas } from "canvas";
- import { Readable } from "stream";
- 
- config();
+@@ -11,4 +11,11 @@ config();
  
 +mkdirSync('./logs', { recursive: true });
 +const logStream = pino.destination({ dest: './logs/bot.log', sync: true });
 +
  // Setup logger with file and console output
  const logger = pino({
++  redact: {
++    paths: ['messageText', 'originalText', 'parsed', 'command', 'error', 'reason', 'promise', 'stack'],
++    remove: true,
++  },
    level: 'debug',
-@@ -20,7 +23,7 @@ const logger = pino({
-   },
- }, pino.multistream([
+@@ -22,3 +29,3 @@ const logger = pino({
    { stream: process.stdout },
 -  { stream: createWriteStream('./logs/bot.log', { flags: 'a' }) }
 +  { stream: logStream }
  ]));
- 
- // Global error handlers
-@@ -105,7 +108,8 @@ bot.use((ctx, next) => {
-     messageType: ctx.message?.text ? 'text' : ctx.update_type 
-   }, 'Processing message');
+@@ -107,3 +114,4 @@ bot.use((ctx, next) => {
    
 -  if (!isAuthorized(ctx.from)) {
 +  if (!ctx.from || !isAuthorized(ctx.from)) {
 +    if (ctx.callbackQuery) { return ctx.answerCallbackQuery({ text: "You are not authorized to use this bot.", show_alert: true }); }
      logger.warn({ userId: ctx.from?.id, username: ctx.from?.username }, 'Unauthorized access attempt');
-     return ctx.reply("❌ You are not authorized to use this bot.");
-   }
-@@ -216,6 +220,154 @@ async function generateTerminalAnimation(frames, cols, rows) {
-   return stream;
- }
+@@ -218,2 +226,194 @@ async function generateTerminalAnimation(frames, cols, rows) {
  
 +const terminalControls = (function installTerminalControls({ bot, userSessions, logger, capture }) {
 +  const pending = new Set();
 +  const selected = (ctx) => {
 +    const session = userSessions.get(ctx.from?.id);
-+    return session?.chatId === ctx.chat?.id ? session : undefined;
++    const message = ctx.callbackQuery?.message ?? ctx.message;
++    return session &&
++      session.chatId === ctx.chat?.id &&
++      session.topicId === message?.message_thread_id &&
++      session.directTopicId === message?.direct_messages_topic?.topic_id &&
++      session.business === message?.business_connection_id
++      ? session
++      : undefined;
 +  };
 +  const warn = (error) =>
 +    logger.warn({ error: error.message }, 'Terminal control failed');
@@ -569,6 +568,43 @@ index 9ad84e0..f928a74 100644
 +    pending.add(task);
 +    return task;
 +  };
++  bot.use(async (ctx, next) => {
++    if (
++      !ctx.message?.text &&
++      !ctx.callbackQuery?.data?.startsWith('terminal:')
++    ) {
++      return next();
++    }
++    const original = userSessions.get(ctx.from.id);
++    if (original && !selected(ctx)) {
++      ctx.delivery?.disposition('unauthorized');
++      if (ctx.callbackQuery) {
++        return ctx.answerCallbackQuery({
++          text: 'Terminal controls have expired. Use /controls.',
++          show_alert: true,
++        });
++      }
++      return;
++    }
++    if (!ctx.delivery) {
++      return next();
++    }
++    // Reissued updates can have a new update ID for the same chat message.
++    // Callback buttons share one message and each press is a separate update.
++    if (ctx.message && !(await ctx.delivery.claim(`terminal/${ctx.me.id}`))) {
++      return;
++    }
++    // A PTY cannot confirm whether it already consumed the input. Persist the
++    // attempt before dispatch and hold interrupted handlers for manual review.
++    await ctx.delivery.effect('terminal-dispatch', async () => {
++      if (userSessions.get(ctx.from.id) !== original) {
++        ctx.delivery.disposition('filtered');
++        return false;
++      }
++      await next();
++      return true;
++    });
++  });
 +  bot.command('controls', (ctx) => {
 +    const session = selected(ctx);
 +    if (!session) {
@@ -680,49 +716,35 @@ index 9ad84e0..f928a74 100644
 +})(ctx, session, signal, { createCanvas, formatTerminalOutput, InputFile, fontSize: FONT_SIZE, lineHeight: LINE_HEIGHT }) });
 +
  // Start command handler
- bot.command("start", async (ctx) => {
-   const userId = ctx.from.id;
-@@ -233,6 +385,7 @@ bot.command("start", async (ctx) => {
-   try {
-     if (userSessions.has(userId)) {
+@@ -235,2 +435,3 @@ bot.command("start", async (ctx) => {
        logger.info({ userId }, 'Killing existing terminal session');
 +      userSessions.get(userId).cleanup();
        userSessions.get(userId).terminal.kill();
-       userSessions.delete(userId);
-     }
-@@ -248,16 +401,19 @@ bot.command("start", async (ctx) => {
-     let output = '';
-     let messageId = null;
+@@ -244,3 +445,3 @@ bot.command("start", async (ctx) => {
+       cwd: process.env.HOME,
+-      env: process.env
++      env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'BOT_TOKEN'))
+     });
+@@ -250,2 +451,3 @@ bot.command("start", async (ctx) => {
      let updateTimeout = null;
 +    let initialUpdateTimeout = null;
      let lastMessageContent = '';
-     
+@@ -253,2 +455,3 @@ bot.command("start", async (ctx) => {
      terminal.onData((data) => {
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
        logger.debug({ 
-         userId, 
-         dataLength: data.length,
-         dataPreview: data.substring(0, 50) + (data.length > 50 ? '...' : ''),
-         totalOutputLength: output.length + data.length
+@@ -259,3 +462,4 @@ bot.command("start", async (ctx) => {
        }, 'Terminal data received');
 -      output += data;
 +      output = (output + data).slice(-262144);
 +      userSessions.get(userId).output = output;
        
-       if (updateTimeout) {
-         clearTimeout(updateTimeout);
-@@ -271,6 +427,8 @@ bot.command("start", async (ctx) => {
-     });
-     
+@@ -273,2 +477,4 @@ bot.command("start", async (ctx) => {
      terminal.onExit((exitCode, signal) => {
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
 +      userSessions.get(userId).cleanup();
        logger.info({ userId, exitCode, signal }, 'Terminal session ended');
-       if (updateTimeout) {
-         clearTimeout(updateTimeout);
-@@ -280,6 +438,12 @@ bot.command("start", async (ctx) => {
-     });
-     
+@@ -282,2 +488,8 @@ bot.command("start", async (ctx) => {
      async function updateTerminalMessage() {
 +      const session = userSessions.get(userId);
 +      if (session?.terminal === terminal && session.pendingScreenshot) {
@@ -731,16 +753,15 @@ index 9ad84e0..f928a74 100644
 +      }
 +      if (userSessions.get(userId)?.terminal !== terminal) { return; }
        try {
-         const formattedOutput = formatTerminalOutput(output, cols, rows);
-         const messageText = `🚀 **Terminal ${name} (${cols}x${rows})** - Ready!
-@@ -362,9 +526,20 @@ ${formattedOutput}
-     
-     userSessions.set(userId, {
+@@ -364,2 +576,7 @@ ${formattedOutput}
        terminal,
 +      chatId: ctx.chat.id,
++      topicId: ctx.message.message_thread_id,
++      directTopicId: ctx.message.direct_messages_topic?.topic_id,
++      business: ctx.message.business_connection_id,
 +      controlKey: String(ctx.update.update_id),
        output,
-       messageId,
+@@ -367,2 +584,11 @@ ${formattedOutput}
        updateTerminalMessage,
 +      cleanup() {
 +        clearTimeout(updateTimeout);
@@ -752,20 +773,12 @@ index 9ad84e0..f928a74 100644
 +        }
 +      },
        cols,
-       rows
-     });
-@@ -391,7 +566,7 @@ ${initialOutput}
-     
-     logger.debug({ userId, messageId }, 'Initial terminal message sent');
+@@ -393,3 +619,3 @@ ${initialOutput}
      
 -    setTimeout(updateTerminalMessage, 500);
 +    initialUpdateTimeout = setTimeout(updateTerminalMessage, 500);
      
-   } catch (error) {
-     logger.error({ userId, error: error.message, stack: error.stack }, 'Failed to start terminal session');
-@@ -400,6 +575,90 @@ ${initialOutput}
-   }
- });
+@@ -402,2 +628,90 @@ ${initialOutput}
  
 +// Handle stop command
 +bot.command("stop", async (ctx) => {
@@ -808,6 +821,10 @@ index 9ad84e0..f928a74 100644
 +        chat: ctx.chat,
 +        date: Date.now(),
 +        text: "/start",
++        message_thread_id: ctx.message.message_thread_id,
++        is_topic_message: ctx.message.is_topic_message,
++        direct_messages_topic: ctx.message.direct_messages_topic,
++        business_connection_id: ctx.message.business_connection_id,
 +        entities: [{ type: "bot_command", offset: 0, length: 6 }]
 +      }
 +    });
@@ -852,11 +869,7 @@ index 9ad84e0..f928a74 100644
 +});
 +
  // Handle all text messages as terminal commands
- bot.on("message:text", async (ctx) => {
-   const userId = ctx.from.id;
-@@ -463,7 +722,18 @@ bot.on("message:text", async (ctx) => {
-       captureFrames();
- 
+@@ -465,3 +779,14 @@ bot.on("message:text", async (ctx) => {
        // Wait for animation duration and generate GIF
 -      await new Promise(resolve => setTimeout(resolve, ANIMATION_DURATION + 500));
 +      let animationTimeout;
@@ -872,19 +885,11 @@ index 9ad84e0..f928a74 100644
 +      delete session.cancelAnimation;
 +      if (userSessions.get(userId) !== session) { return; }
        clearTimeout(frameTimeout);
- 
-       const animationStream = await generateTerminalAnimation(frames, session.cols, session.rows);
-@@ -479,6 +749,7 @@ bot.on("message:text", async (ctx) => {
-       await ctx.reply("ℹ️ To stop the command, send `^C` (Ctrl+C).", { parse_mode: 'Markdown' });
-     } else {
+@@ -481,2 +806,3 @@ bot.on("message:text", async (ctx) => {
        logger.info({ userId, command }, 'Executing regular terminal command');
 +      session.pendingScreenshot = true;
        session.terminal.write(command + '\r');
-     }
-   } catch (error) {
-@@ -497,85 +768,6 @@ async function streamToBuffer(stream) {
-   return Buffer.concat(chunks);
- }
+@@ -499,81 +825,2 @@ async function streamToBuffer(stream) {
  
 -// Handle stop command
 -bot.command("stop", async (ctx) => {
@@ -966,11 +971,14 @@ index 9ad84e0..f928a74 100644
 -  logger.info({ userId: ctx.from.id }, 'Help command sent');
 -});
  
- // Error handling
+@@ -581,2 +828,6 @@ bot.command("help", async (ctx) => {
  bot.catch((err) => {
-@@ -584,37 +776,40 @@ bot.catch((err) => {
- });
- 
++  if (err.error?.type === 'UNSAFE_EFFECT') {
++    logger.warn('Interrupted terminal input requires manual review');
++    return;
++  }
+   logger.error({ error: err.message, stack: err.stack }, 'Bot error occurred');
+@@ -586,29 +837,32 @@ bot.catch((err) => {
  // Graceful shutdown
 -process.once("SIGINT", () => {
 -  logger.info('Received SIGINT, shutting down gracefully...');
@@ -1028,10 +1036,8 @@ index 9ad84e0..f928a74 100644
 +process.once("SIGINT", shutdownTerminal);
 +process.once("SIGTERM", shutdownTerminal);
  
- // Start the bot
+@@ -616,3 +870,3 @@ process.once("SIGTERM", () => {
  logger.info('Initializing bot...');
 -bot.start({
 +const polling = bot.start({
    onStart: () => {
-     logger.info('Telegram Terminal Bot (Visual Mode) started successfully!');
-     logger.info({ 

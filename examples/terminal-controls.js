@@ -3,7 +3,14 @@ function installTerminalControls({ bot, userSessions, logger, capture }) {
   const pending = new Set();
   const selected = (ctx) => {
     const session = userSessions.get(ctx.from?.id);
-    return session?.chatId === ctx.chat?.id ? session : undefined;
+    const message = ctx.callbackQuery?.message ?? ctx.message;
+    return session &&
+      session.chatId === ctx.chat?.id &&
+      session.topicId === message?.message_thread_id &&
+      session.directTopicId === message?.direct_messages_topic?.topic_id &&
+      session.business === message?.business_connection_id
+      ? session
+      : undefined;
   };
   const warn = (error) =>
     logger.warn({ error: error.message }, 'Terminal control failed');
@@ -37,6 +44,43 @@ function installTerminalControls({ bot, userSessions, logger, capture }) {
     pending.add(task);
     return task;
   };
+  bot.use(async (ctx, next) => {
+    if (
+      !ctx.message?.text &&
+      !ctx.callbackQuery?.data?.startsWith('terminal:')
+    ) {
+      return next();
+    }
+    const original = userSessions.get(ctx.from.id);
+    if (original && !selected(ctx)) {
+      ctx.delivery?.disposition('unauthorized');
+      if (ctx.callbackQuery) {
+        return ctx.answerCallbackQuery({
+          text: 'Terminal controls have expired. Use /controls.',
+          show_alert: true,
+        });
+      }
+      return;
+    }
+    if (!ctx.delivery) {
+      return next();
+    }
+    // Reissued updates can have a new update ID for the same chat message.
+    // Callback buttons share one message and each press is a separate update.
+    if (ctx.message && !(await ctx.delivery.claim(`terminal/${ctx.me.id}`))) {
+      return;
+    }
+    // A PTY cannot confirm whether it already consumed the input. Persist the
+    // attempt before dispatch and hold interrupted handlers for manual review.
+    await ctx.delivery.effect('terminal-dispatch', async () => {
+      if (userSessions.get(ctx.from.id) !== original) {
+        ctx.delivery.disposition('filtered');
+        return false;
+      }
+      await next();
+      return true;
+    });
+  });
   bot.command('controls', (ctx) => {
     const session = selected(ctx);
     if (!session) {
