@@ -85,6 +85,7 @@ func (b backend) checkMethods(t *testing.T) {
 	if len(rows) != 194 {
 		t.Fatal(len(rows))
 	}
+	mutations := sdktest.Mutations(t, "testdata/mutations.json")
 	replies := map[string]string{"1": "true", "2": "0", "3": `"value"`, "4": `{"id":1,"is_bot":true,"chat":{"id":1},"message_id":7,"text":"🙂","opaque":9007199254740993}`, "5": `[{}]`, "6": "true"}
 	for _, line := range rows {
 		fields := strings.Fields(line)
@@ -131,6 +132,7 @@ func (b backend) checkMethods(t *testing.T) {
 			params["media"] = []any{map[string]any{"type": "photo", "media": "a"}, map[string]any{"type": "photo", "media": "b"}}
 			response = `[{"chat":{"id":1},"message_id":1,"media_group_id":"g"},{"chat":{"id":1},"message_id":2,"media_group_id":"g"}]`
 		}
+		response = sdktest.Response(t, mutations, name, params, response)
 		calls := 0
 		methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
 			calls++
@@ -280,6 +282,7 @@ func TestNamedEdit(t *testing.T) {
 		t.Fatal(err, len(lookups))
 	}
 	cases = append(cases, lookups...)
+	cases = append(cases, sdktest.Mutations(t, "testdata/mutations.json")...)
 	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response string

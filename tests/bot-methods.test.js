@@ -59,6 +59,9 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     await readFile('contracts/outgoing.json', 'utf8')
   );
   receipts.push(...JSON.parse(await readFile('contracts/lookup.json', 'utf8')));
+  receipts.push(
+    ...JSON.parse(await readFile('contracts/mutations.json', 'utf8'))
+  );
   for (const line of rows) {
     const [name, kind, ...required] = line.trim().split(' ');
     const payload = {
@@ -213,6 +216,11 @@ it('binds edits and outgoing messages to the requested destination', async () =>
   assert.equal(outgoing.length, 74);
   const lookups = JSON.parse(await readFile('contracts/lookup.json', 'utf8'));
   assert.equal(lookups.length, 19);
+  const mutations = JSON.parse(
+    await readFile('contracts/mutations.json', 'utf8')
+  );
+  assert.equal(mutations.length, 44);
+  lookups.push(...mutations);
   for (const [name, params, result, status] of [
     ...cases,
     ...outgoing,

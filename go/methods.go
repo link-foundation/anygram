@@ -52,6 +52,49 @@ func resultKind(raw json.RawMessage) int64 {
 	}
 }
 
+func validField(test string, value json.RawMessage) bool {
+	var text string
+	var id int64
+	switch test {
+	case "true", "false":
+		return string(value) == test
+	case "text":
+		return json.Unmarshal(value, &text) == nil && text != ""
+	case "positive":
+		return json.Unmarshal(value, &id) == nil && id > 0 && id < 1<<53
+	case "peer":
+		return json.Unmarshal(value, &id) == nil && (ValidBotId(id) || ValidBotId(-id))
+	}
+	return false
+}
+
+func validMutation(name string, fields messageFields, raw json.RawMessage) bool {
+	rules := checks[name]
+	if len(rules) == 0 {
+		return true
+	}
+	var item messageFields
+	if json.Unmarshal(raw, &item) != nil {
+		return false
+	}
+	for _, rule := range rules {
+		path, test, key := rule[0], rule[1], rule[2]
+		field, child, nested := strings.Cut(path, ".")
+		value := item[field]
+		if nested {
+			var object messageFields
+			if json.Unmarshal(value, &object) != nil {
+				return false
+			}
+			value = object[child]
+		}
+		if !validField(test, value) || (key != "" && !sameField(value, fields[key])) {
+			return false
+		}
+	}
+	return true
+}
+
 func validLookup(name string, fields messageFields, raw json.RawMessage) bool {
 	switch name {
 	case "getChat", "getChatMember", "getBusinessConnection", "getFile":
@@ -165,7 +208,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		return nil, err
 	}
 	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
-		!validLookup(name, fields, raw) ||
+		!validLookup(name, fields, raw) || !validMutation(name, fields, raw) ||
 		(transfers > 0 && !completeTransfer(bytes.TrimSpace(raw), transfers)) ||
 		(media != nil && !validAlbum(raw, fields, media)) ||
 		(edit && expected == 4 && !validEdited(raw, fields)) ||

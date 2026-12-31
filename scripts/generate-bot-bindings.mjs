@@ -1,3 +1,5 @@
+import { cases as mutations } from '../experiments/mutation-cases.mjs';
+import { generateReceipts, receiptRules } from './bot-receipts.mjs';
 import { botCoverage } from './bot-coverage.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -81,6 +83,8 @@ function kind(type) {
   assert.equal(type, 'Message or True');
   return 6;
 }
+const checks = await receiptRules(methods, models);
+await generateReceipts(checks, source, output);
 const lines = [];
 const python = [];
 const go = [];
@@ -124,6 +128,10 @@ for (const { name, type, fields } of methods.values()) {
 const cases = `bot-methods 10.5\n${lines.map((line) => `  ${line}\n`).join('')}`;
 for (const root of ['contracts', 'go/testdata', 'rust/tests']) {
   await output(`${root}/bot-methods.lino`, cases);
+  await output(
+    `${root}/mutations.json`,
+    await format(JSON.stringify(mutations), { parser: 'json' })
+  );
 }
 await source(
   'src/bot-bindings.js',
@@ -214,6 +222,6 @@ await source(
 assert.deepEqual((await readdir(folder)).sort(), files.sort());
 await output(
   'docs/case-studies/issue-17/bot-coverage.lino',
-  await botCoverage(new Set(methods.keys()))
+  await botCoverage(new Set(methods.keys()), [...checks.keys()])
 );
 console.log('Bot API 10.5: 194 methods, 426 models');

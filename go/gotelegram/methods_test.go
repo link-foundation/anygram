@@ -78,13 +78,14 @@ func TestTypedMethods(t *testing.T) {
 	if len(rows) != 194 {
 		t.Fatal(len(rows))
 	}
+	mutations := sdktest.Mutations(t, "../testdata/mutations.json")
 	for _, line := range rows {
 		fields := strings.Fields(line)
-		t.Run(fields[0], func(t *testing.T) { check(t, fields) })
+		t.Run(fields[0], func(t *testing.T) { check(t, fields, mutations) })
 	}
 }
 
-func check(t *testing.T, fields []string) {
+func check(t *testing.T, fields []string, mutations [][]json.RawMessage) {
 	name, kind := fields[0], fields[1]
 	params := map[string]any{}
 	for _, k := range fields[2:] {
@@ -123,8 +124,6 @@ func check(t *testing.T, fields []string) {
 		response = `{"id":"🙂"}`
 	case "getFile":
 		response = `{"file_id":"🙂","file_unique_id":"u"}`
-	case "savePreparedInlineMessage", "savePreparedKeyboardButton", "stopPoll":
-		response = `{"id":"opaque"}`
 	case "getChatMember":
 		response = `{"status":"member","user":{"id":1}}`
 	case "copyMessage":
@@ -136,6 +135,7 @@ func check(t *testing.T, fields []string) {
 	case "sendChecklist", "editMessageChecklist":
 		response = `{"chat":{"id":1},"message_id":1,"business_connection_id":"🙂"}`
 	}
+	response = sdktest.Response(t, mutations, name, params, response)
 	calls := 0
 	methods, err := NewMethods("1:fixture", sdktest.Transport(func(req *http.Request) (*http.Response, error) {
 		calls++

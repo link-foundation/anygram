@@ -41,6 +41,14 @@ impl Client {
     }
 }
 
+fn mutation(name: &str) -> Option<&'static Value> {
+    static CASES: std::sync::OnceLock<Vec<Value>> = std::sync::OnceLock::new();
+    CASES
+        .get_or_init(|| serde_json::from_str(include_str!("../tests/mutations.json")).unwrap())
+        .iter()
+        .find(|row| row[0] == name && row[3] == "ok")
+}
+
 fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
     if kind == "6" {
@@ -51,6 +59,11 @@ fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     }
     if kind == "7" {
         args["chat_id"] = json!("1");
+    }
+    if let Some(row) = mutation(name) {
+        args.as_object_mut()
+            .unwrap()
+            .extend(row[1].as_object().unwrap().clone());
     }
     if name == "getChat" {
         args["chat_id"] = json!("1");
@@ -159,6 +172,9 @@ async fn bot_methods(sdk: bool) {
         } else {
             replies[row[1].parse::<usize>().unwrap()].clone()
         };
+        if let Some(case) = mutation(row[0]) {
+            return case[2].clone();
+        }
         match row[0] {
             "getChatMember" => return json!({"status":"member","user":{"id":1}}),
             "getBusinessConnection" => return json!({"id":"🙂"}),
@@ -375,7 +391,15 @@ async fn edits(sdk: bool) {
     let lookups: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/lookup.json")).unwrap();
     assert_eq!(lookups.len(), 19);
-    let rows: Vec<_> = rows.into_iter().chain(outgoing).chain(lookups).collect();
+    let mutations: Vec<(String, Value, Value, String)> =
+        serde_json::from_str(include_str!("../tests/mutations.json")).unwrap();
+    assert_eq!(mutations.len(), 44);
+    let rows: Vec<_> = rows
+        .into_iter()
+        .chain(outgoing)
+        .chain(lookups)
+        .chain(mutations)
+        .collect();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();

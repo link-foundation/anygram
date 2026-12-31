@@ -8,6 +8,7 @@ import {
   editTarget,
   checkEdit,
 } from './bot-destination.js';
+import { checks } from './bot-receipts.js';
 import { bindings } from './bot-bindings.js';
 import { TelegramError } from './errors.js';
 import { validAlbumSize, validBotId, validBotResult } from './portable.js';
@@ -29,7 +30,42 @@ export function checkedBotIdentity(me) {
   return me;
 }
 
-function validLookup(name, params, value) {
+function validField(test, value) {
+  switch (test) {
+    case 'true':
+      return value === true;
+    case 'false':
+      return value === false;
+    case 'text':
+      return typeof value === 'string' && value.length > 0;
+    case 'positive':
+      return Number.isSafeInteger(value) && value > 0;
+    case 'peer':
+      return Number.isSafeInteger(value) && validBotId(Math.abs(value));
+    default:
+      return false;
+  }
+}
+
+function validMutation(name, params, result) {
+  return (
+    !checks[name] ||
+    checks[name].every(([path, test, key]) => {
+      const value = path
+        .split('.')
+        .reduce(
+          (item, field) =>
+            record(item) && Object.hasOwn(item, field)
+              ? item[field]
+              : undefined,
+          result
+        );
+      return validField(test, value) && (!key || value === params[key]);
+    })
+  );
+}
+
+function validEvidence(name, params, value) {
   switch (name) {
     case 'getChat':
       return matchesPeer(value, params.chat_id, true);
@@ -50,7 +86,7 @@ function validLookup(name, params, value) {
         (id) => typeof id === 'string' && id.length > 0
       );
     default:
-      return true;
+      return validMutation(name, params, value);
   }
 }
 
@@ -114,7 +150,7 @@ for (const binding of bindings) {
     const result = await transports.get(this)(name, { ...payload }, options);
     if (
       !validBotResult(edit || Number(kind), resultKind(result)) ||
-      !validLookup(name, payload, result) ||
+      !validEvidence(name, payload, result) ||
       (transfers > 0 && !completeTransfer(result, transfers))
     ) {
       throw new TelegramError('Bot API returned an unexpected result', {

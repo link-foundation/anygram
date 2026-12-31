@@ -1,0 +1,486 @@
+[
+  [
+    "createChatInviteLink",
+    { "chat_id": -1001234567890 },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false
+    },
+    "ok"
+  ],
+  [
+    "createChatInviteLink",
+    { "chat_id": -1001234567890 },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": true
+    },
+    "uncertain"
+  ],
+  [
+    "createChatInviteLink",
+    { "chat_id": -1001234567890 },
+    {
+      "invite_link": "",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false
+    },
+    "uncertain"
+  ],
+  [
+    "createChatInviteLink",
+    { "chat_id": -1001234567890 },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": false
+    },
+    "uncertain"
+  ],
+  [
+    "editChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false
+    },
+    "ok"
+  ],
+  [
+    "editChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+other",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false
+    },
+    "uncertain"
+  ],
+  [
+    "editChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": true
+    },
+    "uncertain"
+  ],
+  [
+    "editChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": false
+    },
+    "uncertain"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "ok"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 1
+    },
+    "uncertain"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 13,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "createChatSubscriptionInviteLink",
+    {
+      "chat_id": -1001234567890,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": true,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "editChatSubscriptionInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "ok"
+  ],
+  [
+    "editChatSubscriptionInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+other",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": false,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "editChatSubscriptionInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": false,
+      "is_revoked": true,
+      "subscription_price": 12,
+      "subscription_period": 2592000
+    },
+    "uncertain"
+  ],
+  [
+    "revokeChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": true
+    },
+    "ok"
+  ],
+  [
+    "revokeChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+other",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": true
+    },
+    "uncertain"
+  ],
+  [
+    "revokeChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": false
+    },
+    "uncertain"
+  ],
+  [
+    "revokeChatInviteLink",
+    { "chat_id": -1001234567890, "invite_link": "https://t.me/+fixture" },
+    {
+      "invite_link": "https://t.me/+fixture",
+      "creator": { "id": 1, "is_bot": true, "first_name": "Bot" },
+      "creates_join_request": false,
+      "is_primary": true,
+      "is_revoked": 1
+    },
+    "uncertain"
+  ],
+  [
+    "createForumTopic",
+    { "chat_id": -1001234567890, "name": "Fixture 💬" },
+    { "name": "Fixture 💬", "message_thread_id": 7, "icon_color": 7322096 },
+    "ok"
+  ],
+  [
+    "createForumTopic",
+    { "chat_id": -1001234567890, "name": "Fixture 💬" },
+    { "name": "Wrong", "message_thread_id": 7, "icon_color": 7322096 },
+    "uncertain"
+  ],
+  [
+    "createForumTopic",
+    { "chat_id": -1001234567890, "name": "Fixture 💬" },
+    { "name": "Fixture 💬", "message_thread_id": 0, "icon_color": 7322096 },
+    "uncertain"
+  ],
+  [
+    "createForumTopic",
+    { "chat_id": -1001234567890, "name": "Fixture 💬" },
+    { "name": "Fixture 💬", "message_thread_id": true, "icon_color": 7322096 },
+    "uncertain"
+  ],
+  [
+    "postStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": 7 },
+    "ok"
+  ],
+  [
+    "postStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": 0 },
+    "uncertain"
+  ],
+  [
+    "postStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": {}, "id": 7 },
+    "uncertain"
+  ],
+  [
+    "repostStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "from_chat_id": 2,
+      "from_story_id": 4
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": 7 },
+    "ok"
+  ],
+  [
+    "repostStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "from_chat_id": 2,
+      "from_story_id": 4
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": true },
+    "uncertain"
+  ],
+  [
+    "repostStory",
+    {
+      "business_connection_id": "fixture",
+      "active_period": 86400,
+      "from_chat_id": 2,
+      "from_story_id": 4
+    },
+    { "chat": { "id": 0 }, "id": 7 },
+    "uncertain"
+  ],
+  [
+    "editStory",
+    {
+      "business_connection_id": "fixture",
+      "story_id": 7,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": 7 },
+    "ok"
+  ],
+  [
+    "editStory",
+    {
+      "business_connection_id": "fixture",
+      "story_id": 7,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": 8 },
+    "uncertain"
+  ],
+  [
+    "editStory",
+    {
+      "business_connection_id": "fixture",
+      "story_id": 7,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 4503599627370496 }, "id": 7 },
+    "uncertain"
+  ],
+  [
+    "editStory",
+    {
+      "business_connection_id": "fixture",
+      "story_id": 7,
+      "content": { "type": "photo", "photo": "file" }
+    },
+    { "chat": { "id": 1, "type": "private" }, "id": "7" },
+    "uncertain"
+  ],
+  [
+    "stopPoll",
+    { "chat_id": -1001234567890, "message_id": 7 },
+    { "id": "opaque", "is_closed": true },
+    "ok"
+  ],
+  [
+    "stopPoll",
+    { "chat_id": -1001234567890, "message_id": 7 },
+    { "id": "opaque", "is_closed": false },
+    "uncertain"
+  ],
+  [
+    "stopPoll",
+    { "chat_id": -1001234567890, "message_id": 7 },
+    { "id": "", "is_closed": true },
+    "uncertain"
+  ],
+  [
+    "savePreparedInlineMessage",
+    {
+      "user_id": 1,
+      "result": { "type": "game", "id": "1", "game_short_name": "game" }
+    },
+    { "id": "opaque", "expiration_date": 1800000000 },
+    "ok"
+  ],
+  [
+    "savePreparedInlineMessage",
+    {
+      "user_id": 1,
+      "result": { "type": "game", "id": "1", "game_short_name": "game" }
+    },
+    { "id": "opaque", "expiration_date": 0 },
+    "uncertain"
+  ],
+  [
+    "savePreparedInlineMessage",
+    {
+      "user_id": 1,
+      "result": { "type": "game", "id": "1", "game_short_name": "game" }
+    },
+    { "id": "", "expiration_date": 1800000000 },
+    "uncertain"
+  ],
+  [
+    "savePreparedKeyboardButton",
+    { "user_id": 1, "button": { "text": "yes" } },
+    { "id": "opaque" },
+    "ok"
+  ],
+  [
+    "savePreparedKeyboardButton",
+    { "user_id": 1, "button": { "text": "yes" } },
+    { "id": "" },
+    "uncertain"
+  ],
+  [
+    "savePreparedKeyboardButton",
+    { "user_id": 1, "button": { "text": "yes" } },
+    { "id": 1 },
+    "uncertain"
+  ]
+]

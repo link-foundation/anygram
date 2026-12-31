@@ -63,6 +63,7 @@ async function named(state, test, dispatch = test) {
     'edit.json',
     'outgoing.json',
     'lookup.json',
+    'mutations.json',
   ]) {
     assert.ok(evidence.includes(fixture), test);
   }
@@ -104,7 +105,7 @@ async function record(state, route, packages, dependencies) {
   }
 }
 
-export async function botCoverage(methods) {
+export async function botCoverage(methods, mutations) {
   const [header, ...routes] = await rows('contracts/bot-routes.lino');
   assert.deepEqual(header, ['routes', '1', 'bot-api', '10.5', 'bot']);
   const [, ...candidates] = await rows(
@@ -160,11 +161,18 @@ export async function botCoverage(methods) {
       new Set(lookups)
     );
   }
+  const results = JSON.parse(await read('contracts/mutations.json'));
+  for (const status of ['ok', 'uncertain']) {
+    assert.deepEqual(
+      new Set(results.filter((row) => row[3] === status).map((row) => row[0])),
+      new Set(mutations)
+    );
+  }
   const lines = [
     'matrix 1 bot-api 10.5 bot',
     `named-suite: operations contracts/bot-methods.lino ${methods.size}`,
     'checked-pair: validation getMe sendMessage contracts/bot-wire.json',
-    `checked-named: validation checked-pair ${edits.join(' ')} contracts/edit.json ${outgoing.join(' ')} contracts/outgoing.json ${lookups.join(' ')} contracts/lookup.json`,
+    `checked-named: validation checked-pair ${edits.join(' ')} contracts/edit.json ${outgoing.join(' ')} contracts/outgoing.json ${lookups.join(' ')} contracts/lookup.json ${mutations.join(' ')} contracts/mutations.json`,
     'columns language repository evidence distinct inventory gap checked unchecked live applicability',
   ];
   const union = new Set();
@@ -189,7 +197,7 @@ export async function botCoverage(methods) {
       backend: route[3],
       version: 'checkout',
       methods,
-      receipts: [...edits, ...outgoing, ...lookups],
+      receipts: [...edits, ...outgoing, ...lookups, ...mutations],
       lines,
       syntax: new Set(),
       covered: new Set(),

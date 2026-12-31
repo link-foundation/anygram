@@ -1,6 +1,7 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from ._receipts import CHECKS
 from .portable import (
     server_message_id,
     valid_album_size,
@@ -61,6 +62,32 @@ def _peer(item: dict[str, Any], params: dict[str, Any]) -> bool:
     return _matches_chat(item.get("chat"), params["chat_id"]) and item.get(
         "business_connection_id"
     ) == params.get("business_connection_id")
+
+
+def _field(test: str, value: Any) -> bool:
+    if test == "true":
+        return value is True
+    if test == "false":
+        return value is False
+    if test == "text":
+        return isinstance(value, str) and bool(value)
+    if test == "positive":
+        return type(value) is int and 0 < value < 2**53
+    return test == "peer" and type(value) is int and valid_bot_id(abs(value))
+
+
+def _mutation(name: str, params: dict[str, Any], result: Any) -> bool:
+    for path, test, key in CHECKS.get(name, ()):
+        value = result
+        for field in path.split("."):
+            if not isinstance(value, dict):
+                return False
+            value = value.get(field)
+        if not _field(test, value):
+            return False
+        if key and (type(value) is not type(params[key]) or value != params[key]):
+            return False
+    return True
 
 
 def _lookup(name: str, params: dict[str, Any], result: Any) -> bool:
@@ -227,6 +254,7 @@ class Checked:
         if (
             not valid_bot_result(expected, _kind(result))
             or not _lookup(name, params, result)
+            or not _mutation(name, params, result)
             or (transfers and not _complete_transfer(result, transfers))
             or (album and not _album(result, params))
             or (edit and expected == 4 and not _edited(result, params))

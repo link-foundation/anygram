@@ -34,6 +34,25 @@ fn kind(value: &Value) -> i64 {
     }
 }
 
+include!("receipts_gen.rs");
+
+fn valid_mutation(name: &str, targets: &Value, result: &Value) -> bool {
+    checks(name).iter().all(|&(path, test, key)| {
+        let value = path.split('.').fold(result, |item, field| &item[field]);
+        let valid = match test {
+            "true" => value == true,
+            "false" => value == false,
+            "text" => value.as_str().is_some_and(|s| !s.is_empty()),
+            "positive" => value.as_i64().is_some_and(|id| id > 0 && id < 1 << 53),
+            "peer" => value
+                .as_i64()
+                .is_some_and(|id| crate::portable::valid_bot_id(id.saturating_abs())),
+            _ => false,
+        };
+        valid && (key.is_empty() || value == &targets[key])
+    })
+}
+
 fn valid_lookup(name: &str, target: &Value, result: &Value) -> bool {
     match name {
         "getChat" => crate::check_peer(target, result, true).is_ok(),
@@ -199,6 +218,13 @@ impl Methods<'_> {
         } else {
             None
         };
+        let targets: Value = checks(name)
+            .iter()
+            .filter_map(|&(_, _, key)| {
+                (!key.is_empty()).then(|| (key.to_owned(), params.fields[key].clone()))
+            })
+            .collect::<serde_json::Map<_, _>>()
+            .into();
         let target = match name {
             "getChat" => params.fields["chat_id"].clone(),
             "getChatMember" => params.fields["user_id"].clone(),
@@ -214,6 +240,7 @@ impl Methods<'_> {
         };
         if !valid_bot_result(category, kind(&result))
             || !valid_lookup(name, &target, &result)
+            || !valid_mutation(name, &targets, &result)
             || (transfers > 0 && !complete_transfer(&result, transfers))
         {
             return Err(Error::Response);
