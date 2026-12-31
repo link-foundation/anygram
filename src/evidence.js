@@ -1,4 +1,8 @@
-import { validMessageId } from './portable.js';
+import {
+  serverMessageId,
+  validAlbumSize,
+  validMessageBatchSize,
+} from './portable.js';
 import { digest, pack } from './journal.js';
 import { outgoing } from './pacing.js';
 import { HTMLParser } from './account-html.js';
@@ -272,11 +276,12 @@ function cardinality(ids, media, p, bot) {
     (Array.isArray(p.id) ? p.id.length : 1);
   if (
     !count ||
+    (bot && p.message_ids !== undefined && !validMessageBatchSize(count)) ||
     ids.length !== count ||
     !ids.every(
       (id) =>
         (!bot ||
-          (Number.isSafeInteger(Number(id)) && validMessageId(Number(id)))) &&
+          (Number.isSafeInteger(Number(id)) && serverMessageId(Number(id)))) &&
         exact(id) &&
         /^[1-9]\d*$/.test(String(id))
     ) ||
@@ -286,7 +291,16 @@ function cardinality(ids, media, p, bot) {
   }
   return true;
 }
-function sameAlbum(parts) {
+function sameAlbum(parts, bot) {
+  if (bot) {
+    const id = parts[0]?.media_group_id;
+    return (
+      validAlbumSize(parts.length) &&
+      typeof id === 'string' &&
+      id !== '' &&
+      parts.every((m) => m.media_group_id === id)
+    );
+  }
   const group = (m) =>
     m.media_group_id ?? m.grouped_id ?? m.groupedId ?? m.media_album_id;
   const [first, ...rest] = parts;
@@ -305,7 +319,7 @@ function verify(method, value, p, protocol, sender) {
   if (!cardinality(ids, media, p, bot)) {
     return;
   }
-  if (media && !sameAlbum(parts)) {
+  if (media && !sameAlbum(parts, bot)) {
     return;
   }
   const ctx = { edit, limited, bot, sender, media };

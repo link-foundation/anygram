@@ -163,6 +163,7 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
   assert.ok(verify({}));
   for (const patch of [
     { message_id: 1e16 },
+    { message_id: 2147483648 },
     { message_id: '9007199254740993' },
     { chat: { id: 6 } },
     { from: { id: 1 } },
@@ -200,7 +201,7 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
   const album = (...ids) =>
     evidence(
       'sendMediaGroup',
-      ids.map((message_id) => ({ ...ok, message_id })),
+      ids.map((message_id) => ({ ...ok, message_id, media_group_id: 'a' })),
       { ...p, media: [p, p] }
     );
   assert.ok(album(2, 3));
@@ -749,6 +750,22 @@ it('rejects conflicting album targets and mixed media groups', () => {
   assert.ok(verify({ reply_to_message: undefined }));
   assert.equal(verify({ reply_to_message: { message_id: 10 } }), undefined);
   assert.equal(verify({ media_group_id: 'b' }), undefined);
+  for (const media_group_id of [undefined, null, '', 1]) {
+    const parts = [first, second].map((m) => ({ ...m, media_group_id }));
+    assert.equal(evidence('sendMediaGroup', parts, p, 'bot', 123), undefined);
+  }
+  assert.equal(
+    evidence('sendMediaGroup', [first], { ...p, media: [{}] }),
+    undefined
+  );
+  const ids = { message_ids: [1, 2] };
+  for (const operation of ['copyMessages', 'forwardMessages']) {
+    const receipt = (id) =>
+      evidence(operation, [{ message_id: 3 }, { message_id: id }], ids);
+    assert.equal(receipt(4).kind, 'limited');
+    assert.equal(receipt(2147483648), undefined);
+    assert.equal(receipt(3), undefined);
+  }
 });
 check(
   'keeps limited acceptances separate from independently verified results',
