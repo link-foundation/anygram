@@ -38,7 +38,11 @@ export interface WebOptions<T> extends Session {
   operations: WebRequest['operation'][];
   /** Optional diagnostics. No page data, request keys or identities. */
   trace?: (
-    stage: 'operation-denied' | 'intent-saved' | 'evidence-mismatch'
+    stage:
+      | 'text-denied'
+      | 'operation-denied'
+      | 'intent-saved'
+      | 'evidence-mismatch'
   ) => void;
   store?: JournalStore;
   pacing: Pick<Admission, 'run'>;
@@ -57,7 +61,8 @@ export interface WebOptions<T> extends Session {
   driver: {
     inspect(
       ctx: T,
-      signal: AbortSignal
+      signal: AbortSignal,
+      request: WebRequest
     ): Promise<
       Session & {
         url: string;
@@ -69,6 +74,11 @@ export interface WebOptions<T> extends Session {
         canPin?: boolean;
         /** Current posting identity and permitted free reactions for the selected peer. */
         sendAs?: string;
+        /** Required for send and reply. Unknown or paid destinations are denied. */
+        canSendFree?: boolean;
+        /** Current server message ID editable by this user, and its author. */
+        editableMessage?: string;
+        editAuthor?: string;
         freeReactions?: readonly string[];
         silentPin?: boolean;
         authorized: boolean;

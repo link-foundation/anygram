@@ -183,14 +183,8 @@ async function countTargets({ page, client, locale, mobile }, selector) {
   return count;
 }
 
-export async function inspectFixture(
-  browser,
-  client,
-  locale,
-  mobile,
-  scenario = exercise
-) {
-  const context = await browser.newContext({
+function offlineContext(browser, locale, mobile) {
+  return browser.newContext({
     locale,
     viewport: mobile
       ? { width: 390, height: 800 }
@@ -200,6 +194,16 @@ export async function inspectFixture(
     // Block external connections during bootstrap, then switch to offline mode.
     proxy: { server: 'http://127.0.0.1:1' },
   });
+}
+
+export async function inspectFixture(
+  browser,
+  client,
+  locale,
+  mobile,
+  scenario = exercise
+) {
+  const context = await offlineContext(browser, locale, mobile);
   const url = `https://web.telegram.org/${client}/`;
   const text = locale === 'en' ? 'Hello' : 'Привет';
   const navigationManager = new EventEmitter();
@@ -237,6 +241,9 @@ export async function inspectFixture(
       canPin: true,
       silentPin: true,
       sendAs: account,
+      canSendFree: true,
+      editableMessage: request.message,
+      editAuthor: account,
       freeReactions: ['🙂'],
       online: true,
     }),

@@ -26,6 +26,9 @@ const fixture = (client) => {
     channel: true,
     authorized: true,
     sendAs: '1',
+    canSendFree: true,
+    editableMessage: '7',
+    editAuthor: '1',
     freeReactions: ['🙂', '👍'],
     online: true,
     url,
@@ -89,8 +92,45 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  for (const operation of ['send', 'reply', 'edit']) {
+    it(`web ${client} checks ${operation} identity and permission before submission`, async () => {
+      const { request, options, session, run, trace } = fixture(client);
+      options.operations = [operation];
+      request.operation = operation;
+      if (operation === 'send') {
+        delete request.message;
+      }
+      const valid = { ...session };
+      const invalid =
+        operation === 'edit'
+          ? [
+              { editAuthor: '2' },
+              { editableMessage: '8' },
+              { editableMessage: undefined },
+            ]
+          : [
+              { sendAs: '-101' },
+              { sendAs: undefined },
+              { canSendFree: false },
+              { canSendFree: undefined },
+            ];
+      await run(async (invoke) => {
+        for (const patch of invalid) {
+          Object.assign(session, valid, patch);
+          await assert.rejects(invoke(request), { reason: 'text-denied' });
+        }
+        Object.assign(session, valid);
+        options.pacing.run = (_method, _params, _options, fn) => {
+          Object.assign(session, invalid[0]);
+          return fn();
+        };
+        await assert.rejects(invoke(request), { reason: 'text-denied' });
+        assert.ok(!trace.includes('submit'));
+      });
+    });
+  }
   it(`web ${client} requires server IDs for sends and never resubmits a pending item`, async () => {
-    const { request, item, options, run, trace } = fixture(client);
+    const { request, item, options, run, trace, session } = fixture(client);
     request.operation = 'send';
     delete request.message;
     options.operations = ['send'];
@@ -100,6 +140,7 @@ for (const client of ['a', 'k']) {
         assert.equal((await invoke(request)).state, 'uncertain');
       }
       item.message = '7';
+      session.canSendFree = false;
       item.sender = '2';
       assert.equal((await invoke(request)).state, 'uncertain');
       item.sender = '1';

@@ -46,7 +46,7 @@ function selector(client, message, channel) {
 // The driver supplies authenticated facts. A DOM match alone has no authority.
 async function target(config, ctx, request, signal) {
   signal.throwIfAborted();
-  const facts = await config.driver.inspect(ctx, signal);
+  const facts = await config.driver.inspect(ctx, signal, request);
   validate(config, request);
   allowed(
     matches(facts.url, config.client) && facts.build === config.build,
@@ -88,6 +88,21 @@ async function target(config, ctx, request, signal) {
     allowed(count === 1, 'ambiguous-message');
   }
   signal.throwIfAborted();
+  return facts;
+}
+
+// Reconciliation remains possible if the right to post has since expired.
+function authorizeText(config, request, facts) {
+  if (
+    request.operation === 'edit'
+      ? facts.editAuthor !== request.account ||
+        facts.editableMessage !== request.message
+      : ['send', 'reply'].includes(request.operation) &&
+        (facts.sendAs !== request.account || facts.canSendFree !== true)
+  ) {
+    trace(config, 'text-denied');
+    allowed(false, 'text-denied');
+  }
 }
 
 function trace(config, stage) {
@@ -215,7 +230,7 @@ async function run(config, ctx, request, store, signal) {
       return config.driver.verify(ctx, request, signal);
     });
   const submit = async () => {
-    await target(config, ctx, request, signal);
+    authorizeText(config, request, await target(config, ctx, request, signal));
     const first = await change((state) => {
       if (state.fingerprint) {
         return false;
@@ -224,7 +239,11 @@ async function run(config, ctx, request, store, signal) {
       return true;
     });
     if (first) {
-      await target(config, ctx, request, signal);
+      authorizeText(
+        config,
+        request,
+        await target(config, ctx, request, signal)
+      );
       trace(config, 'intent-saved');
       validate(config, request);
       signal.throwIfAborted();
