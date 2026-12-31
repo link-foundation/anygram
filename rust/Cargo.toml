@@ -7,12 +7,14 @@ license = "Unlicense"
 repository = "https://github.com/link-foundation/anygram"
 
 [dependencies]
+teloxide-core = {version = "=0.13.0", optional = true}
 serde_json = {version = "1", features = ["arbitrary_precision"]}
 reqwest = {version = "0.12", default-features = false, features = ["native-tls", "json"]}
 futures-core = "0.3"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [features]
+teloxide = ["dep:teloxide-core"]
 web = ["dep:tokio", "dep:serde"]
 
 [dependencies.serde]

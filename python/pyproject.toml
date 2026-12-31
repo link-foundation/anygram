@@ -15,3 +15,6 @@ Repository = "https://github.com/link-foundation/anygram"
 
 [tool.setuptools.package-data]
 anygram = ["py.typed"]
+
+[project.optional-dependencies]
+aiogram = ["aiogram==3.34.0"]

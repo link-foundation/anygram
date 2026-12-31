@@ -1,0 +1,9 @@
+comparison 1 bot-api synthetic contracts/bot-wire.json
+  request sendMessage bot -1001234567890 "🙂"
+  scenario match message 7
+  scenario flood retryMilliseconds 7000
+  scenario mismatch sdkReturnsPeer 1 adapterResult uncertain
+  scenario getMe id 1
+  adapter python aiogram 3.34.0 async python/test_aiogram.py
+  adapter go github.com/go-telegram/bot v1.33.0 context go/gotelegram/adapter_test.go
+  adapter rust teloxide-core 0.13.0 future rust/tests/teloxide.rs

@@ -64,6 +64,7 @@ for (const [target, path] of Object.entries({
 await publish('contracts/generation.lino', `${rows.join('\n')}\n`);
 // Published modules must also be testable outside this workspace.
 for (const path of ['go/testdata', 'rust/tests']) {
+  await publish(`${path}/bot-wire.json`, await read('contracts/bot-wire.json'));
   for (const name of ['delivery', 'errors']) {
     await publish(`${path}/${name}.lino`, await read(`contracts/${name}.lino`));
   }

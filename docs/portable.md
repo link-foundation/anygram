@@ -20,7 +20,7 @@ python3 -m venv "$dest/venv"
 (cd rust && cargo test --locked --all-features -j 1 -- --include-ignored)
 ```
 
-For a separate Go project use `go mod edit -replace github.com/link-foundation/anygram/go=/absolute/path/to/anygram/go` and require the module locally. Rust consumers can add a path dependency with `cargo add --path /absolute/path/to/anygram/rust`. Python requires 3.11 or later and httpx. Go uses the standard library. Rust uses reqwest with native TLS, serde_json and futures. Linux build hosts need OpenSSL development headers and pkg-config. JS adapters remain optional. Browser Commander and a browser engine belong to the host. No SDK requires the Anygram CLI for ordinary requests.
+For a separate Go project use `go mod edit -replace github.com/link-foundation/anygram/go=/absolute/path/to/anygram/go` and require the module locally. Rust consumers can add a path dependency with `cargo add --path /absolute/path/to/anygram/rust`. Python requires 3.11 or later and httpx. The core Go client uses the standard library. Rust uses reqwest with native TLS, serde_json and futures. Linux build hosts need OpenSSL development headers and pkg-config. JS adapters remain optional. Browser Commander and a browser engine belong to the host. No SDK requires the Anygram CLI for ordinary requests.
 
 ### Native Bot API calls
 
@@ -60,6 +60,18 @@ async fn identity(token: String) -> Result<serde_json::Value, anygram::Error> {
 Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
 
 For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both imports from `@link-foundation/anygram/tl`. The default stays on 232. Verify the negotiated layer, transport and live peer separately.
+
+### Optional Bot API SDKs
+
+The following bindings accept a caller-owned SDK instance. Each exposes identity and text sending. The host controls polling, credentials, middleware, logging, timeout and teardown. Disable SDK retries and wire logging. A cancellation during a write or an unexpected response requires reconciliation.
+
+| Runtime | Install from this checkout                                                           | Select adapter                                            | Isolated test                                                             |
+| ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Python  | `pip install -r python/requirements.lock -r python/aiogram.lock './python[aiogram]'` | `from anygram.aiogram import Aiogram` then `Aiogram(sdk)` | `python -I python/test_aiogram.py`                                        |
+| Go      | Import `github.com/link-foundation/anygram/go/gotelegram`                            | `gotelegram.Adapter{SDK: sdk}`                            | `cd go && go test ./gotelegram`                                           |
+| Rust    | Add the `teloxide` feature on the path dependency                                    | `anygram::teloxide::Teloxide(sdk)`                        | `cd rust && cargo test --locked -j 1 --features teloxide --test teloxide` |
+
+[SDK comparison](../contracts/sdk.lino) uses the same [Bot API JSON](../contracts/bot-wire.json) for aiogram 3.34.0, go-telegram/bot v1.33.0 and teloxide-core 0.13.0. Each binding exercises four of four fixture scenarios, including a successful send, a seven-second flood wait, the wrong destination and getMe. For the wrong destination, each original SDK returns the parsed message. Each adapter additionally rejects a peer mismatch as an uncertain write. The fixture makes five local calls per SDK including that direct comparison. These are synthetic responses. The experiment establishes neither a server defect nor a confirmed delivery. The SDKs expose different provider errors. When status is lost the adapter preserves uncertainty instead of inferring a safe retry.
 
 ## Private profiles
 

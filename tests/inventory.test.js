@@ -86,3 +86,36 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
     assert.equal(classify(err, true), writeReason, id);
   }
 });
+
+it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
+  const source = await read('contracts/sdk.lino');
+  assert.equal(new Parser().parse(source).length, 9);
+  const [header, ...records] = source
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().split(' '));
+  const corpus = JSON.parse(await read(header.at(-1)));
+  assert.equal(corpus.length, 4);
+  assert.deepEqual(
+    records.filter(([k]) => k === 'scenario').map(([, name]) => name),
+    ['match', 'flood', 'mismatch', 'getMe']
+  );
+  const manifests = {
+    python: 'python/pyproject.toml',
+    go: 'go/go.mod',
+    rust: 'rust/Cargo.toml',
+  };
+  const adapters = records.filter(([k]) => k === 'adapter');
+  assert.deepEqual(
+    adapters.map(([, lang]) => lang),
+    Object.keys(manifests)
+  );
+  for (const [, lang, sdk, version, , test] of adapters) {
+    assert.ok(
+      (await read(manifests[lang]))
+        .split('\n')
+        .some((line) => line.includes(sdk) && line.includes(version))
+    );
+    assert.match(await read(test), /bot-wire\.json/);
+  }
+});
