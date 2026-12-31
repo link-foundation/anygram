@@ -429,6 +429,17 @@ export interface GramStyleDialog {
   isChannel: boolean;
   isGroup: boolean;
 }
+export interface ParticipantOptions extends RequestOptions {
+  limit?: number;
+  offset?: number;
+  pageSize?: number;
+  maxPages?: number;
+  search?: string;
+  filter?: TlRequest;
+}
+export interface AccountParticipant extends GramStyleObject {
+  participant?: GramStyleObject;
+}
 export interface GramStyleClient
   extends
     AccountReactionMethods<GramStyleObject, AccountReactionList>,
@@ -460,6 +471,14 @@ export interface GramStyleClient
     options?: DialogOptions
   ): Promise<AccountCollection<GramStyleDialog>>;
   iterDialogs(options?: DialogOptions): AsyncIterable<GramStyleDialog>;
+  iterParticipants(
+    peer: unknown,
+    options?: ParticipantOptions
+  ): AsyncIterable<AccountParticipant>;
+  getParticipants(
+    peer: unknown,
+    options?: ParticipantOptions
+  ): Promise<AccountCollection<AccountParticipant>>;
 }
 export type TelegramChatLink =
   | { type: 'public'; username: string; messageId?: number; threadId?: number }

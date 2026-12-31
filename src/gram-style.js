@@ -1,3 +1,4 @@
+import { participantMethods } from './account-participants.js';
 import { RpcOperations, iterateHistory, normalize } from './operations.js';
 import { camel, gramClassName } from './requests.js';
 import { bindAccountMessage } from './account-message.js';
@@ -141,6 +142,7 @@ export function createGramStyle(client, kind = 'gramjs') {
   }
   const style = {
     ...draftMethods(client, operations),
+    ...participantMethods(context),
     get parseMode() {
       return clientParseMode(client, true);
     },
