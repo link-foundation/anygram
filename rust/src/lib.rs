@@ -140,13 +140,20 @@ fn check_chat(params: &Value, item: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn sent(params: &Value, item: Value) -> Result<Value, Error> {
+fn sent(params: &Value, item: Value, text: bool) -> Result<Value, Error> {
     check_chat(params, &item)?;
     let formatted = params["parse_mode"]
         .as_str()
         .is_some_and(|mode| !mode.is_empty());
-    if !item["text"].is_string()
-        || (!formatted && item["text"] != params["text"])
+    let mismatch = if text {
+        !item["text"].is_string() || (!formatted && item["text"] != params["text"])
+    } else {
+        !formatted
+            && !params["caption"].is_null()
+            && item["caption"] != params["caption"]
+            && !(params["caption"] == "" && item["caption"].is_null())
+    };
+    if mismatch
         || item["message_thread_id"] != params["message_thread_id"]
         || item["direct_messages_topic"]["topic_id"] != params["direct_messages_topic_id"]
         || !item["message_id"]
@@ -313,8 +320,13 @@ mod tests {
         let rows: Vec<Value> =
             serde_json::from_str(include_str!("../tests/bot-wire.json")).unwrap();
         let send = |row: &Value| {
-            result(200, &serde_json::to_vec(row).unwrap())
-                .and_then(|value| sent(&json!({"chat_id":-1001234567890_i64, "text":"🙂"}), value))
+            result(200, &serde_json::to_vec(row).unwrap()).and_then(|value| {
+                sent(
+                    &json!({"chat_id":-1001234567890_i64, "text":"🙂"}),
+                    value,
+                    true,
+                )
+            })
         };
         assert_eq!(send(&rows[0]).unwrap()["message_id"], 7);
         assert_eq!(

@@ -56,22 +56,26 @@ async function dispatch(call) {
     text: '🙂',
     extension: false,
   };
-  const responses = [null, true, 0, 'value', message, [message], true];
+  const responses = [null, true, 0, 'value', message, [message], true, message];
   for (const line of rows) {
     const [name, kind, ...required] = line.trim().split(' ');
     const params = Object.fromEntries(required.map((key) => [key, '🙂']));
-    if (name === 'sendMessage') {
+    if (kind === '7') {
       params.chat_id = 1;
     }
     if (kind === '6') {
       params.inline_message_id = 'opaque';
     }
+    const result =
+      name === 'sendChecklist'
+        ? { ...responses[kind], business_connection_id: '🙂' }
+        : responses[kind];
     for (const key of required) {
       const partial = { ...params };
       delete partial[key];
       await call(name, partial, null, 'invalid');
     }
-    await call(name, params, responses[kind]);
+    await call(name, params, result);
     await call(name, params, false, 'uncertain');
   }
 }
@@ -89,7 +93,9 @@ async function receipts(call) {
   for (const [params, result, valid] of sends) {
     await call('sendMessage', params, result, valid ? 'ok' : 'uncertain');
   }
-  for (const row of edits) {
+  const outgoing = await corpus('outgoing.json');
+  assert.equal(outgoing.length, 30);
+  for (const row of [...edits, ...outgoing]) {
     await call(...row);
   }
 }

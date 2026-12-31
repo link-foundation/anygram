@@ -88,10 +88,16 @@ func (b backend) checkMethods(t *testing.T) {
 		if fields[1] == "6" {
 			params["inline_message_id"] = "a"
 		}
-		if name == "sendMessage" {
+		if fields[1] == "7" {
 			params["chat_id"] = "1"
 		}
 		response := replies[fields[1]]
+		if fields[1] == "7" {
+			response = replies["4"]
+			if name == "sendChecklist" {
+				response = strings.Replace(response, "{", `{"business_connection_id":"🙂",`, 1)
+			}
+		}
 		calls := 0
 		methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
 			calls++
@@ -110,7 +116,7 @@ func (b backend) checkMethods(t *testing.T) {
 					t.Fatal(name)
 				}
 				for _, key := range fields[2:] {
-					if req.FormValue(key) != "🙂" {
+					if req.FormValue(key) != params[key] {
 						t.Fatal(name, key)
 					}
 				}
@@ -124,6 +130,7 @@ func (b backend) checkMethods(t *testing.T) {
 			return string(out[0].Bytes()), failure
 		}
 		for _, key := range fields[2:] {
+			original := params[key]
 			delete(params, key)
 			if _, err := invoke(); !errors.Is(err, anygram.ErrInvalid) {
 				t.Fatal(name, key)
@@ -132,7 +139,7 @@ func (b backend) checkMethods(t *testing.T) {
 			if _, err := invoke(); !errors.Is(err, anygram.ErrInvalid) {
 				t.Fatal(name, key)
 			}
-			params[key] = "🙂"
+			params[key] = original
 		}
 		if result, err := invoke(); err != nil || result != response || calls != 1 {
 			t.Fatal(name, result, err, calls)
@@ -223,6 +230,12 @@ func TestNamedEdit(t *testing.T) {
 	if err := json.Unmarshal(data, &cases); err != nil || len(cases) != 22 {
 		t.Fatal(err, len(cases))
 	}
+	data, err = os.ReadFile("testdata/outgoing.json")
+	var outgoing [][]json.RawMessage
+	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 30 {
+		t.Fatal(err, len(outgoing))
+	}
+	cases = append(cases, outgoing...)
 	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response string

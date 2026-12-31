@@ -44,7 +44,7 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     opaque: '9007199254740993',
     label: '🙂',
   };
-  const responses = [null, true, 0, 'value', object, [object], true];
+  const responses = [null, true, 0, 'value', object, [object], true, object];
   let response;
   const sent = [];
   const api = new BotApi({
@@ -60,9 +60,13 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
     const payload = {
       extension: false,
       ...(kind === '6' ? { inline_message_id: 'a' } : {}),
-      ...(name === 'sendMessage' ? { chat_id: '1' } : {}),
       ...Object.fromEntries(required.map((key) => [key, '🙂'])),
+      ...(kind === '7' ? { chat_id: '1' } : {}),
     };
+    const result =
+      name === 'sendChecklist'
+        ? { ...responses[kind], business_connection_id: '🙂' }
+        : responses[kind];
     for (const key of required) {
       await assert.rejects(
         api.methods[name]({ ...payload, [key]: null }),
@@ -72,7 +76,7 @@ it('dispatches every 10.5 binding and checks required fields before sending', as
       delete partial[key];
       await assert.rejects(api.methods[name](partial), TypeError);
     }
-    response = responses[kind];
+    response = result;
     assert.deepEqual(await api.methods[name](payload), response, name);
     assert.deepEqual(sent.splice(0), [
       [`https://api.telegram.org/bot1:fixture/${name}`, 'POST', payload],
@@ -189,10 +193,14 @@ it('checks addressed sendMessage receipts across named call styles', async () =>
   }
 });
 
-it('binds Message or True to the requested edit target', async () => {
+it('binds edits and outgoing messages to the requested destination', async () => {
   const cases = JSON.parse(await readFile('contracts/edit.json', 'utf8'));
   assert.equal(cases.length, 22);
-  for (const [name, params, result, status] of cases) {
+  const outgoing = JSON.parse(
+    await readFile('contracts/outgoing.json', 'utf8')
+  );
+  assert.equal(outgoing.length, 30);
+  for (const [name, params, result, status] of [...cases, ...outgoing]) {
     let calls = 0;
     const client = new BotApi({
       token: '1:fixture',

@@ -59,7 +59,7 @@ for (const binding of bindings) {
         throw new TypeError(`Missing Bot API parameter ${key}`);
       }
     }
-    const destination = name === 'sendMessage' && addressedSend(payload);
+    const destination = kind === '7' && addressedSend(payload);
     const edit = kind === '6' && editTarget(payload);
     const result = await transports.get(this)(name, payload, options);
     if (!validBotResult(edit || Number(kind), resultKind(result))) {
@@ -71,7 +71,7 @@ for (const binding of bindings) {
       checkEdit(result, payload);
     }
     if (destination) {
-      checkSentMessage(result, destination);
+      checkSentMessage(result, destination, name === 'sendMessage');
     }
     return name === 'getMe' ? checkedBotIdentity(result) : result;
   };

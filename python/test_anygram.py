@@ -145,9 +145,11 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 params = {"extension": False, **dict.fromkeys(keys, "🙂")}
                 if kind == "6":
                     params["inline_message_id"] = "a"
-                if name == "sendMessage":
+                if kind == "7":
                     params["chat_id"] = "1"
-                response = replies[int(kind)]
+                response = replies[4 if kind == "7" else int(kind)]
+                if name == "sendChecklist":
+                    response = {**response, "business_connection_id": "🙂"}
                 for key in keys:
                     partial = dict(params)
                     del partial[key]
@@ -186,6 +188,11 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 (Path(__file__).parents[1] / "contracts/edit.json").read_text()
             )
             self.assertEqual(len(edits), 22)
+            outgoing = json.loads(
+                (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
+            )
+            self.assertEqual(len(outgoing), 30)
+            edits.extend(outgoing)
             for name, params, response, status in edits:
                 operation = getattr(
                     bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)

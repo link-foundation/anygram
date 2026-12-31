@@ -146,7 +146,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             params = {"extension": False, **dict.fromkeys(keys, "🙂")}
             if kind == "6":
                 params["inline_message_id"] = "a"
-            if name == "sendMessage":
+            if kind == "7":
                 params["chat_id"] = "1"
             for key in keys:
                 missing = dict(params)
@@ -155,7 +155,9 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
                     await call(**missing)
                 with self.assertRaises(ValueError):
                     await call(**missing, **{key: None})
-            wire.result = results[int(kind)]
+            wire.result = results[4 if kind == "7" else int(kind)]
+            if name == "sendChecklist":
+                wire.result = {**wire.result, "business_connection_id": "🙂"}
             self.assertEqual(await call(**params), wire.result, name)
             self.assertEqual(wire.sent, [(name, {**params, "extension": "false"}, {})])
             wire.result = False
@@ -187,6 +189,11 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(wire.sent.pop()[0], "sendMessage")
         edits = json.loads((CONTRACTS / "edit.json").read_text())
         self.assertEqual(len(edits), 22)
+        outgoing = json.loads(
+            (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
+        )
+        self.assertEqual(len(outgoing), 30)
+        edits.extend(outgoing)
         for name, params, wire.result, status in edits:
             call = operation(name)
             if status == "ok":

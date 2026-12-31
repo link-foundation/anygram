@@ -35,11 +35,11 @@ func (a Methods) Close(ctx context.Context, params map[string]any) (json.RawMess
 }
 
 func (a Methods) SendMessage(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendMessage", 4, "text", params)
+	return a.invoke(ctx, "sendMessage", 7, "text", params)
 }
 
 func (a Methods) ForwardMessage(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "forwardMessage", 4, "chat_id from_chat_id message_id", params)
+	return a.invoke(ctx, "forwardMessage", 7, "chat_id from_chat_id message_id", params)
 }
 
 func (a Methods) ForwardMessages(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -55,47 +55,47 @@ func (a Methods) CopyMessages(ctx context.Context, params map[string]any) (json.
 }
 
 func (a Methods) SendPhoto(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendPhoto", 4, "photo", params)
+	return a.invoke(ctx, "sendPhoto", 7, "photo", params)
 }
 
 func (a Methods) SendLivePhoto(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendLivePhoto", 4, "live_photo photo", params)
+	return a.invoke(ctx, "sendLivePhoto", 7, "live_photo photo", params)
 }
 
 func (a Methods) SendAudio(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendAudio", 4, "audio", params)
+	return a.invoke(ctx, "sendAudio", 7, "audio", params)
 }
 
 func (a Methods) SendDocument(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendDocument", 4, "document", params)
+	return a.invoke(ctx, "sendDocument", 7, "document", params)
 }
 
 func (a Methods) SendVideo(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendVideo", 4, "video", params)
+	return a.invoke(ctx, "sendVideo", 7, "video", params)
 }
 
 func (a Methods) SendAnimation(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendAnimation", 4, "animation", params)
+	return a.invoke(ctx, "sendAnimation", 7, "animation", params)
 }
 
 func (a Methods) SendVoice(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendVoice", 4, "voice", params)
+	return a.invoke(ctx, "sendVoice", 7, "voice", params)
 }
 
 func (a Methods) SendVideoNote(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendVideoNote", 4, "video_note", params)
+	return a.invoke(ctx, "sendVideoNote", 7, "video_note", params)
 }
 
 func (a Methods) SendWidget(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendWidget", 4, "chat_id html", params)
+	return a.invoke(ctx, "sendWidget", 7, "chat_id html", params)
 }
 
 func (a Methods) SendSharedWidget(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendSharedWidget", 4, "chat_id widget_id", params)
+	return a.invoke(ctx, "sendSharedWidget", 7, "chat_id widget_id", params)
 }
 
 func (a Methods) SendPaidMedia(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendPaidMedia", 4, "chat_id star_count media", params)
+	return a.invoke(ctx, "sendPaidMedia", 7, "chat_id star_count media", params)
 }
 
 func (a Methods) SendMediaGroup(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -103,27 +103,27 @@ func (a Methods) SendMediaGroup(ctx context.Context, params map[string]any) (jso
 }
 
 func (a Methods) SendLocation(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendLocation", 4, "latitude longitude", params)
+	return a.invoke(ctx, "sendLocation", 7, "latitude longitude", params)
 }
 
 func (a Methods) SendVenue(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendVenue", 4, "latitude longitude title address", params)
+	return a.invoke(ctx, "sendVenue", 7, "latitude longitude title address", params)
 }
 
 func (a Methods) SendContact(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendContact", 4, "phone_number first_name", params)
+	return a.invoke(ctx, "sendContact", 7, "phone_number first_name", params)
 }
 
 func (a Methods) SendPoll(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendPoll", 4, "chat_id question options", params)
+	return a.invoke(ctx, "sendPoll", 7, "chat_id question options", params)
 }
 
 func (a Methods) SendChecklist(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendChecklist", 4, "business_connection_id chat_id checklist", params)
+	return a.invoke(ctx, "sendChecklist", 7, "business_connection_id chat_id checklist", params)
 }
 
 func (a Methods) SendDice(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendDice", 4, "chat_id", params)
+	return a.invoke(ctx, "sendDice", 7, "chat_id", params)
 }
 
 func (a Methods) SendMessageDraft(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -659,7 +659,7 @@ func (a Methods) DeleteAllMessageReactions(ctx context.Context, params map[strin
 }
 
 func (a Methods) SendSticker(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendSticker", 4, "sticker", params)
+	return a.invoke(ctx, "sendSticker", 7, "sticker", params)
 }
 
 func (a Methods) GetStickerSet(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -723,7 +723,7 @@ func (a Methods) DeleteStickerSet(ctx context.Context, params map[string]any) (j
 }
 
 func (a Methods) SendRichMessage(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendRichMessage", 4, "rich_message", params)
+	return a.invoke(ctx, "sendRichMessage", 7, "rich_message", params)
 }
 
 func (a Methods) SendRichMessageDraft(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -735,7 +735,7 @@ func (a Methods) AnswerInlineQuery(ctx context.Context, params map[string]any) (
 }
 
 func (a Methods) SendInvoice(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendInvoice", 4, "chat_id title description payload currency prices", params)
+	return a.invoke(ctx, "sendInvoice", 7, "chat_id title description payload currency prices", params)
 }
 
 func (a Methods) CreateInvoiceLink(ctx context.Context, params map[string]any) (json.RawMessage, error) {
@@ -771,7 +771,7 @@ func (a Methods) SetPassportDataErrors(ctx context.Context, params map[string]an
 }
 
 func (a Methods) SendGame(ctx context.Context, params map[string]any) (json.RawMessage, error) {
-	return a.invoke(ctx, "sendGame", 4, "chat_id game_short_name", params)
+	return a.invoke(ctx, "sendGame", 7, "chat_id game_short_name", params)
 }
 
 func (a Methods) SetGameScore(ctx context.Context, params map[string]any) (json.RawMessage, error) {

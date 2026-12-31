@@ -77,7 +77,9 @@ export function validProviderFailure(code, seconds) {
 
 export function validBotResult(kind, id) {
   return (
-    (kind === id && id > 0 && id <= 5) || (kind === 6 && (id === 1 || id === 4))
+    (kind === id && id > 0 && id <= 5) ||
+    (kind === 6 && (id === 1 || id === 4)) ||
+    (kind === 7 && id === 4)
   );
 }
 

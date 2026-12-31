@@ -1,0 +1,228 @@
+[
+  [
+    "forwardMessage",
+    {
+      "chat_id": -1001234567890,
+      "from_chat_id": "fixture",
+      "message_id": "fixture"
+    },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendPhoto",
+    { "chat_id": -1001234567890, "photo": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendLivePhoto",
+    { "chat_id": -1001234567890, "live_photo": "fixture", "photo": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendAudio",
+    { "chat_id": -1001234567890, "audio": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendDocument",
+    { "chat_id": -1001234567890, "document": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendVideo",
+    { "chat_id": -1001234567890, "video": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendAnimation",
+    { "chat_id": -1001234567890, "animation": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendVoice",
+    { "chat_id": -1001234567890, "voice": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendVideoNote",
+    { "chat_id": -1001234567890, "video_note": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendWidget",
+    { "chat_id": -1001234567890, "html": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendSharedWidget",
+    { "chat_id": -1001234567890, "widget_id": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendPaidMedia",
+    { "chat_id": -1001234567890, "star_count": "fixture", "media": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendLocation",
+    {
+      "chat_id": -1001234567890,
+      "latitude": "fixture",
+      "longitude": "fixture"
+    },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendVenue",
+    {
+      "chat_id": -1001234567890,
+      "latitude": "fixture",
+      "longitude": "fixture",
+      "title": "fixture",
+      "address": "fixture"
+    },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendContact",
+    {
+      "chat_id": -1001234567890,
+      "phone_number": "fixture",
+      "first_name": "fixture"
+    },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendPoll",
+    { "chat_id": -1001234567890, "question": "fixture", "options": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendChecklist",
+    {
+      "chat_id": -1001234567890,
+      "business_connection_id": "fixture",
+      "checklist": "fixture"
+    },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "business_connection_id": "fixture"
+    },
+    "uncertain"
+  ],
+  [
+    "sendDice",
+    { "chat_id": -1001234567890 },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendSticker",
+    { "chat_id": -1001234567890, "sticker": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendRichMessage",
+    { "chat_id": -1001234567890, "rich_message": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendInvoice",
+    {
+      "chat_id": -1001234567890,
+      "title": "fixture",
+      "description": "fixture",
+      "payload": "fixture",
+      "currency": "fixture",
+      "prices": "fixture"
+    },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendGame",
+    { "chat_id": -1001234567890, "game_short_name": "fixture" },
+    { "chat": { "id": 1 }, "message_id": 7 },
+    "uncertain"
+  ],
+  [
+    "sendPhoto",
+    { "chat_id": 1, "photo": "file", "caption": "hello" },
+    { "chat": { "id": 1 }, "message_id": 7, "caption": "hello" },
+    "ok"
+  ],
+  [
+    "sendPhoto",
+    { "chat_id": 1, "photo": "file", "caption": "hello" },
+    { "chat": { "id": 1 }, "message_id": 7, "caption": "other" },
+    "uncertain"
+  ],
+  [
+    "sendPhoto",
+    {
+      "chat_id": 1,
+      "photo": "file",
+      "caption": "hello",
+      "message_thread_id": 4
+    },
+    { "chat": { "id": 1 }, "message_id": 7, "caption": "hello" },
+    "uncertain"
+  ],
+  [
+    "sendPhoto",
+    {
+      "chat_id": 1,
+      "photo": "file",
+      "caption": "hello",
+      "direct_messages_topic_id": 4
+    },
+    { "chat": { "id": 1 }, "message_id": 7, "caption": "hello" },
+    "uncertain"
+  ],
+  [
+    "sendPhoto",
+    { "chat_id": 1, "photo": "file", "caption": "hello" },
+    { "chat": { "id": 1 }, "message_id": 0, "caption": "hello" },
+    "uncertain"
+  ],
+  ["sendPhoto", { "photo": "file" }, null, "invalid"],
+  [
+    "sendPhoto",
+    {
+      "photo": "file",
+      "ephemeral_message_parameters": { "callback_query_id": "a" }
+    },
+    { "message_id": 0 },
+    "ok"
+  ],
+  [
+    "sendPhoto",
+    {
+      "chat_id": 1,
+      "photo": "file",
+      "caption": "<b>hello</b>",
+      "parse_mode": "HTML"
+    },
+    { "chat": { "id": 1 }, "message_id": 7, "caption": "hello" },
+    "ok"
+  ]
+]

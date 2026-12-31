@@ -69,7 +69,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		return nil, err
 	}
 	var addressed bool
-	if name == "sendMessage" {
+	if kind == 7 {
 		addressed, err = addressedSend(fields)
 		if err != nil {
 			return nil, err
@@ -107,7 +107,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 	}
 	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
 		(kind == 6 && expected == 4 && !validEdited(raw, fields)) ||
-		(name == "getMe" && !validIdentity(raw)) || (addressed && !validSent(raw, fields)) {
+		(name == "getMe" && !validIdentity(raw)) || (addressed && !validSent(raw, fields, name == "sendMessage")) {
 		return nil, &Error{Stage: "response", Ambiguous: true}
 	}
 	return raw, nil

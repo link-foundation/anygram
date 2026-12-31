@@ -110,6 +110,7 @@ for (const path of ['go/testdata', 'rust/tests']) {
   await publish(`${path}/download.json`, await read('contracts/download.json'));
   await publish(`${path}/upload.json`, await read('contracts/upload.json'));
   await publish(`${path}/send.json`, await read('contracts/send.json'));
+  await publish(`${path}/outgoing.json`, await read('contracts/outgoing.json'));
   await publish(`${path}/edit.json`, await read('contracts/edit.json'));
   for (const name of ['delivery', 'errors', 'polling']) {
     await publish(`${path}/${name}.lino`, await read(`contracts/${name}.lino`));

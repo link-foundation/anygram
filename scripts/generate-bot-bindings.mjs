@@ -91,12 +91,15 @@ for (const { name, type, fields } of methods.values()) {
   const required = fields
     .filter((field) => !field.optional)
     .map((field) => field.name);
+  // Outgoing Message objects carry a peer and a server message ID.
+  const category =
+    type === 'Message' && name !== 'editMessageChecklist' ? 7 : kind(type);
   const args = [
     JSON.stringify(name),
-    kind(type),
+    category,
     JSON.stringify(required.join(' ')),
   ].join(', ');
-  lines.push([name, kind(type), ...required].join(' '));
+  lines.push([name, category, ...required].join(' '));
   const invoke = `        return await self._invoke(${args}, params)`;
   const wrapped = `        return await self._invoke(\n            ${
     args

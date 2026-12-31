@@ -41,16 +41,16 @@ impl Client {
     }
 }
 
-fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
+fn params(kind: &str, keys: &[&str]) -> Value {
     let mut args = json!({"extension":false});
     if kind == "6" {
         args["inline_message_id"] = json!("a");
     }
-    if name == "sendMessage" {
-        args["chat_id"] = json!("1");
-    }
     for key in keys {
         args[*key] = json!("🙂");
+    }
+    if kind == "7" {
+        args["chat_id"] = json!("1");
     }
     args
 }
@@ -138,28 +138,36 @@ async fn bot_methods(sdk: bool) {
     let replies = json!([null,true,0,"value",{"id":1,"is_bot":true,"chat":{"id":1},"message_id":7,"text":"🙂","opaque":9007199254740993_i64},[{}],true]);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);
+    let response = move |row: &[&str]| {
+        let mut result = if row[1] == "7" {
+            replies[4].clone()
+        } else {
+            replies[row[1].parse::<usize>().unwrap()].clone()
+        };
+        if row[0] == "sendChecklist" {
+            result["business_connection_id"] = json!("🙂");
+        }
+        result
+    };
     let cases = rows.clone();
-    let outcomes = replies.clone();
+    let outcomes = response.clone();
     let server = thread::spawn(move || {
         for row in cases {
-            for result in [
-                outcomes[row[1].parse::<usize>().unwrap()].clone(),
-                Value::Bool(false),
-            ] {
+            for result in [outcomes(&row), Value::Bool(false)] {
                 let (mut reader, _) = receive(&listener, row[0]);
                 let request = serde_json::Deserializer::from_reader(&mut reader)
                     .into_iter::<Value>()
                     .next()
                     .unwrap()
                     .unwrap();
-                assert_eq!(request, params(row[0], row[1], &row[2..]));
+                assert_eq!(request, params(row[1], &row[2..]));
                 reply(reader, result);
             }
         }
     });
     let mut methods = bot.methods();
     for row in rows {
-        let args = params(row[0], row[1], &row[2..]);
+        let args = params(row[1], &row[2..]);
         for key in &row[2..] {
             let mut partial = args.clone();
             partial.as_object_mut().unwrap().remove(*key);
@@ -172,7 +180,7 @@ async fn bot_methods(sdk: bool) {
         }
         assert_eq!(
             methods.exercise(row[0], args.clone()).await.unwrap(),
-            replies[row[1].parse::<usize>().unwrap()]
+            response(&row)
         );
         assert_eq!(methods.exercise(row[0], args).await, Err(Error::Response));
     }
@@ -332,6 +340,10 @@ async fn edits(sdk: bool) {
     let rows: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/edit.json")).unwrap();
     assert_eq!(rows.len(), 22);
+    let outgoing: Vec<(String, Value, Value, String)> =
+        serde_json::from_str(include_str!("../tests/outgoing.json")).unwrap();
+    assert_eq!(outgoing.len(), 30);
+    let rows: Vec<_> = rows.into_iter().chain(outgoing).collect();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();

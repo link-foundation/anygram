@@ -84,6 +84,9 @@ contract 1
   validBotResult 6 1 true
   validBotResult 6 4 true
   validBotResult 6 2 false
+  validBotResult 7 4 true
+  validBotResult 7 1 false
+  validBotResult 7 5 false
   validBotResult 5 4 false
   validBotResult 1 0 false
   validEditTarget 1 0 0 true

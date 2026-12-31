@@ -78,7 +78,7 @@ def _edited(item: dict[str, Any], params: dict[str, Any]) -> bool:
     return True
 
 
-def _matches(item: dict[str, Any], params: dict[str, Any]) -> bool:
+def _matches(item: dict[str, Any], params: dict[str, Any], text: bool) -> bool:
     if not _peer(item, params):
         return False
     topic = item.get("direct_messages_topic", {})
@@ -91,11 +91,18 @@ def _matches(item: dict[str, Any], params: dict[str, Any]) -> bool:
     ):
         if type(received) is not type(expected) or received != expected:
             return False
+    if type(item.get("message_id")) is not int or not server_message_id(
+        item["message_id"]
+    ):
+        return False
+    if text:
+        return isinstance(item.get("text"), str) and (
+            bool(params.get("parse_mode")) or item["text"] == params["text"]
+        )
     return (
-        type(item.get("message_id")) is int
-        and server_message_id(item["message_id"])
-        and isinstance(item.get("text"), str)
-        and (bool(params.get("parse_mode")) or item["text"] == params["text"])
+        params.get("caption") is None
+        or bool(params.get("parse_mode"))
+        or item.get("caption", "") == params["caption"]
     )
 
 
@@ -108,13 +115,13 @@ class Checked:
     ) -> Any:
         if any(params.get(key) is None for key in required.split()):
             raise ValueError("Missing Bot API parameter")
-        addressed = name == "sendMessage" and _addressed(params)
+        addressed = kind == 7 and _addressed(params)
         expected = _edit_kind(params) if kind == 6 else kind
         result = await self._send(name, params)
         if (
             not valid_bot_result(expected, _kind(result))
             or (kind == 6 and expected == 4 and not _edited(result, params))
-            or (addressed and not _matches(result, params))
+            or (addressed and not _matches(result, params, name == "sendMessage"))
         ):
             from . import TelegramError
 

@@ -97,7 +97,7 @@ impl Methods<'_> {
         };
         let destination = if expected == 6 && category == 4 {
             Some(params.fields.clone())
-        } else if name == "sendMessage" {
+        } else if expected == 7 {
             let ephemeral = &params.fields["ephemeral_message_parameters"];
             if ephemeral["receiver_user_id"].is_null()
                 && ephemeral["callback_query_id"]
@@ -133,7 +133,7 @@ impl Methods<'_> {
         }
         match destination {
             Some(fields) if expected == 6 => edited(&fields, result),
-            Some(fields) => crate::sent(&fields, result),
+            Some(fields) => crate::sent(&fields, result, name == "sendMessage"),
             None => Ok(result),
         }
     }

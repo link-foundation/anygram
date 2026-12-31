@@ -27,11 +27,11 @@ class Methods(Checked):
         return await self._invoke("close", 1, "", params)
 
     async def send_message(self, **params: Any) -> Any:
-        return await self._invoke("sendMessage", 4, "text", params)
+        return await self._invoke("sendMessage", 7, "text", params)
 
     async def forward_message(self, **params: Any) -> Any:
         return await self._invoke(
-            "forwardMessage", 4, "chat_id from_chat_id message_id", params
+            "forwardMessage", 7, "chat_id from_chat_id message_id", params
         )
 
     async def forward_messages(self, **params: Any) -> Any:
@@ -50,64 +50,64 @@ class Methods(Checked):
         )
 
     async def send_photo(self, **params: Any) -> Any:
-        return await self._invoke("sendPhoto", 4, "photo", params)
+        return await self._invoke("sendPhoto", 7, "photo", params)
 
     async def send_live_photo(self, **params: Any) -> Any:
-        return await self._invoke("sendLivePhoto", 4, "live_photo photo", params)
+        return await self._invoke("sendLivePhoto", 7, "live_photo photo", params)
 
     async def send_audio(self, **params: Any) -> Any:
-        return await self._invoke("sendAudio", 4, "audio", params)
+        return await self._invoke("sendAudio", 7, "audio", params)
 
     async def send_document(self, **params: Any) -> Any:
-        return await self._invoke("sendDocument", 4, "document", params)
+        return await self._invoke("sendDocument", 7, "document", params)
 
     async def send_video(self, **params: Any) -> Any:
-        return await self._invoke("sendVideo", 4, "video", params)
+        return await self._invoke("sendVideo", 7, "video", params)
 
     async def send_animation(self, **params: Any) -> Any:
-        return await self._invoke("sendAnimation", 4, "animation", params)
+        return await self._invoke("sendAnimation", 7, "animation", params)
 
     async def send_voice(self, **params: Any) -> Any:
-        return await self._invoke("sendVoice", 4, "voice", params)
+        return await self._invoke("sendVoice", 7, "voice", params)
 
     async def send_video_note(self, **params: Any) -> Any:
-        return await self._invoke("sendVideoNote", 4, "video_note", params)
+        return await self._invoke("sendVideoNote", 7, "video_note", params)
 
     async def send_widget(self, **params: Any) -> Any:
-        return await self._invoke("sendWidget", 4, "chat_id html", params)
+        return await self._invoke("sendWidget", 7, "chat_id html", params)
 
     async def send_shared_widget(self, **params: Any) -> Any:
-        return await self._invoke("sendSharedWidget", 4, "chat_id widget_id", params)
+        return await self._invoke("sendSharedWidget", 7, "chat_id widget_id", params)
 
     async def send_paid_media(self, **params: Any) -> Any:
         return await self._invoke(
-            "sendPaidMedia", 4, "chat_id star_count media", params
+            "sendPaidMedia", 7, "chat_id star_count media", params
         )
 
     async def send_media_group(self, **params: Any) -> Any:
         return await self._invoke("sendMediaGroup", 5, "chat_id media", params)
 
     async def send_location(self, **params: Any) -> Any:
-        return await self._invoke("sendLocation", 4, "latitude longitude", params)
+        return await self._invoke("sendLocation", 7, "latitude longitude", params)
 
     async def send_venue(self, **params: Any) -> Any:
         return await self._invoke(
-            "sendVenue", 4, "latitude longitude title address", params
+            "sendVenue", 7, "latitude longitude title address", params
         )
 
     async def send_contact(self, **params: Any) -> Any:
-        return await self._invoke("sendContact", 4, "phone_number first_name", params)
+        return await self._invoke("sendContact", 7, "phone_number first_name", params)
 
     async def send_poll(self, **params: Any) -> Any:
-        return await self._invoke("sendPoll", 4, "chat_id question options", params)
+        return await self._invoke("sendPoll", 7, "chat_id question options", params)
 
     async def send_checklist(self, **params: Any) -> Any:
         return await self._invoke(
-            "sendChecklist", 4, "business_connection_id chat_id checklist", params
+            "sendChecklist", 7, "business_connection_id chat_id checklist", params
         )
 
     async def send_dice(self, **params: Any) -> Any:
-        return await self._invoke("sendDice", 4, "chat_id", params)
+        return await self._invoke("sendDice", 7, "chat_id", params)
 
     async def send_message_draft(self, **params: Any) -> Any:
         return await self._invoke("sendMessageDraft", 1, "chat_id draft_id", params)
@@ -667,7 +667,7 @@ class Methods(Checked):
         return await self._invoke("deleteAllMessageReactions", 1, "chat_id", params)
 
     async def send_sticker(self, **params: Any) -> Any:
-        return await self._invoke("sendSticker", 4, "sticker", params)
+        return await self._invoke("sendSticker", 7, "sticker", params)
 
     async def get_sticker_set(self, **params: Any) -> Any:
         return await self._invoke("getStickerSet", 4, "name", params)
@@ -731,7 +731,7 @@ class Methods(Checked):
         return await self._invoke("deleteStickerSet", 1, "name", params)
 
     async def send_rich_message(self, **params: Any) -> Any:
-        return await self._invoke("sendRichMessage", 4, "rich_message", params)
+        return await self._invoke("sendRichMessage", 7, "rich_message", params)
 
     async def send_rich_message_draft(self, **params: Any) -> Any:
         return await self._invoke(
@@ -746,7 +746,7 @@ class Methods(Checked):
     async def send_invoice(self, **params: Any) -> Any:
         return await self._invoke(
             "sendInvoice",
-            4,
+            7,
             "chat_id title description payload currency prices",
             params,
         )
@@ -789,7 +789,7 @@ class Methods(Checked):
         return await self._invoke("setPassportDataErrors", 1, "user_id errors", params)
 
     async def send_game(self, **params: Any) -> Any:
-        return await self._invoke("sendGame", 4, "chat_id game_short_name", params)
+        return await self._invoke("sendGame", 7, "chat_id game_short_name", params)
 
     async def set_game_score(self, **params: Any) -> Any:
         return await self._invoke("setGameScore", 6, "user_id score", params)

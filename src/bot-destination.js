@@ -55,11 +55,13 @@ export function checkMessageRoute(message, params) {
   }
 }
 
-export function checkSentMessage(message, params) {
+export function checkSentMessage(message, params, text = true) {
   checkMessageRoute(message, params);
   if (
-    typeof message.text !== 'string' ||
-    (!params.parse_mode && message.text !== params.text)
+    text
+      ? typeof message.text !== 'string' ||
+        (!params.parse_mode && message.text !== params.text)
+      : !matchesContent(message, params, ['caption'])
   ) {
     throw new TelegramError('Unexpected sent message', {
       type: 'INVALID_RESPONSE',
@@ -92,7 +94,7 @@ export function checkEdit(message, params) {
     message.message_id !== params.message_id ||
     (message.business_connection_id ?? null) !==
       (params.business_connection_id ?? null) ||
-    !matchesEditContent(message, params)
+    !matchesContent(message, params, ['text', 'caption'])
   ) {
     throw new TelegramError('Unexpected edited message', {
       type: 'INVALID_RESPONSE',
@@ -100,8 +102,8 @@ export function checkEdit(message, params) {
   }
 }
 
-function matchesEditContent(message, params) {
-  for (const key of ['text', 'caption']) {
+function matchesContent(message, params, keys) {
+  for (const key of keys) {
     if (
       (params[key] ?? null) !== null &&
       !params.parse_mode &&

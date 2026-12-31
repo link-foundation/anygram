@@ -78,7 +78,7 @@ func ValidProviderFailure(code int64, seconds int64) bool {
 }
 
 func ValidBotResult(kind int64, id int64) bool {
-	return (kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4))
+	return ((kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4))) || (kind == 7 && id == 4)
 }
 
 func ValidEditTarget(inline int64, chat int64, message int64) bool {

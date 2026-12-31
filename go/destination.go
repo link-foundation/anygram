@@ -55,22 +55,27 @@ func matchesChat(peer messageFields, target json.RawMessage) bool {
 	return raw == strconv.FormatInt(id, 10)
 }
 
-func validSent(data json.RawMessage, fields messageFields) bool {
+func validSent(data json.RawMessage, fields messageFields, requireText bool) bool {
 	var item, peer, topic messageFields
 	var id int64
 	var text *string
 	var mode string
 	if json.Unmarshal(data, &item) != nil || json.Unmarshal(item["chat"], &peer) != nil || !matchesChat(peer, fields["chat_id"]) ||
 		json.Unmarshal(item["message_id"], &id) != nil || !ServerMessageId(id) ||
-		json.Unmarshal(item["text"], &text) != nil || text == nil {
+		(requireText && (json.Unmarshal(item["text"], &text) != nil || text == nil)) {
 		return false
 	}
 	if direct := item["direct_messages_topic"]; direct != nil && json.Unmarshal(direct, &topic) != nil {
 		return false
 	}
 	formatted := json.Unmarshal(fields["parse_mode"], &mode) == nil && mode != ""
-	return (formatted || sameField(item["text"], fields["text"])) &&
-		sameField(item["business_connection_id"], fields["business_connection_id"]) &&
+	if !formatted && requireText && !sameField(item["text"], fields["text"]) {
+		return false
+	}
+	if !formatted && !requireText && !matchesContent(item, fields, "caption") {
+		return false
+	}
+	return sameField(item["business_connection_id"], fields["business_connection_id"]) &&
 		sameField(item["message_thread_id"], fields["message_thread_id"]) &&
 		sameField(topic["topic_id"], fields["direct_messages_topic_id"])
 }
@@ -110,10 +115,9 @@ func validEdited(raw json.RawMessage, fields messageFields) bool {
 	if json.Unmarshal(fields["parse_mode"], &mode) == nil && mode != "" {
 		return true
 	}
-	for _, key := range []string{"text", "caption"} {
-		if !absent(fields[key]) && !(absent(item[key]) && string(fields[key]) == `""`) && !sameField(item[key], fields[key]) {
-			return false
-		}
-	}
-	return true
+	return matchesContent(item, fields, "text") && matchesContent(item, fields, "caption")
+}
+
+func matchesContent(item, fields messageFields, key string) bool {
+	return absent(fields[key]) || (absent(item[key]) && string(fields[key]) == `""`) || sameField(item[key], fields[key])
 }
