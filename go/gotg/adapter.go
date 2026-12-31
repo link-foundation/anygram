@@ -5,10 +5,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
-	"time"
 
 	"github.com/link-foundation/anygram/go"
 	"github.com/link-foundation/anygram/go/internal/sdk"
@@ -23,7 +21,7 @@ func New(token string, transport http.RoundTripper) (*Adapter, error) {
 	if !anygram.ValidBotToken(token) {
 		return nil, anygram.ErrInvalid
 	}
-	client := &http.Client{Transport: transport, Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := sdk.HTTPClient(transport)
 	return &Adapter{client: tg.New(token, tg.WithClientDoer(guard{client}))}, nil
 }
 
@@ -48,26 +46,7 @@ func (g guard) Do(r *http.Request) (*http.Response, error) {
 		r.Body = io.NopCloser(&encoded)
 		r.ContentLength = int64(encoded.Len())
 	}
-	res, err := g.http.Do(r)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	// go-tg v0.18.0 dereferences a null JSON envelope and ignores HTTP status.
-	var wire bytes.Buffer
-	if _, err = anygram.ReadBotResponse(io.TeeReader(res.Body, &wire), res.StatusCode); err != nil {
-		return nil, err
-	}
-	res.Body = io.NopCloser(&wire)
-	return res, nil
-}
-
-func failure(err error) error {
-	var checked *anygram.Error
-	if errors.As(err, &checked) {
-		return checked
-	}
-	return sdk.Failure(err, 0, 0)
+	return g.http.Do(r)
 }
 
 func (a *Adapter) GetMe(ctx context.Context) (tg.User, error) {
@@ -76,7 +55,7 @@ func (a *Adapter) GetMe(ctx context.Context) (tg.User, error) {
 	}
 	me, err := a.client.GetMe().Do(ctx)
 	if err != nil {
-		return tg.User{}, failure(err)
+		return tg.User{}, sdk.HTTPFailure(err)
 	}
 	if !anygram.ValidBotId(int64(me.ID)) || !me.IsBot {
 		return tg.User{}, &anygram.Error{Stage: "response", Ambiguous: true}
@@ -90,7 +69,7 @@ func (a *Adapter) SendMessage(ctx context.Context, chat int64, text string) (tg.
 	}
 	m, err := a.client.SendMessage(tg.ChatID(chat), text).Do(ctx)
 	if err != nil {
-		return tg.Message{}, failure(err)
+		return tg.Message{}, sdk.HTTPFailure(err)
 	}
 	if err = sdk.CheckMessage(int64(m.ID), int64(m.Chat.ID), m.Text, chat, text); err != nil {
 		return tg.Message{}, err
@@ -116,7 +95,7 @@ func (a *Adapter) request(ctx context.Context, method string, values map[string]
 	}
 	var raw json.RawMessage
 	if err := a.client.Do(ctx, req, &raw); err != nil {
-		return nil, failure(err)
+		return nil, sdk.HTTPFailure(err)
 	}
 	return raw, nil
 }

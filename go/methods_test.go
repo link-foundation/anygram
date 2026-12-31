@@ -16,11 +16,19 @@ import (
 	"github.com/link-foundation/anygram/go/gotg"
 	"github.com/link-foundation/anygram/go/gotgbot"
 	"github.com/link-foundation/anygram/go/internal/sdktest"
+	"github.com/link-foundation/anygram/go/telego"
 )
 
 type backend string
 
 const native backend = "native"
+
+func (b backend) token() string {
+	if b == "telego" {
+		return sdktest.LongToken()
+	}
+	return "1:fixture"
+}
 
 func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Methods, func()) {
 	t.Helper()
@@ -30,6 +38,13 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 			t.Fatal(err)
 		}
 		return client.Methods(), client.Close
+	}
+	if b == "telego" {
+		client, err := telego.New(b.token(), transport)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client.Methods(), func() {}
 	}
 	if b == "go-tg" {
 		client, err := gotg.New("1:fixture", transport)
@@ -49,7 +64,7 @@ func (b backend) methods(t *testing.T, transport sdktest.Transport) (anygram.Met
 }
 
 func TestMethods(t *testing.T) {
-	for _, b := range []backend{native, "gotgbot", "go-tg"} {
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
 		t.Run(string(b), b.checkMethods)
 	}
 }
@@ -76,7 +91,7 @@ func (b backend) checkMethods(t *testing.T) {
 		methods, closeClient := b.methods(t, func(req *http.Request) (*http.Response, error) {
 			calls++
 			defer req.Body.Close()
-			if req.Method != "POST" || req.URL.Path != "/bot1:fixture/"+name {
+			if req.Method != "POST" || req.URL.Path != "/bot"+b.token()+"/"+name {
 				t.Fatal(name)
 			}
 			if b == native {

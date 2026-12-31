@@ -66,9 +66,22 @@ func Compare(t *testing.T, path string, init func(Transport) Calls) {
 				t.Fatal("wrong SDK method")
 			}
 		} else {
-			defer ParseFields(t, r)()
-			if !strings.HasSuffix(r.URL.Path, "/sendMessage") || r.FormValue("text") != "🙂" || r.FormValue("chat_id") != "-1001234567890" {
-				t.Fatal("wrong SDK request")
+			if !strings.HasSuffix(r.URL.Path, "/sendMessage") {
+				t.Fatal("wrong SDK method")
+			}
+			if r.Header.Get("Content-Type") == "application/json" {
+				var body struct {
+					ChatID int64  `json:"chat_id"`
+					Text   string `json:"text"`
+				}
+				if json.NewDecoder(r.Body).Decode(&body) != nil || body.ChatID != -1001234567890 || body.Text != "🙂" {
+					t.Fatal("wrong SDK JSON request")
+				}
+			} else {
+				defer ParseFields(t, r)()
+				if r.FormValue("text") != "🙂" || r.FormValue("chat_id") != "-1001234567890" {
+					t.Fatal("wrong SDK request")
+				}
 			}
 		}
 		i := calls - 1

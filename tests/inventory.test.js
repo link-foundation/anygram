@@ -108,7 +108,7 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
 
 it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
   const source = await read('contracts/sdk.lino');
-  assert.equal(new Parser().parse(source).length, 16);
+  assert.equal(new Parser().parse(source).length, 17);
   const [header, ...records] = source
     .trim()
     .split('\n')
@@ -148,6 +148,7 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
       'github.com/go-telegram/bot',
       'github.com/PaulSonOfLars/gotgbot/v2',
       'github.com/mr-linch/go-tg',
+      'github.com/mymmrac/telego',
     ]
   );
   for (const [, lang, sdk, version, , test] of adapters) {

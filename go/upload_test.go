@@ -16,7 +16,7 @@ import (
 )
 
 func TestUploads(t *testing.T) {
-	for _, b := range []backend{native, "gotgbot", "go-tg"} {
+	for _, b := range []backend{native, "gotgbot", "go-tg", "telego"} {
 		t.Run(string(b), b.checkUploads)
 	}
 }
@@ -34,7 +34,7 @@ func (route backend) checkUploads(t *testing.T) {
 		methods, closeClient := route.methods(t, func(req *http.Request) (*http.Response, error) {
 			calls++
 			defer req.Body.Close()
-			if req.URL.Path != "/bot1:fixture/"+name || req.ParseMultipartForm(8192) != nil {
+			if req.URL.Path != "/bot"+route.token()+"/"+name || req.ParseMultipartForm(8192) != nil {
 				t.Fatal(name)
 			}
 			defer req.MultipartForm.RemoveAll()

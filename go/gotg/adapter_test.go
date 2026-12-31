@@ -2,14 +2,8 @@ package gotg
 
 import (
 	"context"
-	"errors"
-	"io"
-	"net/http"
-	"strings"
 	"testing"
-	"testing/synctest"
 
-	"github.com/link-foundation/anygram/go"
 	"github.com/link-foundation/anygram/go/internal/sdktest"
 	tg "github.com/mr-linch/go-tg"
 )
@@ -36,54 +30,9 @@ func TestSDK(t *testing.T) {
 }
 
 func TestEnvelope(t *testing.T) {
-	if _, err := New("1:/", nil); !errors.Is(err, anygram.ErrInvalid) {
-		t.Fatal(err)
-	}
-	for _, test := range []struct {
-		status int
-		body   string
-	}{
-		{200, "null"}, {200, `{"ok":true,"result":null}`}, {502, `{"ok":true,"result":{"id":1,"is_bot":true}}`}, {503, `{"ok":false,"error_code":400}`},
-	} {
-		client, err := New("1:fixture", sdktest.Transport(func(r *http.Request) (*http.Response, error) {
-			r.Body.Close()
-			return &http.Response{StatusCode: test.status, Body: io.NopCloser(strings.NewReader(test.body))}, nil
-		}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = client.GetMe(context.Background())
-		var failure *anygram.Error
-		if !errors.As(err, &failure) || !failure.Ambiguous {
-			t.Fatal(err)
-		}
-	}
+	sdktest.Envelope(t, New, func(a *Adapter) error { _, err := a.GetMe(context.Background()); return err })
 }
 
 func TestCancelledUpload(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-		returned := make(chan struct{})
-		client, err := New("1:fixture", sdktest.Transport(func(r *http.Request) (*http.Response, error) {
-			defer close(returned)
-			defer r.Body.Close()
-			cancel()
-			<-r.Context().Done()
-			synctest.Wait()
-			return nil, r.Context().Err()
-		}))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = client.Methods().SendDocument(ctx, map[string]any{"chat_id": 1, "document": anygram.Upload{Filename: "a", Data: []byte("x")}})
-		if !errors.Is(err, context.Canceled) {
-			t.Fatal(err)
-		}
-		select {
-		case <-returned:
-		default:
-			t.Fatal("transport still running")
-		}
-	})
+	sdktest.CancelledUpload(t, New)
 }
