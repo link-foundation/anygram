@@ -4,12 +4,15 @@ use std::{
     thread,
 };
 
-pub fn serve(sequence: Vec<usize>, flood_status: bool) -> (String, thread::JoinHandle<()>) {
+pub fn serve(
+    corpus: &'static str,
+    sequence: Vec<usize>,
+    flood_status: bool,
+) -> (String, thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/", listener.local_addr().unwrap());
     let host = thread::spawn(move || {
-        let rows: Vec<serde_json::Value> =
-            serde_json::from_str(include_str!("../bot-wire.json")).unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_str(corpus).unwrap();
         for index in sequence {
             let body = rows[index].to_string();
             let (mut socket, _) = listener.accept().unwrap();

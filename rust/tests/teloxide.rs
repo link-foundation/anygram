@@ -5,7 +5,11 @@ use teloxide_core::{requests::Requester, types::ChatId};
 
 #[tokio::test]
 async fn telegram_http() {
-    let (url, host) = support::serve(vec![0, 1, 2, 3, 4, 5, 6, 7, 2, 4], false);
+    let (url, host) = support::serve(
+        include_str!("bot-wire.json"),
+        vec![0, 1, 2, 3, 4, 5, 6, 7, 2, 4],
+        false,
+    );
     let http = reqwest::Client::builder()
         .no_proxy()
         .timeout(std::time::Duration::from_secs(5))

@@ -67,7 +67,7 @@ async fn measure(route: &str) {
     let mut sequence = vec![0; 21];
     sequence.extend([1, 0, 2]);
     let calls = sequence.len();
-    let (url, host) = support::serve(sequence, true);
+    let (url, host) = support::serve(include_str!("../tests/bot-wire.json"), sequence, true);
     let mut client = Client::new(route, &url);
     client.timed_send().await;
     let mut durations = [0; 20];
