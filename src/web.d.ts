@@ -24,6 +24,11 @@ export interface WebOptions<T> extends Session {
   operations: WebRequest['operation'][];
   store?: JournalStore;
   pacing: Pick<Admission, 'run'>;
+  page?: {
+    on(event: 'crash' | 'close', listener: () => void): unknown;
+    off(event: 'crash' | 'close', listener: () => void): unknown;
+    isClosed(): boolean;
+  };
   commander: {
     pageTrigger(config: {
       name: string;
@@ -40,6 +45,8 @@ export interface WebOptions<T> extends Session {
         url: string;
         peer: string;
         topic?: string;
+        /** Required for Web K. True for both channels and supergroups. */
+        channel?: boolean;
         authorized: boolean;
         online: boolean;
         tabs: number;

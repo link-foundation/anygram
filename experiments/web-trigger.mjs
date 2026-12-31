@@ -56,7 +56,7 @@ async function inspectFixture(browser, client, locale, mobile) {
   const marker =
     client === 'a'
       ? 'data-testid="message" data-message-id="42"'
-      : 'class="bubble" data-mid="42"';
+      : 'class="bubble" data-mid="4294967338"';
   const text = locale === 'en' ? 'Hello' : 'Привет';
   const navigationManager = new EventEmitter();
   const commander = createPageTriggerManager({
@@ -83,18 +83,40 @@ async function inspectFixture(browser, client, locale, mobile) {
       profile,
       build,
       peer,
+      channel: true,
       url: page.url(),
       tabs: context.pages().length,
       authorized: true,
       online: true,
     }),
-    count: (_, selector) => page.locator(selector).count(),
+    count: async (_, selector) => {
+      const count = await page.locator(selector).count();
+      if (
+        client === 'k' &&
+        !mobile &&
+        locale === 'en' &&
+        count < 2 &&
+        process.env.ANYGRAM_SELECTOR_SCREENSHOT
+      ) {
+        await page.locator('output').evaluate(
+          (element, label) => {
+            element.textContent = label;
+          },
+          `${selector}   →   ${count} ${count === 1 ? 'match' : 'matches'}`
+        );
+        await page
+          .locator('main')
+          .screenshot({ path: process.env.ANYGRAM_SELECTOR_SCREENSHOT });
+      }
+      return count;
+    },
     verify: () => ({ ...request, source: 'server', pending: false }),
   };
   const result = Promise.withResolvers();
   const close = mountTelegramWeb(
     {
       client,
+      page,
       commander,
       account,
       profile,
@@ -124,7 +146,13 @@ async function inspectFixture(browser, client, locale, mobile) {
       route.request().url() === url
         ? route.fulfill({
             contentType: 'text/html',
-            body: `<meta charset="utf-8"><article ${marker}>${text}</article><article ${marker}>${text}</article>`,
+            body: `<meta charset="utf-8"><style>
+            main{font:16px sans-serif; padding:20px;background:#eef5fc;color:#194563;max-width:520px}
+            article{background:white;padding:12px;border-radius:12px;margin:12px 0}
+            output{font:14px monospace}
+            </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
+            <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
+            <article ${marker}>${text}</article><output></output></main>`,
           })
         : route.abort()
     );

@@ -1,3 +1,4 @@
+import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
 import { UnsupportedError } from './errors.js';
@@ -31,11 +32,17 @@ function identifier(id) {
 function positive(id) {
   return identifier(id) && !id.startsWith('-');
 }
-function selector(client, message) {
-  allowed(positive(message), 'invalid-message');
+function selector(client, message, channel) {
+  allowed(
+    positive(message) && serverMessageId(Number(message)),
+    'invalid-message'
+  );
+  // Web K stores channel and supergroup IDs in a separate local range.
+  // The wire request, intent fingerprint and server evidence stay unshifted.
+  allowed(client !== 'k' || typeof channel === 'boolean', 'unknown-peer-kind');
   return client === 'a'
     ? `[data-testid="message"][data-message-id="${message}"]`
-    : `.bubble[data-mid="${message}"]`;
+    : `.bubble[data-mid="${channel ? BigInt(message) + 4294967296n : message}"]`;
 }
 
 // The driver supplies authenticated facts. A DOM match alone has no authority.
@@ -61,7 +68,7 @@ async function target(config, ctx, request, signal) {
   if (request.operation !== 'send') {
     const count = await config.driver.count(
       ctx,
-      selector(config.client, request.message),
+      selector(config.client, request.message, facts.channel),
       signal
     );
     allowed(count === 1, 'ambiguous-message');
@@ -117,7 +124,7 @@ function confirm(r, item) {
     item.pending !== false ||
     item.key !== r.key ||
     !identifier(item.message) ||
-    item.message.startsWith('-')
+    !serverMessageId(Number(item.message))
   ) {
     return false;
   }
@@ -202,6 +209,7 @@ async function run(config, ctx, request, store, signal) {
       }
     );
     signal.throwIfAborted();
+    await target(config, ctx, request, signal);
     if (!confirm(request, item)) {
       return unknown;
     }
@@ -226,6 +234,7 @@ export function mountTelegramWeb(config, ready) {
   const { commander, store = new WorkerJournal() } = config;
   const lifetime = new globalThis.AbortController();
   let running;
+  const stop = () => lifetime.abort();
   const unregister = commander.pageTrigger({
     name: `anygram-web-${config.client}`,
     condition: ({ url }) => matches(url, config.client),
@@ -285,8 +294,18 @@ export function mountTelegramWeb(config, ready) {
       }
     },
   });
+  // A renderer crash or closed tab can occur without a navigation event.
+  // Require a fresh mount after either, even if the page is later reloaded.
+  const { page } = config;
+  page?.on('crash', stop);
+  page?.on('close', stop);
+  if (page?.isClosed()) {
+    stop();
+  }
   return async () => {
-    lifetime.abort();
+    stop();
+    page?.off('crash', stop);
+    page?.off('close', stop);
     unregister();
     await running?.catch(() => {});
   };

@@ -52,6 +52,7 @@ jobs:
           node experiments/architecture-inventory.mjs "$RUNNER_TEMP"
           python3 experiments/operation-inventory.py "$RUNNER_TEMP"
           node experiments/telegram-route-facts.mjs
+          node experiments/web-drift.mjs
           git diff --exit-code --stat
       - name: Probe pinned Browser Commander lifecycle
         run: |

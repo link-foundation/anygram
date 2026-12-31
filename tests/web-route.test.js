@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { mountTelegramWeb, serveWeb } from '../src/web.js';
@@ -22,6 +23,7 @@ const fixture = (client) => {
     peer: '-100',
     topic: '5',
     tabs: 1,
+    channel: true,
     authorized: true,
     online: true,
     url,
@@ -85,6 +87,24 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} requires server IDs for sends and never resubmits a pending item`, async () => {
+    const { request, item, options, run, trace } = fixture(client);
+    request.operation = 'send';
+    delete request.message;
+    options.operations = ['send'];
+    await run(async (invoke) => {
+      for (const message of ['7.0001', '4294967303', '0']) {
+        item.message = message;
+        assert.equal((await invoke(request)).state, 'uncertain');
+      }
+      item.message = '7';
+      item.sender = '2';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      item.sender = '1';
+      assert.equal((await invoke(request)).message, '7');
+      assert.equal(trace.filter((step) => step === 'submit').length, 1);
+    });
+  });
   it(`web ${client} holds an unverified edit across restart and reconciles once`, async () => {
     const { request, item, trace, run } = fixture(client);
     item.pending = true;
@@ -178,6 +198,49 @@ for (const client of ['a', 'k']) {
       assert.equal((await invoke(request)).state, 'verified')
     );
     assert.deepEqual(trace, ['editMessageText', 'getMessages']);
+  });
+}
+it('selects a Web K channel message by its local ID and checks server IDs', async () => {
+  const { request, options, session, run } = fixture('k');
+  let expected = '4294967303';
+  options.driver.count = (_, selector) => {
+    assert.equal(selector, `.bubble[data-mid="${expected}"]`);
+    return 1;
+  };
+  await run(async (invoke) => {
+    delete session.channel;
+    await assert.rejects(invoke(request), { reason: 'unknown-peer-kind' });
+    session.channel = true;
+    await assert.rejects(invoke({ ...request, message: '4294967303' }), {
+      reason: 'invalid-message',
+    });
+    assert.equal((await invoke(request)).message, '7');
+    session.channel = false;
+    expected = '7';
+    assert.equal((await invoke(request)).message, '7');
+  });
+});
+for (const event of ['crash', 'close']) {
+  it(`holds the submitted intent when the browser reports ${event}`, async () => {
+    const { request, options, run, trace } = fixture('k');
+    const page = Object.assign(new EventEmitter(), { isClosed: () => false });
+    options.page = page;
+    options.driver.submit = () => {
+      trace.push('submit');
+      page.emit(event);
+    };
+    let outcome;
+    await run(async (invoke) => {
+      outcome = invoke(request);
+      await outcome;
+    });
+    assert.equal((await outcome).state, 'uncertain');
+    assert.deepEqual(page.eventNames(), []);
+    await run(async (invoke) =>
+      assert.equal((await invoke(request)).state, 'verified')
+    );
+    assert.deepEqual(trace, ['editMessageText', 'submit', 'getMessages']);
+    assert.deepEqual(page.eventNames(), []);
   });
 }
 it('accepts only versioned local bridge requests', async () => {

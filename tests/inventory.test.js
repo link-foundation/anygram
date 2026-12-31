@@ -119,3 +119,34 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
     assert.match(await read(test), /bot-wire\.json/);
   }
 });
+
+it('ties each Web A and K comparison to real method names and explicit evidence levels', async () => {
+  const rows = (await read(`${root}/web/surface.lino`)).trim().split('\n');
+  const methods = [];
+  for (const id of ['bot-api', 'mtproto', 'tdlib']) {
+    const lines = (await read(`${root}/${id}.lino`)).split('\n');
+    methods.push(
+      new Set(
+        lines.filter((l) => l.startsWith('method ')).map((l) => l.split(' ')[1])
+      )
+    );
+  }
+  const seen = new Set();
+  for (const row of rows.filter((l) => l.startsWith('action '))) {
+    const fields = row.split(' ');
+    assert.equal(fields.length, 11, row);
+    const [, name] = fields;
+    assert.ok(!seen.has(name));
+    seen.add(name);
+    for (const [index, method] of fields.slice(3, 6).entries()) {
+      assert.ok(method === 'unknown' || methods[index].has(method), row);
+    }
+    for (const evidence of fields.slice(6, 8)) {
+      assert.equal(
+        evidence,
+        ['send', 'edit', 'inspect'].includes(name) ? 'fixture' : 'unknown'
+      );
+    }
+  }
+  assert.equal(seen.size, 23);
+});
