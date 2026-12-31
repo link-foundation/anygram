@@ -1,6 +1,7 @@
 """Build and test a standalone Anygram command, or check release inputs."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -69,24 +70,26 @@ def notices(metadata: Path) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-def smoke(binary: Path) -> None:
-    home = binary.parent / "profiles"
+def smoke(binary: Path, root: Path) -> None:
+    home = root / "profiles"
     home.mkdir(mode=0o700)
     profile = home / "work.lino"
     profile.write_text("anygram\n  account work\n  role bot\n  backend native\n")
     profile.chmod(0o600)
-    (binary.parent / ".env").write_text("ANYGRAM_WORK_TOKEN=123:fixture\n")
+    (root / ".env").write_text("ANYGRAM_WORK_TOKEN=123:fixture\n")
     env = {k: os.environ[k] for k in ("SystemRoot", "TEMP", "TMP") if k in os.environ}
     env["ANYGRAM_HOME"] = str(home)
+    if binary.parent != root:
+        env["PATH"] = os.environ["PATH"]  # npm shim invokes Node via env.
 
-    def run(*args: str, code: int = 0) -> dict:
+    def run(*args: str, code: int = 0, data: bytes = b"") -> dict:
         result = subprocess.run(
             [binary, *args, "--format", "json"],
-            cwd=binary.parent,
+            cwd=root,
             check=False,
             env=env,
             capture_output=True,
-            stdin=subprocess.DEVNULL,
+            input=data,
         )
         require(result.returncode == code, f"{args[0]} exited {result.returncode}")
         require(not (result.stdout if code else result.stderr), "Unexpected output")
@@ -106,9 +109,52 @@ def smoke(binary: Path) -> None:
     send = ("send", *account, "--chat", "123", "--text", "private")
     require(run(*send, "--dry-run")["dryRun"] is True, "Failed dry run")
     require(run(*send, code=2) == {"error": "invalid-input"}, "Missing write guard")
+    env["ANYGRAM_WORK_WEBHOOK_URL"] = "https://example.test/private"
+    env["ANYGRAM_WORK_WEBHOOK_SECRET"] = "fixture"
+    require(
+        run("webhook", "set", *account, "--dry-run")["dryRun"] is True,
+        "Webhook dry run failed",
+    )
     env["ANYGRAM_WORK_TOKEN"] = "123:fixture"
     require(
         run("journal", *account)["limits"]["requests"] == 0, "Journal worker failed"
+    )
+
+    user = home / "personal.lino"
+    user.write_text("anygram\n  account personal\n  role user\n  backend native\n")
+    user.chmod(0o600)
+    personal = ("--account", "personal")
+    consent = (*personal, "--write", "--confirm")
+    # Synthetic packed Telethon v1 with a documentation-only IPv4 address.
+    legacy = b"1" + base64.urlsafe_b64encode(
+        bytes.fromhex("02c000020101bb") + bytes([7]) * 256
+    )
+    require(
+        run("auth", "import", *consent, data=legacy + b"!", code=2)
+        == {"error": "invalid-input"},
+        "Accepted damaged import",
+    )
+    require(
+        run("auth", "import", *consent, data=legacy) == {"saved": True}, "Import failed"
+    )
+    require(run("auth", "status", *personal)["configured"] is True, "Missing local key")
+    backup = root / "backup.session"
+    export = ("auth", "export", *consent, "--output", str(backup))
+    require(run(*export) == {"saved": True}, "Export failed")
+    original = (home / "personal.session").read_bytes()
+    require(
+        original.startswith(b"anygram:1:") and backup.read_bytes() == original,
+        "Changed session",
+    )
+    backup.write_bytes(b"private")
+    require(
+        run(*export, code=1) == {"error": "request-failed"}
+        and backup.read_bytes() == b"private",
+        "Overwrote backup",
+    )
+    require(run("auth", "logout", *consent) == {"localSession": False}, "Logout failed")
+    require(
+        run("auth", "status", *personal)["configured"] is False, "Logout retained key"
     )
 
 
@@ -223,7 +269,7 @@ def build(root: Path, revision: str) -> None:
     with zipfile.ZipFile(archive) as package:
         package.extract(binary.name, root)
     binary.chmod(0o755)
-    smoke(binary)
+    smoke(binary, root)
     output = Path("dist")
     output.mkdir(exist_ok=True)
     require(not output.is_symlink(), "Refusing symbolic output directory")
@@ -237,10 +283,15 @@ def build(root: Path, revision: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--verify", type=Path)
+    modes.add_argument("--smoke", type=Path)
     args = parser.parse_args()
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if args.verify:
+    if args.smoke:
+        with tempfile.TemporaryDirectory(prefix="anygram consumer ") as temp:
+            smoke(args.smoke.absolute(), Path(temp))
+    elif args.verify:
         verify(args.verify, tuple(f"{os_name}-x64" for os_name in TARGETS), head)
     else:
         with tempfile.TemporaryDirectory(prefix="anygram standalone ") as temp:

@@ -49,11 +49,9 @@ try {
     ['ci', '--ignore-scripts', '--offline', '--no-audit', '--no-fund'],
     { cwd }
   );
-  const doctor = await run(
-    join(cwd, 'node_modules', '.bin', 'anygram'),
-    ['doctor', '--format', 'json'],
-    { cwd }
-  );
+  const binary = join(cwd, 'node_modules', '.bin', 'anygram');
+  await run('python3', ['scripts/build-cli.py', '--smoke', binary]);
+  const doctor = await run(binary, ['doctor', '--format', 'json'], { cwd });
   const output = JSON.parse(doctor.stdout);
   assert.equal(output.backend, 'native');
   assert.equal(output.node, process.version);
