@@ -199,7 +199,8 @@ export function render({ format, value }) {
   return encodeRecord(value, format);
 }
 
-const webOnly = (name) => name === 'inspect' || isPin(name) || isReaction(name);
+const webOnly = (name) =>
+  name === 'search' || name === 'inspect' || isPin(name) || isReaction(name);
 
 function checkRoute(profile, o) {
   requireOption((o.backend ?? 'native') === profile.backend);

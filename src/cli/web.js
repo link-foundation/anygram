@@ -15,6 +15,9 @@ export function webRequest(profile, o) {
   const client = profile.backend.slice(-1);
   requireOption(profile.role === 'user' && o.backend === profile.backend);
   requireOption(webOperations.includes(o.command));
+  requireOption(
+    o.command !== 'search' || (!o.message && !o.write && !o.confirm)
+  );
   requireOption(!isPin(o.command) || o.text === undefined);
   requireOption(positive(profile.identity) && identifier(o.chat));
   requireOption(/^[a-zA-Z0-9_-]{1,128}$/.test(o.key ?? ''));

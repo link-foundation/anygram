@@ -204,6 +204,20 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 await web(helper, request), WebResult("ok", "verified", "7")
             )
+            search: WebRequest = {
+                "key": "find",
+                "client": client,
+                "account": "1",
+                "peer": "-100",
+                "operation": "search",
+                "text": "🙂",
+            }
+            self.assertEqual(
+                await web(helper, search), WebResult("find", "verified", "7")
+            )
+            search["key"] = "wrong"
+            with self.assertRaises(TelegramError):
+                await web(helper, search)
             if browser := os.environ.get("ANYGRAM_TEST_BROWSER"):
                 edit: WebRequest = {
                     **request,

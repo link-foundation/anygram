@@ -44,7 +44,7 @@ function selector(client, message, channel) {
 }
 
 // The driver supplies authenticated facts. A DOM match alone has no authority.
-async function target(config, ctx, request, signal) {
+async function target(config, ctx, request, signal, found) {
   signal.throwIfAborted();
   const facts = await config.driver.inspect(ctx, signal, request);
   validate(config, request);
@@ -79,10 +79,10 @@ async function target(config, ctx, request, signal) {
       'silent-pin-unavailable'
     );
   }
-  if (request.operation !== 'send') {
+  if (found || !['send', 'search'].includes(request.operation)) {
     const count = await config.driver.count(
       ctx,
-      selector(config.client, request.message, facts.channel),
+      selector(config.client, found ?? request.message, facts.channel),
       signal
     );
     allowed(count === 1, 'ambiguous-message');
@@ -140,6 +140,11 @@ function validate(config, request) {
 }
 
 function matchesContent(r, item) {
+  if (r.operation === 'search') {
+    return (
+      item.text === r.text && item.exactMatches === 1 && item.complete === true
+    );
+  }
   return (
     r.operation === 'inspect' ||
     isPin(r.operation) ||
@@ -169,7 +174,10 @@ function confirm(r, item) {
   if (r.operation === 'reply' && item.replyPeer !== r.peer) {
     return false;
   }
-  return matchesMessage(r, item) && matchesContent(r, item);
+  return (
+    (r.operation === 'search' || matchesMessage(r, item)) &&
+    matchesContent(r, item)
+  );
 }
 
 async function needsSubmission(request, read) {
@@ -208,7 +216,7 @@ async function run(config, ctx, request, store, signal) {
       return fn(state);
     });
   await target(config, ctx, request, signal);
-  const write = request.operation !== 'inspect';
+  const write = !['inspect', 'search'].includes(request.operation);
   const method =
     {
       edit: 'editMessageText',
@@ -220,15 +228,20 @@ async function run(config, ctx, request, store, signal) {
   const params = { chat_id: request.peer, message_thread_id: request.topic };
   const unknown = { state: 'uncertain', key: request.key };
   const read = () =>
-    config.pacing.run('getMessages', params, { signal }, async () => {
-      await target(config, ctx, request, signal);
-      if (!write) {
-        await change((state) => {
-          state.fingerprint = fingerprint;
-        });
+    config.pacing.run(
+      request.operation === 'search' ? 'searchMessages' : 'getMessages',
+      params,
+      { signal },
+      async () => {
+        await target(config, ctx, request, signal);
+        if (!write) {
+          await change((state) => {
+            state.fingerprint = fingerprint;
+          });
+        }
+        return config.driver.verify(ctx, request, signal);
       }
-      return config.driver.verify(ctx, request, signal);
-    });
+    );
   const submit = async () => {
     authorizeText(config, request, await target(config, ctx, request, signal));
     const first = await change((state) => {
@@ -271,6 +284,11 @@ async function run(config, ctx, request, store, signal) {
     if (!confirm(request, item)) {
       trace(config, 'evidence-mismatch');
       return unknown;
+    }
+    if (request.operation === 'search') {
+      const message = item.message;
+      await target(config, ctx, request, signal, message);
+      return { key: request.key, state: 'verified', message };
     }
     return await change(
       (state) =>

@@ -179,6 +179,7 @@ it('ties each Web A and K comparison to real method names and explicit evidence 
           'send',
           'edit',
           'inspect',
+          'search',
           'reply',
           'pin',
           'unpin',

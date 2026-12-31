@@ -7,6 +7,20 @@ await serveWeb((r) => {
   assert.equal(r.account, '1');
   assert.equal(r.peer, '-100');
 
+  if (r.operation === 'search') {
+    assert.equal(r.message, undefined);
+    assert.equal(r.text, '🙂');
+    assert.equal(r.write ?? false, false);
+    return {
+      key: r.key,
+      state: 'verified',
+      message: r.key === 'wrong' ? '0' : '7',
+    };
+  }
+  return mutation(r);
+}, new globalThis.AbortController().signal);
+
+function mutation(r) {
   assert.equal(r.message, '7');
   assert.equal(r.write, true);
   assert.ok(['a', 'k'].includes(r.client));
@@ -50,4 +64,4 @@ await serveWeb((r) => {
     message: r.key === 'wrong' ? '8' : '7',
     state: r.key === 'pending' ? 'uncertain' : 'verified',
   };
-}, new globalThis.AbortController().signal);
+}

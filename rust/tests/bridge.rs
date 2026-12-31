@@ -26,6 +26,21 @@ async fn bridge() {
                 message: 7
             }
         );
+        let mut search = WebRequest {
+            operation: Operation::Search,
+            message: None,
+            write: false,
+            ..request
+        };
+        assert_eq!(
+            web(path, &search).await.unwrap(),
+            WebResult::Verified {
+                key: "ok".into(),
+                message: 7
+            }
+        );
+        search.key = "wrong";
+        assert!(web(path, &search).await.is_err());
         if let Some(browser) = std::env::var_os("ANYGRAM_TEST_BROWSER") {
             let edit = WebRequest {
                 key: "matrix",

@@ -9,6 +9,7 @@ import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
   'inspect',
+  'search',
   'edit',
   'send',
   'reply',
@@ -41,7 +42,7 @@ export function matchesMessage(request, item) {
   if (request.operation === 'reply') {
     return item.replyTo === request.message && item.message !== request.message;
   }
-  return request.operation === 'send'
+  return ['search', 'send'].includes(request.operation)
     ? item.replyTo === undefined
     : item.message === request.message;
 }
@@ -66,11 +67,14 @@ export function webProblem(r) {
 
 function contentProblem(r) {
   if (
-    r.operation === 'send'
+    ['search', 'send'].includes(r.operation)
       ? r.message !== undefined
       : !positive(r.message) || !serverMessageId(Number(r.message))
   ) {
     return 'invalid-message';
+  }
+  if (r.operation === 'search') {
+    return searchProblem(r);
   }
   if (isReaction(r.operation)) {
     return reactionProblem(r);
@@ -102,4 +106,13 @@ function reactionProblem({ text, write }) {
   ) {
     return 'invalid-reaction';
   }
+}
+
+function searchProblem(r) {
+  return (r.write === undefined || r.write === false) &&
+    typeof r.text === 'string' &&
+    validTextSize(r.text.length) &&
+    !/\p{Surrogate}/u.test(r.text)
+    ? undefined
+    : 'invalid-search';
 }

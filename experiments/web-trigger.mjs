@@ -77,6 +77,18 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
+  const search = {
+    ...request,
+    operation: 'search',
+    text,
+    key: `${request.key}-find`,
+  };
+  delete search.message;
+  assert.deepEqual(await invoke(search), {
+    key: search.key,
+    state: 'verified',
+    message: request.message,
+  });
   for (const operation of writes) {
     const key = `${request.key}-${operation}`;
     const reaction = ['reaction', 'unreact'].includes(operation);
@@ -149,7 +161,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
-    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button><button>reaction</button><button>unreact</button>
+    <input type="search" aria-label="search"><input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button><button>reaction</button><button>unreact</button>
     <script>
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
@@ -183,6 +195,40 @@ async function countTargets({ page, client, locale, mobile }, selector) {
   return count;
 }
 
+function fixtureReader(page, text, account, verified, submitted) {
+  return async (_, input) => {
+    if (input.operation === 'search') {
+      await page.getByRole('searchbox').fill(input.text);
+      return {
+        ...input,
+        source: 'server',
+        message: '42',
+        pending: false,
+        text,
+        complete: true,
+        exactMatches: 1,
+      };
+    }
+    if (input.operation === 'inspect') {
+      return { ...input, source: 'server', pending: false };
+    }
+    if (
+      ['reaction', 'unreact'].includes(input.operation) &&
+      !submitted.includes(input.key)
+    ) {
+      return {
+        ...input,
+        source: 'server',
+        pending: false,
+        actor: account,
+        reaction: input.text,
+        chosen: input.operation === 'unreact',
+        availableFree: true,
+      };
+    }
+    return verified.get(input.key);
+  };
+}
 function offlineContext(browser, locale, mobile) {
   return browser.newContext({
     locale,
@@ -263,26 +309,7 @@ export async function inspectFixture(
         .click();
       submitted.push(input.key);
     },
-    verify(_, input) {
-      if (input.operation === 'inspect') {
-        return { ...input, source: 'server', pending: false };
-      }
-      if (
-        ['reaction', 'unreact'].includes(input.operation) &&
-        !submitted.includes(input.key)
-      ) {
-        return {
-          ...input,
-          source: 'server',
-          pending: false,
-          actor: account,
-          reaction: input.text,
-          chosen: input.operation === 'unreact',
-          availableFree: true,
-        };
-      }
-      return verified.get(input.key);
-    },
+    verify: fixtureReader(page, text, account, verified, submitted),
   };
   const result = Promise.withResolvers();
   const close = mountTelegramWeb(
@@ -295,7 +322,7 @@ export async function inspectFixture(
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', ...writes],
+      operations: ['inspect', 'search', ...writes],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

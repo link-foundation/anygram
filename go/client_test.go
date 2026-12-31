@@ -128,6 +128,15 @@ func TestBridge(t *testing.T) {
 		t.Skip("workspace helper not configured")
 	}
 	for _, client := range []string{"a", "k"} {
+		search := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "search", Text: "🙂", Key: "find"}
+		found, searchErr := Web(context.Background(), path, search)
+		if searchErr != nil || found.Message != "7" || found.State != "verified" {
+			t.Fatal(found, searchErr)
+		}
+		search.Key = "wrong"
+		if _, err := Web(context.Background(), path, search); err == nil {
+			t.Fatal("accepted invalid search ID")
+		}
 		request := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
 		if browser := os.Getenv("ANYGRAM_TEST_BROWSER"); browser != "" {
 			edit := request

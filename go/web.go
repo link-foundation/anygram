@@ -56,7 +56,7 @@ func (r WebRequest) valid() bool {
 		(r.Topic != "" && !webNumber(r.Topic, true)) {
 		return false
 	}
-	if r.Operation == "send" {
+	if r.Operation == "send" || r.Operation == "search" {
 		if r.Message != "" {
 			return false
 		}
@@ -71,6 +71,8 @@ func (r WebRequest) valid() bool {
 		return r.Write && ValidReactionSize(units(r.Text))
 	case "pin", "unpin":
 		return r.Write && r.Text == ""
+	case "search":
+		return !r.Write && ValidTextSize(units(r.Text))
 	case "inspect":
 		return !r.Write && r.Text == ""
 	case "edit", "send", "reply":
@@ -150,7 +152,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		if result.ReplyTo != request.Message || result.Message == request.Message {
 			return WebResult{}, unknown
 		}
-	case "send":
+	case "send", "search":
 		if result.ReplyTo != "" {
 			return WebResult{}, unknown
 		}

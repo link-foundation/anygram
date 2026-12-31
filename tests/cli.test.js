@@ -102,8 +102,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           'alice',
           '--chat',
           '-100',
-          '--message',
-          '7',
+          ...(name === 'search' ? [] : ['--message', '7']),
           ...(['pin', 'unpin'].includes(name)
             ? []
             : [
@@ -166,6 +165,19 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       operation: 'reply',
       key: 'respond',
     });
+    const searchArgs = ['--backend', 'web-k', '--key', 'lookup'];
+    await command('search', ...searchArgs);
+    assert.deepEqual(calls.at(-1)[1], {
+      operation: 'search',
+      key: 'lookup',
+      account: '123',
+      peer: '-100',
+      topic: undefined,
+      client: 'k',
+      text: 'test',
+    });
+    await assert.rejects(command('search', ...searchArgs, '--write'));
+    await assert.rejects(command('search', ...searchArgs, '--message', '7'));
     for (const operation of ['reaction', 'unreact']) {
       const args = ['--backend', 'web-k', '--key', operation];
       await assert.rejects(command(operation, ...args));

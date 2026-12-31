@@ -22,6 +22,7 @@ pub enum Client {
 #[serde(rename_all = "lowercase")]
 pub enum Operation {
     Inspect,
+    Search,
     Edit,
     Send,
     Reply,
@@ -128,7 +129,9 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
                 reply_to: number(parent).ok_or(Error::Response)?,
             });
         }
-        Operation::Send if result.get("replyTo").is_some() => return Err(Error::Response),
+        Operation::Search | Operation::Send if result.get("replyTo").is_some() => {
+            return Err(Error::Response)
+        }
         Operation::Edit | Operation::Inspect if Some(raw) != request.message => {
             return Err(Error::Response)
         }
@@ -154,7 +157,7 @@ impl WebRequest<'_> {
         {
             return false;
         }
-        if self.operation == Operation::Send {
+        if matches!(self.operation, Operation::Send | Operation::Search) {
             if self.message.is_some() {
                 return false;
             }
@@ -173,7 +176,7 @@ impl WebRequest<'_> {
         if self.operation == Operation::Inspect {
             return !self.write && self.text.is_none();
         }
-        self.write
+        (self.write != (self.operation == Operation::Search))
             && self
                 .text
                 .is_some_and(|s| valid_text_size(s.encode_utf16().count() as i64))

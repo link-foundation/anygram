@@ -92,6 +92,58 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} resolves a unique exact search with fresh server and page evidence`, async () => {
+    const { request, options, item, run, trace } = fixture(client);
+    request.operation = 'search';
+    delete request.write;
+    delete request.message;
+    options.operations = ['search'];
+    Object.assign(item, {
+      exactMatches: 1,
+      complete: true,
+      sender: '9',
+      replyTo: '1',
+    });
+    const valid = { ...item };
+    await run(async (invoke) => {
+      for (const patch of [
+        { text: '' },
+        { write: true },
+        { message: '7' },
+        { text: '\ud800' },
+      ]) {
+        await assert.rejects(invoke({ ...request, ...patch }));
+      }
+      for (const patch of [
+        { pending: true },
+        { source: 'cache' },
+        { message: '-3' },
+        { text: '🙂 ' },
+        { exactMatches: 2 },
+        { exactMatches: undefined },
+        { complete: false },
+        { topic: '6' },
+      ]) {
+        Object.assign(item, valid, patch);
+        assert.equal((await invoke(request)).state, 'uncertain');
+      }
+      Object.assign(item, valid);
+      assert.deepEqual(await invoke(request), {
+        key: request.key,
+        state: 'verified',
+        message: '7',
+      });
+      item.exactMatches = 2;
+      assert.equal((await invoke(request)).state, 'uncertain');
+      item.exactMatches = 1;
+      options.driver.count = () => 2;
+      assert.equal((await invoke(request)).state, 'uncertain');
+      await assert.rejects(invoke({ ...request, text: 'other' }), {
+        reason: 'intent-conflict',
+      });
+    });
+    assert.ok(trace.length > 0 && trace.every((m) => m === 'searchMessages'));
+  });
   for (const operation of ['send', 'reply', 'edit']) {
     it(`web ${client} checks ${operation} identity and permission before submission`, async () => {
       const { request, options, session, run, trace } = fixture(client);

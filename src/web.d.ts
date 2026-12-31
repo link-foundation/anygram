@@ -7,6 +7,7 @@ export type WebRequest = Readonly<
     peer: string;
     topic?: string;
   } & (
+    | { operation: 'search'; text: string }
     | { operation: 'inspect'; message: string }
     | { operation: 'pin' | 'unpin'; message: string; write: true }
     | { operation: 'send'; text: string; write: true }
@@ -110,6 +111,9 @@ export interface WebOptions<T> extends Session {
           account: string;
           peer: string;
           topic?: string;
+          /** Search must finish across the selected scope, with one exact match. */
+          complete?: boolean;
+          exactMatches?: number;
           text?: string;
           sender?: string;
           replyTo?: string;

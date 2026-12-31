@@ -21,7 +21,15 @@ class WebRequest(TypedDict):
     account: str
     client: Literal["a", "k"]
     operation: Literal[
-        "inspect", "edit", "send", "reply", "pin", "unpin", "reaction", "unreact"
+        "inspect",
+        "search",
+        "edit",
+        "send",
+        "reply",
+        "pin",
+        "unpin",
+        "reaction",
+        "unreact",
     ]
     peer: str
     topic: NotRequired[str]
@@ -67,7 +75,7 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         if message == parent or result.get("replyTo") != parent:
             raise TelegramError("bridge")
         return WebResult(request["key"], "verified", message, parent)
-    if request["operation"] == "send":
+    if request["operation"] in ("send", "search"):
         if "replyTo" in result:
             raise TelegramError("bridge")
     elif message != request["message"]:
@@ -113,7 +121,7 @@ def _valid(request: WebRequest) -> bool:
     ):
         return False
     operation = request.get("operation")
-    if operation == "send":
+    if operation in ("send", "search"):
         if "message" in request:
             return False
     elif not _id(request.get("message")) or not server_message_id(
@@ -126,6 +134,10 @@ def _valid(request: WebRequest) -> bool:
         )
     if operation in ("pin", "unpin"):
         return request.get("write") is True and "text" not in request
+    if operation == "search":
+        return request.get("write", False) is False and valid_text_size(
+            _units(request.get("text"))
+        )
     if operation == "inspect":
         return request.get("write", False) is False and "text" not in request
     return (

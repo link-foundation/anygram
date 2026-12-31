@@ -6,6 +6,20 @@ const path = fileURLToPath(
 );
 const signal = new globalThis.AbortController().signal;
 for (const client of ['a', 'k']) {
+  const search = {
+    client,
+    key: 'find',
+    account: '1',
+    peer: '-100',
+    operation: 'search',
+    text: '🙂',
+  };
+  assert.deepEqual(await runHelper(path, search, signal), {
+    key: 'find',
+    state: 'verified',
+    message: '7',
+  });
+  await assert.rejects(runHelper(path, { ...search, key: 'wrong' }, signal));
   const run = (key, operation = 'edit') =>
     runHelper(
       path,
