@@ -9,11 +9,16 @@ import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { lstat, writeFile, rm } from 'node:fs/promises';
+import { lstat } from 'node:fs/promises';
 import { encodeRecord } from '../records.js';
-import { createClient, InputFile, Session } from '../index.js';
-import { FileSessionStore, readTextFile } from '../storage.js';
-import { abortable } from '../cancellation.js';
+import { createClient, InputFile } from '../index.js';
+import { readTextFile } from '../storage.js';
+import {
+  CliSessionStore,
+  sessionCommand,
+  input,
+  withLogin,
+} from './session.js';
 import {
   argumentsOf,
   commands,
@@ -21,102 +26,23 @@ import {
   requireOption,
 } from './options.js';
 
-const access = async (path, directory) => {
-  const meta = await lstat(path);
-  requireOption(directory ? meta.isDirectory() : meta.isFile());
-  if (process.platform !== 'win32') {
-    requireOption(!(meta.mode & 0o077) && meta.uid === process.getuid());
-  }
-};
 async function readProfile(home, o, signal) {
   const file = join(home, `${o.account}.lino`);
-  await access(home, true);
-  await access(file, false);
+  const directory = await lstat(home);
+  requireOption(directory.isDirectory());
+  if (process.platform !== 'win32') {
+    requireOption(
+      !(directory.mode & 0o077) && directory.uid === process.getuid()
+    );
+  }
   const profile = profileTree(
-    await readTextFile(file, { signal, maxBytes: 4096 })
+    await readTextFile(file, { signal, maxBytes: 4096, privateFile: true })
   );
   requireOption(
     profile.account === o.account && ['bot', 'user'].includes(profile.role)
   );
   requireOption(o.role === 'both' || profile.role === o.role);
   return profile;
-}
-
-async function input(stream, max, signal) {
-  requireOption(!stream.isTTY);
-  const parts = [];
-  let size = 0;
-  const reader = stream[Symbol.asyncIterator]();
-  for (;;) {
-    const { done, value: chunk } = await abortable(reader.next(), signal);
-    if (done) {
-      break;
-    }
-    signal?.throwIfAborted();
-    size += Buffer.byteLength(chunk);
-    requireOption(size <= max);
-    parts.push(Buffer.from(chunk));
-  }
-  return Buffer.concat(parts).toString('utf8');
-}
-
-async function sessionCommand(o, store, stdin, signal) {
-  if (o.command === 'auth logout') {
-    await rm(store.path);
-    return { localSession: false };
-  }
-  const importing = o.command === 'auth import';
-  const value = importing
-    ? (await input(stdin, 8192, signal)).trim()
-    : await store.load({ signal });
-  const session = new Session(value);
-  requireOption(session.options().authKey);
-  if (importing) {
-    await writeFile(store.path, session.save(), {
-      mode: 0o600,
-      flag: 'wx',
-      signal,
-    });
-  } else {
-    requireOption(o.output);
-    await writeFile(o.output, session.save(), {
-      mode: 0o600,
-      flag: 'wx',
-      signal,
-    });
-  }
-  return { saved: true };
-}
-
-function login(stdin, signal) {
-  requireOption(!stdin.isTTY);
-  const reader = stdin[Symbol.asyncIterator]();
-  let buffered = Buffer.alloc(0);
-  let size = 0;
-  const field = async (key) => {
-    signal.throwIfAborted();
-    while (!buffered.includes('\n')) {
-      const { done, value } = await abortable(reader.next(), signal);
-      requireOption(!done);
-      size += Buffer.byteLength(value);
-      requireOption(size <= 4096);
-      buffered = Buffer.concat([buffered, Buffer.from(value)]);
-    }
-    const end = buffered.indexOf('\n');
-    const entry = JSON.parse(
-      new globalThis.TextDecoder('utf-8', { fatal: true }).decode(
-        buffered.subarray(0, end)
-      )
-    );
-    buffered = buffered.subarray(end + 1);
-    requireOption(typeof entry?.[key] === 'string');
-    return entry[key];
-  };
-  return {
-    phoneNumber: () => field('phoneNumber'),
-    phoneCode: () => field('phoneCode'),
-    password: () => field('password'),
-  };
 }
 
 function act(client, o, signal) {
@@ -213,10 +139,7 @@ export async function runCommand(
       ),
     };
   }
-  const sessionStore = new FileSessionStore(
-    join(home, `${o.account}.session`),
-    { maxBytes: 8192 }
-  );
+  const sessionStore = new CliSessionStore(join(home, `${o.account}.session`));
   const value = await execute({
     o,
     env,
@@ -256,13 +179,24 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
   const apiId = Number(env[`${key}API_ID`]);
   const apiHash = env[`${key}API_HASH`];
   requireOption(Number.isSafeInteger(apiId) && apiId > 0 && apiHash);
-  const start = o.command === 'auth login' ? login(stdin, signal) : undefined;
-  requireOption(start || (await sessionStore.load({ signal })));
-  const client = await create({ ...base, apiId, apiHash, sessionStore });
-  return client.withConnection((scoped) => act(scoped, o, signal), {
-    signal,
-    start,
-  });
+  const session = await sessionStore.load({ signal });
+  const connect = async (start) => {
+    requireOption(start || session);
+    const client = await create({
+      ...base,
+      apiId,
+      apiHash,
+      sessionStore,
+      session,
+    });
+    return client.withConnection((scoped) => act(scoped, o, signal), {
+      signal,
+      start,
+    });
+  };
+  return o.command === 'auth login'
+    ? withLogin(stdin, signal, connect)
+    : connect();
 }
 
 export function render({ format, value }) {

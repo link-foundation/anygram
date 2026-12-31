@@ -28,7 +28,7 @@ export const commands = {
   'auth login': ['user', 'write'],
   'auth logout': ['user', 'confirm'],
   'auth import': ['user', 'confirm'],
-  'auth export': ['user', 'confirm'],
+  'auth export': ['user', 'confirm', 'output'],
   whoami: ['both'],
   inspect: ['user', 'chat', 'message'],
   pin: ['user', 'confirm', 'chat', 'message'],

@@ -1,4 +1,4 @@
-import { mkdir, open, writeFile, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, open, writeFile, rename, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
@@ -17,15 +17,34 @@ function checkSize(length, limit) {
   }
 }
 
+function requirePrivate(meta, original = meta) {
+  if (
+    !meta.isFile() ||
+    meta.dev !== original.dev ||
+    meta.ino !== original.ino ||
+    (process.platform !== 'win32' &&
+      (meta.uid !== process.getuid() || meta.mode & 0o077))
+  ) {
+    throw new TypeError('Expected a private regular file');
+  }
+}
+
 /** Read at most the byte limit plus one, then decode complete UTF-8 bytes. */
 export async function readTextFile(
   path,
-  { maxBytes = maximumBytes, signal } = {}
+  { maxBytes = maximumBytes, signal, privateFile = false } = {}
 ) {
   checkLimit(maxBytes);
   signal?.throwIfAborted();
+  const original = privateFile && (await lstat(path));
+  if (original) {
+    requirePrivate(original);
+  }
   const file = await open(path, 'r');
   try {
+    if (original) {
+      requirePrivate(await file.stat(), original);
+    }
     const buffer = Buffer.alloc(Math.min(maxBytes + 1, 65536));
     const chunks = [];
     let length = 0;
@@ -38,7 +57,10 @@ export async function readTextFile(
       );
       signal?.throwIfAborted();
       if (!bytesRead) {
-        return Buffer.concat(chunks, length).toString('utf8');
+        const data = Buffer.concat(chunks, length);
+        return privateFile
+          ? new globalThis.TextDecoder('utf-8', { fatal: true }).decode(data)
+          : data.toString('utf8');
       }
       length += bytesRead;
       checkSize(length, maxBytes);
