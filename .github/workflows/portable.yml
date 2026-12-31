@@ -26,6 +26,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: |
           node experiments/architecture-check.mjs
+          node experiments/hive-queue.mjs
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
           node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
