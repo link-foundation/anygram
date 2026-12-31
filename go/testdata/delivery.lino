@@ -30,3 +30,11 @@ contract 1
   validTextSize 1 true
   validTextSize 4096 true
   validTextSize 4097 false
+  fitsChunk 0 0 0 true
+  fitsChunk 0 2 4 true
+  fitsChunk 2 2 4 true
+  fitsChunk 2 3 4 false
+  fitsChunk 5 0 4 false
+  fitsChunk 1 -1 4 false
+  fitsChunk -1 1 4 false
+  fitsChunk 9007199254740990 2 9007199254740991 false

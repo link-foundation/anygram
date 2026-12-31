@@ -42,3 +42,9 @@ export function validIntentSize(units) {
 export function validTextSize(units) {
   return units > 0 && units <= 4096;
 }
+
+export function fitsChunk(received, size, limit) {
+  return (
+    received >= 0 && limit >= received && size >= 0 && size <= limit - received
+  );
+}

@@ -42,3 +42,7 @@ pub fn valid_intent_size(units: i64) -> bool {
 pub fn valid_text_size(units: i64) -> bool {
     return units > 0 && units <= 4096;
 }
+
+pub fn fits_chunk(received: i64, size: i64, limit: i64) -> bool {
+    return received >= 0 && limit >= received && size >= 0 && size <= limit - received;
+}

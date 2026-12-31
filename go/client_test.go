@@ -45,6 +45,8 @@ func TestContract(t *testing.T) {
 			got = ValidMessageId(v[0])
 		case "validIntentSize":
 			got = ValidIntentSize(v[0])
+		case "fitsChunk":
+			got = FitsChunk(v[0], v[1], v[2])
 		case "validTextSize":
 			got = ValidTextSize(v[0])
 		case "serverMessageId":

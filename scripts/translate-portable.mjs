@@ -15,7 +15,7 @@ const source = (await read('src/portable.js'))
   .slice(1)
   .join('\n');
 const names = [...source.matchAll(/^function (\w+)\(/gm)].map((m) => m[1]);
-assert.equal(names.length, 11);
+assert.equal(names.length, 12);
 const dependency = '@link-foundation/universal-translator';
 const version = JSON.parse(await read('package.json')).devDependencies[
   dependency

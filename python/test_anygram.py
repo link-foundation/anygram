@@ -21,6 +21,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "inWindow": portable.in_window,
             "validMessageId": portable.valid_message_id,
             "validIntentSize": portable.valid_intent_size,
+            "fitsChunk": portable.fits_chunk,
             "validTextSize": portable.valid_text_size,
             "serverMessageId": portable.server_message_id,
             "retryMilliseconds": portable.retry_milliseconds,
