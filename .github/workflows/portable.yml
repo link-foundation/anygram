@@ -36,6 +36,7 @@ jobs:
           node experiments/meta-login.mjs
           node experiments/telegram-commands.mjs
           node experiments/follow-links.mjs
+          node experiments/follow-cutover.mjs
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
           node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino

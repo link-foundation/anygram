@@ -6,15 +6,7 @@ const root = new globalThis.URL(
   import.meta.url
 );
 
-/** Execute only the pinned application class, excluding imports and CLI startup. */
-export function loadFollowScenario(name, bridge) {
-  const file = {
-    TelegramFollower: 'telegram-follow.mjs',
-    TelegramGroupJoiner: 'telegram-join-group.mjs',
-  }[name];
-  if (!file) {
-    throw new TypeError('Unknown pinned follow scenario');
-  }
+export function followSource(file) {
   const manifest = JSON.parse(
     readFileSync(
       new globalThis.URL('follow-source-manifest.json', root),
@@ -31,7 +23,19 @@ export function loadFollowScenario(name, bridge) {
   ) {
     throw new Error('Pinned follow source differs from its immutable manifest');
   }
-  const source = bytes.toString('utf8');
+  return bytes.toString('utf8');
+}
+
+/** Execute only the pinned application class, excluding imports and CLI startup. */
+export function loadFollowScenario(name, bridge) {
+  const file = {
+    TelegramFollower: 'telegram-follow.mjs',
+    TelegramGroupJoiner: 'telegram-join-group.mjs',
+  }[name];
+  if (!file) {
+    throw new TypeError('Unknown pinned follow scenario');
+  }
+  const source = followSource(file);
   const begin = source.indexOf(`class ${name} {`);
   const end = source.indexOf(
     name === 'TelegramFollower' ? '\nyargs(' : '\nconst argv ='
