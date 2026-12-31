@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "name": "web-runtime",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
