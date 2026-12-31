@@ -1,5 +1,5 @@
 import { makeConfig } from 'lino-arguments';
-import { Parser } from 'links-notation';
+import { checkDocument, Parser } from 'links-notation';
 
 const strings = [
   'account',
@@ -135,16 +135,39 @@ function validateValues(o, mutation) {
   return { ...o, mutation, limit, message: Number(o.message) };
 }
 
-// Accept exactly the reference tree documented for private profiles.
-export function profileTree(text) {
+// Only @-prefixed names declare aliases. Ordinary references stay scalar.
+// Validate the restricted profile grammar before the general Lino parser.
+function profileLinks(text) {
   requireOption(
-    /^anygram(?:\r?\n {2}[a-z]+ [A-Za-z0-9_-]+)+\r?\n?$/.test(text)
+    /^(?:@[a-z][a-z0-9-]*: [A-Za-z0-9_-]+\r?\n)*anygram(?:\r?\n {2}[a-z]+ @?[A-Za-z0-9_-]+)+\r?\n?$/.test(
+      text
+    )
   );
-  const [root, ...links] = new Parser().parse(text);
+  const rules = {
+    'unused-definition': 'error',
+    'duplicate-definition': 'error',
+  };
+  requireOption(checkDocument(text, { rules }).length === 0);
+  const parsed = new Parser().parse(text);
+  const aliases = new Map();
+  for (const link of parsed) {
+    if (link.id) {
+      aliases.set(link.id, link.values[0].id);
+    }
+  }
+  const [root, ...links] = parsed.slice(aliases.size);
   requireOption(root?.values[0]?.id === 'anygram');
+  return links.map((link) => {
+    const [key, raw] = link.values[1].values.map((v) => v.id);
+    const value = raw.startsWith('@') ? aliases.get(raw) : raw;
+    requireOption(value);
+    return [key, value];
+  });
+}
+
+export function profileTree(text) {
   const profile = {};
-  for (const link of links) {
-    const [key, value] = link.values[1].values.map((v) => v.id);
+  for (const [key, value] of profileLinks(text)) {
     requireOption(
       ['account', 'role', 'backend', 'format', 'identity'].includes(key) &&
         !Object.hasOwn(profile, key)

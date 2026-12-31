@@ -63,7 +63,7 @@ For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both 
 
 ## Private profiles
 
-Create an owner-only directory (0700 on POSIX, user-only ACL on Windows) at `~/.anygram/profiles` or `ANYGRAM_HOME`. Create `work-bot.lino` as an owner-only regular file (0600). The four indented rows are references. A colon would define a reusable identity and is rejected in this schema.
+Create an owner-only directory (0700 on POSIX, user-only ACL on Windows) at `~/.anygram/profiles` or `ANYGRAM_HOME`. Create `work-bot.lino` as an owner-only regular file (0600). The four indented rows are references. A colon is valid only in a top-level alias definition before the tree. For example, define `@route: native` and use `backend @route`. See the [validated profile](../contracts/profile.lino). Dangling, unused and duplicate identities are rejected. The parser and `lino-check` come from links-notation 0.36.0.
 
 ```text
 anygram

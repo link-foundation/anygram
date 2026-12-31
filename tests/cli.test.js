@@ -1,6 +1,6 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm, chmod } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decode, encodeCompact } from 'lino-objects-codec';
@@ -146,6 +146,57 @@ it('requires an explicit matching Web route, intent and signed user profile', as
         },
       ],
     ]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('resolves explicit profile definitions and rejects unresolved identities', async () => {
+  const profile = await readFile('contracts/profile.lino', 'utf8');
+  assert.deepEqual(profileTree(profile), { ...profileTree(tree), role: 'bot' });
+  for (const input of [
+    profile.replace('@route: native\n', ''),
+    `@route: web-k\n${profile}`,
+    `@extra: unused\n${profile}`,
+    profile.replace('@route: native', '@route: @route'),
+    profile.replace('backend @route', 'backend: @route'),
+  ]) {
+    assert.throws(() => profileTree(input));
+  }
+});
+
+it('reads login input split inside a UTF-8 sequence without echoing it', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'anygram-login-'));
+  try {
+    await chmod(dir, 0o700);
+    await writeFile(
+      join(dir, 'alice.lino'),
+      'anygram\n  account alice\n  role user\n  backend native\n',
+      { mode: 0o600 }
+    );
+    const stdin = {
+      async *[Symbol.asyncIterator]() {
+        for (const byte of Buffer.from('{"password":"🙂"}\n')) {
+          yield Buffer.from([byte]);
+        }
+      },
+    };
+    const env = {
+      ANYGRAM_HOME: dir,
+      ANYGRAM_ALICE_API_ID: '1',
+      ANYGRAM_ALICE_API_HASH: 'fixture',
+    };
+    const create = () => ({
+      async withConnection(task, { start }) {
+        assert.equal(await start.password(), '🙂');
+        return task({ getMe: () => ({ id: 1 }) });
+      },
+    });
+    const result = await runCommand(
+      ['auth', 'login', '--account', 'alice', '--write'],
+      { env, stdin, create }
+    );
+    assert.deepEqual(result.value, { id: 1 });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

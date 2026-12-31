@@ -1,0 +1,7 @@
+@route: native
+@owner: work-bot
+anygram
+  account @owner
+  role bot
+  backend @route
+  format lino

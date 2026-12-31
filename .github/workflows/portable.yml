@@ -27,6 +27,7 @@ jobs:
       - run: |
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
+          node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
           node experiments/web-bridge.mjs
           node --test tests/archive.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/cli.test.js
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"

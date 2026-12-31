@@ -84,7 +84,7 @@ async function sessionCommand(o, store, stdin, signal) {
 function login(stdin, signal) {
   requireOption(!stdin.isTTY);
   const reader = stdin[Symbol.asyncIterator]();
-  let buffered = '';
+  let buffered = Buffer.alloc(0);
   let size = 0;
   const field = async (key) => {
     signal.throwIfAborted();
@@ -93,11 +93,15 @@ function login(stdin, signal) {
       requireOption(!done);
       size += Buffer.byteLength(value);
       requireOption(size <= 4096);
-      buffered += Buffer.from(value).toString('utf8');
+      buffered = Buffer.concat([buffered, Buffer.from(value)]);
     }
     const end = buffered.indexOf('\n');
-    const entry = JSON.parse(buffered.slice(0, end));
-    buffered = buffered.slice(end + 1);
+    const entry = JSON.parse(
+      new globalThis.TextDecoder('utf-8', { fatal: true }).decode(
+        buffered.subarray(0, end)
+      )
+    );
+    buffered = buffered.subarray(end + 1);
     requireOption(typeof entry?.[key] === 'string');
     return entry[key];
   };
