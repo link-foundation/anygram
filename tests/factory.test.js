@@ -14,7 +14,11 @@ it('creates a native Bot API client without loading Telegram dependencies', asyn
       ),
   });
   assert.equal((await client.getMe()).id, 123);
-  assert.equal(client.capabilities()[0].name, 'native');
+  const [{ name, operations }] = client.capabilities();
+  assert.equal(name, 'native');
+  assert.equal(operations.iterMessages, false);
+  assert.equal(operations.downloadMedia, true);
+  assert.equal(operations.getDialogs, false);
 });
 it('creates a disconnected independent MTProto client when libraries are disabled', async () => {
   const client = await createClient({
@@ -26,7 +30,11 @@ it('creates a disconnected independent MTProto client when libraries are disable
     },
   });
   assert.equal(client.backend().apiId, 12345);
-  assert.equal(client.capabilities()[0].protocol, 'mtproto');
+  const [{ protocol, operations }] = client.capabilities();
+  assert.equal(protocol, 'mtproto');
+  assert.equal(operations.iterMessages, true);
+  assert.equal(operations.getDialogs, true);
+  assert.equal(operations.bot, false);
 });
 it('does not pretend that all backends can be disabled without a transport', async () => {
   await assert.rejects(

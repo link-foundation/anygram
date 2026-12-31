@@ -1,4 +1,4 @@
-import type { JournalStore } from './durability.js';
+import type { Admission, JournalStore } from './durability.js';
 export type WebRequest = Readonly<
   {
     key: string;
@@ -23,14 +23,7 @@ export interface WebOptions<T> extends Session {
   role: 'user';
   operations: WebRequest['operation'][];
   store?: JournalStore;
-  pacing: {
-    run<R>(
-      method: string,
-      params: object,
-      options: { signal: AbortSignal },
-      send: () => Promise<R>
-    ): Promise<R>;
-  };
+  pacing: Pick<Admission, 'run'>;
   commander: {
     pageTrigger(config: {
       name: string;

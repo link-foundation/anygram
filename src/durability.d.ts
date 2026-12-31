@@ -147,6 +147,12 @@ export interface AdmissionHealth {
   })[];
 }
 export interface Admission {
+  run<R>(
+    method: string,
+    params: Parameters,
+    options: { signal?: AbortSignal },
+    send: () => Promise<R>
+  ): Promise<R>;
   health(): MaybePromise<AdmissionHealth>;
 }
 export interface ArchiveRecord {
