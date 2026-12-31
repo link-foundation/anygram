@@ -1,4 +1,5 @@
 """Bot API transport. Supply an httpx transport for isolated integration tests."""
+
 import json
 import re
 from typing import Any, AsyncIterator, Self
@@ -30,13 +31,15 @@ def _result(data: bytes, status: int) -> Any:
 
 
 class Bot:
-    def __init__(self, token: str, *, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(
+        self, token: str, *, transport: httpx.AsyncBaseTransport | None = None
+    ):
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
             raise ValueError("Invalid token")
-        self._http = httpx.AsyncClient(
-            base_url=f"https://api.telegram.org/bot{token}/", timeout=60,
-            transport=transport, trust_env=False, follow_redirects=False,
-        )
+        # AsyncClient logs complete request URLs at INFO, including bot tokens.
+        self._url = f"https://api.telegram.org/bot{token}/"
+        self._http = transport or httpx.AsyncHTTPTransport(trust_env=False)
+        self._closed = False
         self._active = False
 
     async def __aenter__(self) -> Self:
@@ -46,23 +49,34 @@ class Bot:
         await self.close()
 
     async def close(self) -> None:
+        self._closed = True
         await self._http.aclose()
 
     async def call(self, method: str, **params: Any) -> Any:
         if not re.fullmatch(r"[a-z][A-Za-z0-9]+", method):
             raise ValueError("Invalid method")
-        if self._active or self._http.is_closed:
+        if self._active or self._closed:
             raise RuntimeError("Client closed or busy")
         self._active = True
         try:
-            async with self._http.stream("POST", method, json=params) as response:
+            request = httpx.Request(
+                "POST",
+                self._url + method,
+                json=params,
+                headers={"Accept-Encoding": "identity"},
+                extensions={"timeout": httpx.Timeout(60).as_dict()},
+            )
+            response = await self._http.handle_async_request(request)
+            try:
                 data = bytearray()
                 async for chunk in response.aiter_bytes(65536):
                     data.extend(chunk)
                     if len(data) > 4 << 20:
                         raise TelegramError("response")
                 return _result(data, response.status_code)
-        except (httpx.HTTPError, ValueError, AttributeError):
+            finally:
+                await response.aclose()
+        except (httpx.HTTPError, ValueError, AttributeError, OSError):
             raise TelegramError("transport") from None
         finally:
             self._active = False

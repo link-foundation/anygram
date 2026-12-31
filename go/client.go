@@ -60,6 +60,9 @@ func (c *Client) Call(ctx context.Context, method string, params any) (json.RawM
 	c.active = true
 	c.mu.Unlock()
 	defer func() { c.mu.Lock(); c.active = false; c.mu.Unlock() }()
+	if params == nil {
+		params = struct{}{}
+	}
 	body, err := json.Marshal(params)
 	if err != nil {
 		return nil, ErrInvalid
