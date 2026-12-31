@@ -1,3 +1,4 @@
+import { outputRows } from './stream.js';
 import { downloadMessage } from './download.js';
 import { randomId } from '../random.js';
 import { serverMessageId } from '../portable.js';
@@ -105,10 +106,32 @@ function checkHistoryRow(row, peer) {
   }
 }
 
+async function history(client, o, chat, peer, signal) {
+  if (o.stream) {
+    const rows = client.iterMessages(chat, {
+      signal,
+      limit: o.limit,
+      pageSize: 16,
+      untilEmpty: true,
+    });
+    return outputRows(rows, o, signal, (row) => checkHistoryRow(row, peer));
+  }
+  const result = await client.getMessages(chat, { signal, limit: o.limit });
+  signal.throwIfAborted();
+  requireMatch(Array.isArray(result) && result.length <= o.limit);
+  for (const row of result) {
+    checkHistoryRow(row, peer);
+  }
+  return result;
+}
+
 export async function userAction(client, o, me, signal, act) {
   const chat = await resolve(client, o.chat, me, signal);
   const peer = identity(chat, me);
   signal.throwIfAborted();
+  if (o.command === 'history') {
+    return history(client, o, chat, peer, signal);
+  }
   if (o.command === 'download') {
     return downloadMessage(client, o.output, signal, async () => {
       const row = await readMessage(client, chat, peer, o.message, signal);
@@ -133,12 +156,6 @@ export async function userAction(client, o, me, signal, act) {
   signal.throwIfAborted();
   if (sending || o.command === 'edit') {
     await confirmWrite(client, request, peer, result, signal);
-  }
-  if (o.command === 'history') {
-    requireMatch(Array.isArray(result) && result.length <= o.limit);
-    for (const row of result) {
-      checkHistoryRow(row, peer);
-    }
   }
   if (o.command === 'delete') {
     requireMatch(

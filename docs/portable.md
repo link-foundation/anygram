@@ -304,7 +304,20 @@ The native user CLI checks edits against the returned message. For sends, replie
 
 Native bot sends and edits check the returned chat, message ID, route and plain text. A reply must identify the selected message in the same chat. Upload checks the destination and document identifiers. These checks cannot establish file contents or delivery to a reader. For a single deletion the CLI requests [deleteMessage](https://core.telegram.org/bots/api#deletemessage) and requires an explicit true response. The [batch method](https://core.telegram.org/bots/api#deletemessages) can skip missing messages. Treat a receipt mismatch as an uncertain write and reconcile it before retrying.
 
-Output is one Lino object, or JSON via `--format json`, using the [record APIs](#interchange-records). Ordinary trees retain the tags of [journal snapshots](../src/journal.js). Integer and bytes tags preserve decimal and base64 respectively. Arrays carry a list tag. Telegram's wire encodings are unchanged. Standard error reports a redacted diagnostic. Exit codes are 0 for command completion, 1 for a request failure, 2 for invalid input, 4 for a provider 429 and 130 for cancellation. Inspect the returned receipt even on success.
+By default, output is one Lino object, or JSON via `--format json`, using the [record APIs](#interchange-records). Ordinary trees retain the tags of [journal snapshots](../src/journal.js). Integer and bytes tags preserve decimal and base64 respectively. Arrays carry a list tag. Telegram's wire encodings are unchanged. Standard error reports a redacted diagnostic. Exit codes are 0 for command completion, 1 for a request failure, 2 for invalid input, 4 for a provider 429 and 130 for cancellation. Inspect the returned receipt even on success.
+
+### Streaming CLI records
+
+```sh
+anygram dialogs --account personal --stream --limit 50
+anygram history --account personal --chat @example --stream --format json
+anygram listen --account work-bot --once --stream
+anygram listen --account work-bot --stream --batches 3 --limit 10 --dry-run
+```
+
+Each line contains one compact Lino or tagged JSON record. Empty results produce no lines. Dry runs return one preview. The CLI awaits each write before reading another record. The limit is 1–100 rows (default 20) per command or bot poll. History and dialogs use pages of up to 16. History checks peer kind and ID before output. Interruption or a later error can leave a partial stream. Check the exit code and protect stdout and the journal as private data.
+
+`--once` omits the offset. To consume updates, stop other receivers, pin the numeric bot identity in the profile and replace `--dry-run` with `--write --confirm`. Choose 1–100 polls with `--batches`. Each poll waits up to 20 seconds at Telegram. A local lease excludes other consumers sharing this profile and journal. A different profile or host can still compete. The CLI commits the inbox and cursor together after writing the batch, before sending a higher offset. The final batch is acknowledged on a later poll. A broken pipe, crash or expired lease can result in redelivery. Deduplicate by bot and update ID and use a durable handler when downstream work needs its own receipt. A successful stdout write only confirms local output.
 
 ### Webhook management
 

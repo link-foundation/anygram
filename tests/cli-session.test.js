@@ -49,7 +49,7 @@ async function setup(test) {
     const file = join(dir, 'personal.session');
     const output = join(dir, 'backup');
     const status = async () => (await run(['auth', 'status'])).value.configured;
-    await test({ run, dir, file, output, status });
+    await test({ run, dir, file, output, status, env });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -785,4 +785,78 @@ it('rejects another peer in a native history response before printing it', () =>
       ]),
       { type: 'MESSAGE_MISMATCH' }
     );
+  }));
+
+it('streams history and dialogs inside the authorized connection with backpressure and cleanup', () =>
+  setup(async ({ run, env }) => {
+    await run(importArgs, input(session.save()));
+    for (const command of ['history', 'dialogs']) {
+      const events = [];
+      const args = [
+        command,
+        '--stream',
+        '--account',
+        'personal',
+        '--limit',
+        '2',
+      ];
+      if (command === 'history') {
+        args.push('--chat', '@target');
+      }
+      async function* rows(options) {
+        assert.equal(options.limit, 2);
+        try {
+          for (let id = 7; id > 4; id--) {
+            events.push(id);
+            yield { ...original, id };
+          }
+        } finally {
+          events.push('closed');
+        }
+      }
+      const create = () => ({
+        async withConnection(task) {
+          try {
+            return await task({
+              getMe: () => signedIn,
+              getInputEntity: () => target,
+              iterMessages: (peer, options) => {
+                assert.equal(peer, target);
+                return rows(options);
+              },
+              iterDialogs: rows,
+            });
+          } finally {
+            events.push('disconnected');
+          }
+        },
+      });
+      await runCommand(args, {
+        env,
+        create,
+        emit: async () => {
+          await Promise.resolve();
+          events.push('written');
+        },
+      });
+      assert.deepEqual(events.splice(0), [
+        7,
+        'written',
+        6,
+        'written',
+        'closed',
+        'disconnected',
+      ]);
+      await assert.rejects(
+        runCommand(args, {
+          env,
+          create,
+          emit: async () => {
+            throw new Error('closed');
+          },
+        }),
+        /closed/
+      );
+      assert.deepEqual(events, [7, 'closed', 'disconnected']);
+    }
   }));

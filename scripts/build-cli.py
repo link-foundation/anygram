@@ -107,6 +107,17 @@ def smoke(binary: Path, root: Path) -> None:
     )
     account = ("--account", "work")
     require(run("auth", "status", *account)["configured"] is False, "Loaded local .env")
+    stream = ("listen", *account, "--stream", "--batches", "2")
+    require(
+        run(*stream, "--dry-run", code=2) == {"error": "invalid-input"},
+        "Accepted polling without pinned identity",
+    )
+    profile.write_text(profile.read_text() + "  identity 123\n")
+    require(run(*stream, "--dry-run")["dryRun"] is True, "Polling dry run failed")
+    require(
+        run(*stream, "--write", code=2) == {"error": "invalid-input"},
+        "Missing polling confirmation",
+    )
     send = ("send", *account, "--chat", "123", "--text", "private")
     require(run(*send, "--dry-run")["dryRun"] is True, "Failed dry run")
     require(run(*send, code=2) == {"error": "invalid-input"}, "Missing write guard")

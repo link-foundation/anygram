@@ -1,3 +1,4 @@
+import { listen, outputRows } from './stream.js';
 import { userAction } from './user-peer.js';
 import { botReceipt } from './receipt.js';
 import {
@@ -44,6 +45,21 @@ async function readProfile(home, o, signal) {
   return profile;
 }
 
+function applyProfile(o, profile, emit) {
+  o.role = profile.role;
+  o.identity = profile.identity;
+  if (o.stream) {
+    requireOption(
+      profile.backend === 'native' && (o.dryRun || typeof emit === 'function')
+    );
+    requireOption(o.batches === undefined || o.identity);
+    o.emit = emit;
+  }
+  if (!o.explicitFormat) {
+    o.format = profile.format ?? 'lino';
+  }
+}
+
 function act(client, o, signal) {
   const options = { signal, limit: o.limit };
   const sending =
@@ -54,8 +70,14 @@ function act(client, o, signal) {
       o.role === 'bot'
         ? bot('getChat', { chat_id: o.chat })
         : client.getEntity(o.chat, { signal }),
-    dialogs: () => client.getDialogs(options),
-    history: () => client.getMessages(o.chat, options),
+    dialogs: () =>
+      o.stream
+        ? outputRows(
+            client.iterDialogs({ ...options, pageSize: 16, maxPages: 100 }),
+            o,
+            signal
+          )
+        : client.getDialogs(options),
     send: () => client.sendMessage(o.chat, o.text, sending),
     reply: () =>
       client.sendMessage(o.chat, o.text, {
@@ -73,8 +95,7 @@ function act(client, o, signal) {
     upload: () =>
       client.sendFile(o.chat, { file: new InputFile(o.file), ...sending }),
     download: () => download(client, o, signal),
-    listen: () =>
-      bot('getUpdates', { limit: o.limit, timeout: 20, ...o.filter }),
+    listen: () => listen(client, o, signal),
     'webhook info': async () => webhookInfo(await bot('getWebhookInfo', {})),
     'webhook set': () =>
       webhookChange(bot('setWebhook', { ...o.target, ...o.filter })),
@@ -109,6 +130,7 @@ export async function runCommand(
     env = process.env,
     stdin = process.stdin,
     signal = new globalThis.AbortController().signal,
+    emit,
     create = createClient,
     helper = runHelper,
   } = {}
@@ -120,11 +142,7 @@ export async function runCommand(
   }
   const home = env.ANYGRAM_HOME ?? join(homedir(), '.anygram', 'profiles');
   const profile = await readProfile(home, o, signal);
-  o.role = profile.role;
-  o.identity = profile.identity;
-  if (!o.explicitFormat) {
-    o.format = profile.format ?? 'lino';
-  }
+  applyProfile(o, profile, emit);
   const web = checkRoute(profile, o);
   const key = `ANYGRAM_${o.account.toUpperCase().replaceAll('-', '_')}_`;
   o.filter = updateFilter(o);
@@ -166,7 +184,7 @@ export async function runCommand(
     create,
     key,
   });
-  return { format: o.format, value };
+  return o.stream ? { streamed: true } : { format: o.format, value };
 }
 
 async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
@@ -275,7 +293,12 @@ function describe(o) {
           'account WEBHOOK_SECRET',
           '--allowed-updates',
         ],
-        listen: ['--allowed-updates with --write'],
+        listen: [
+          '--once [--stream] or --stream --batches 1..100 --write --confirm with identity',
+          '--allowed-updates with --write',
+        ],
+        dialogs: ['--stream'],
+        history: ['--stream'],
         download: ['bot --file', 'user --chat --message'],
       },
     };

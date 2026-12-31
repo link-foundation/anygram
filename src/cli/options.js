@@ -5,6 +5,7 @@ import { checkDocument, Parser } from 'links-notation';
 
 const strings = [
   'allowed-updates',
+  'batches',
   'account',
   'backend',
   'format',
@@ -20,7 +21,15 @@ const strings = [
   'key',
   'topic',
 ];
-const flags = ['once', 'dry-run', 'write', 'confirm', 'help', 'stdin'];
+const flags = [
+  'stream',
+  'once',
+  'dry-run',
+  'write',
+  'confirm',
+  'help',
+  'stdin',
+];
 const options = new Set([...strings, ...flags]);
 export const commands = {
   help: ['any'],
@@ -114,8 +123,7 @@ export function argumentsOf(args) {
   });
   const command = parsed.help ? 'help' : parsed.positionals.join(' ') || 'help';
   requireOption(Object.hasOwn(commands, command));
-  const [role, ...required] =
-    command === 'download' ? downloadOptions(parsed) : commands[command];
+  const [role, ...required] = commandOptions(command, parsed);
   const format = parsed.format ?? 'lino';
   requireOption(['lino', 'json'].includes(format));
   requireOption(!parsed.write || !parsed.dryRun);
@@ -135,7 +143,18 @@ export function argumentsOf(args) {
     required
   );
 }
-function downloadOptions(parsed) {
+function commandOptions(command, parsed) {
+  if (parsed.stream) {
+    requireOption(['listen', 'history', 'dialogs'].includes(command));
+  }
+  if (parsed.batches !== undefined) {
+    requireOption(command === 'listen' && !parsed.once && parsed.stream);
+    requireOption(/^(?:[1-9]\d?|100)$/.test(parsed.batches));
+    return ['bot', 'confirm'];
+  }
+  if (command !== 'download') {
+    return commands[command];
+  }
   if (parsed.file !== undefined) {
     requireOption(parsed.chat === undefined && parsed.message === undefined);
     return ['bot', 'write', 'output', 'file'];
