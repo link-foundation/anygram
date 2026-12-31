@@ -91,6 +91,11 @@ func (r *request) checkPart(field string, part *multipart.Part) (bool, bool) {
 	if !ok && r.method == "deleteChatStickerSet" && field == "sticker_set_name" && len(actual) == 0 {
 		return true, true
 	}
+	// v1.33.0 encodes an absent optional chat_id as literal "null".
+	// Telegram selects the default menu only when this field is omitted.
+	if !ok && r.method == "getChatMenuButton" && field == "chat_id" && string(actual) == "null" {
+		return true, true
+	}
 	if !ok || !sameField(value, string(actual)) {
 		return false, false
 	}

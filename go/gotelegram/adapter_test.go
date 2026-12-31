@@ -89,3 +89,37 @@ func TestStickerDeletionForm(t *testing.T) {
 	}
 	t.Logf("direct %q, checked %q", forms[0].Encode(), forms[1].Encode())
 }
+
+// Omitted chat_id selects the default menu across all private chats.
+func TestDefaultMenu(t *testing.T) {
+	var forms []url.Values
+	transport := sdktest.Transport(func(req *http.Request) (*http.Response, error) {
+		defer req.Body.Close()
+		if req.Body != http.NoBody && req.ContentLength != 0 {
+			defer sdktest.ParseFields(t, req)()
+		}
+		forms = append(forms, req.PostForm)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"ok":true,"result":{"type":"default"}}`))}, nil
+	})
+	direct, err := bot.New("1:fixture", bot.WithSkipGetMe(), bot.WithHTTPClient(time.Second, transport))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = direct.GetChatMenuButton(t.Context(), &bot.GetChatMenuButtonParams{}); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("direct %q", forms[0].Encode())
+	checked, err := NewMethods("1:fixture", transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = checked.GetChatMenuButton(t.Context(), map[string]any{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = checked.GetChatMenuButton(t.Context(), map[string]any{"chat_id": 7}); err != nil {
+		t.Fatal(err)
+	}
+	if len(forms) != 3 || len(forms[1]) != 0 || forms[2].Encode() != "chat_id=7" {
+		t.Fatal(forms)
+	}
+}

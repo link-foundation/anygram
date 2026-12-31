@@ -25,6 +25,10 @@ func (r *request) params(t reflect.Type) (reflect.Value, error) {
 		}
 		text, ok := r.fields[name]
 		if !ok {
+			// Optional in Bot API 10.5, missing omitempty in SDK v1.33.0.
+			if r.method == "getChatMenuButton" && name == "chat_id" {
+				continue
+			}
 			if f.Type.Kind() == reflect.Interface && !strings.Contains(options, "omitempty") {
 				return p, anygram.ErrInvalid
 			}
