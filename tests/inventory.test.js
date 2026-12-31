@@ -23,6 +23,7 @@ const counts = {
   tdlib: { method: 1147, type: 2402 },
   mtproto: { method: 936, constructor: 1872 },
   routes: { module: 79, site: 3219 },
+  'route-cases': { route: 459 },
   discovery: { query: 11, candidate: 4995 },
   registries: { query: 37, candidate: 3205 },
   candidates: { repository: 79 },
