@@ -1,4 +1,5 @@
 import { it } from 'test-anywhere';
+import { RpcOperations } from '../src/operations.js';
 import assert from 'node:assert/strict';
 import {
   chmod,
@@ -233,7 +234,19 @@ it('checks native user identity before saving a login or using a session', () =>
               _: 'inputPeerUser',
               access_hash: 2n,
             }),
-            sendMessage: () => sends.push('send'),
+            sendMessage() {
+              sends.push('send');
+              return { _: 'updateShortSentMessage', id: 8, out: true };
+            },
+            getMessages: async () => [
+              {
+                _: 'message',
+                id: 8,
+                peer_id: { _: 'peerUser', user_id: 1n },
+                message: 'test',
+                out: true,
+              },
+            ],
           });
         },
       });
@@ -416,4 +429,167 @@ it('resolves a signed dialog ID once and checks deletion acknowledgement', () =>
         { type: 'MESSAGE_MISMATCH' }
       );
     }
+  }));
+
+it('accepts only a correlated, matching user write without replay', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const sent = { ...original, id: 8, out: true, message: 'test' };
+    const reply = { _: 'messageReplyHeader', reply_to_msg_id: 7 };
+    const document = {
+      _: 'messageMediaDocument',
+      document: { _: 'document', id: 11n },
+    };
+    const mapping = (randomId) => ({
+      _: 'updateMessageID',
+      id: 8,
+      random_id: randomId,
+    });
+    const updated = (message) => ({ _: 'updateNewMessage', message });
+    const edited = (message) => ({ _: 'updateEditMessage', message });
+    const short = { _: 'updateShortSentMessage', id: 8, out: true };
+    const updates = (...items) => ({ _: 'updates', updates: items });
+    const edit = { ...sent, id: 7 };
+    const cases = [
+      ['send', true, (id) => updates(mapping(id), updated(sent))],
+      ['send', true, () => short, sent],
+      ['send', false, () => short, { ...sent, out: false }],
+      [
+        'send',
+        false,
+        () => short,
+        { ...sent, peer_id: { _: 'peerChannel', channel_id: 9n } },
+      ],
+      ['send', false, (id) => updates(mapping(id + 1n), updated(sent))],
+      ['send', false, (id) => updates(mapping(id), mapping(id), updated(sent))],
+      [
+        'send',
+        false,
+        (id) => updates(mapping(id), updated({ ...sent, message: 'other' })),
+      ],
+      ['send', false, () => ({ ...short, out: false }), sent],
+      [
+        'reply',
+        true,
+        (id) => updates(mapping(id), updated({ ...sent, reply_to: reply })),
+      ],
+      ['reply', false, (id) => updates(mapping(id), updated(sent))],
+      [
+        'reply',
+        false,
+        () => short,
+        { ...sent, reply_to: { ...reply, reply_to_msg_id: 6 } },
+      ],
+      [
+        'reply',
+        false,
+        () => short,
+        {
+          ...sent,
+          reply_to: {
+            ...reply,
+            reply_to_peer_id: { _: 'peerChat', chat_id: 9n },
+          },
+        },
+      ],
+      ['edit', true, () => updates(edited(edit))],
+      ['edit', false, () => updates(edited(sent))],
+      ['edit', false, () => updates(edited({ ...edit, message: 'other' }))],
+      ['upload', true, () => short, { ...sent, message: '', media: document }],
+      ['upload', false, () => short, sent],
+    ];
+    for (const [command, accept, receipt, after] of cases) {
+      let writes = 0;
+      const submit = (peer, { randomId }) => {
+        assert.deepEqual(peer, target);
+        writes++;
+        return receipt(randomId);
+      };
+      const create = nativeUser({
+        getInputEntity: async () => target,
+        getMessages: async (peer, { ids }) => {
+          assert.deepEqual(peer, target);
+          return [ids[0] === 7 ? original : after];
+        },
+        sendMessage: (peer, text, options) => submit(peer, options),
+        sendFile: submit,
+        editMessage: submit,
+      });
+      const args = [
+        command,
+        '--write',
+        '--chat',
+        '@target',
+        ...(command === 'upload'
+          ? ['--file', 'example.txt']
+          : ['--text', 'test']),
+      ];
+      if (['reply', 'edit'].includes(command)) {
+        args.push('--message', '7');
+      }
+      const attempt = run(args, undefined, create);
+      if (accept) {
+        await attempt;
+      } else {
+        await assert.rejects(attempt, { type: 'MESSAGE_MISMATCH' });
+      }
+      assert.equal(writes, 1);
+    }
+  }));
+
+it('correlates a native reply through the actual MTProto request builder', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const peer = { _: 'peerChat', chat_id: 1007n };
+    const requests = [];
+    const rpc = new RpcOperations(async ({ method, params }) => {
+      requests.push(method);
+      if (method === 'messages.getMessages') {
+        assert.deepEqual(params.id, [{ _: 'inputMessageID', id: 7 }]);
+        return {
+          _: 'messages.messages',
+          messages: [{ ...original, peer_id: peer }],
+        };
+      }
+      assert.equal(method, 'messages.sendMessage');
+      assert.deepEqual(params.peer, { _: 'inputPeerChat', chat_id: 1007n });
+      assert.equal(params.reply_to.reply_to_msg_id, 7);
+      assert.equal(typeof params.random_id, 'bigint');
+      return {
+        _: 'updates',
+        updates: [
+          { _: 'updateMessageID', id: 8, random_id: params.random_id },
+          {
+            _: 'updateNewMessage',
+            message: {
+              _: 'message',
+              out: true,
+              id: 8,
+              peer_id: peer,
+              message: params.message,
+              reply_to: { _: 'messageReplyHeader', reply_to_msg_id: 7 },
+            },
+          },
+        ],
+      };
+    });
+    rpc.getMe = async () => signedIn;
+    await run(
+      [
+        'reply',
+        '--chat',
+        '-1007',
+        '--message',
+        '7',
+        '--text',
+        'hello',
+        '--write',
+      ],
+      undefined,
+      () => ({ withConnection: (task) => task(rpc) })
+    );
+    assert.deepEqual(requests, [
+      'messages.getMessages',
+      'messages.sendMessage',
+    ]);
   }));

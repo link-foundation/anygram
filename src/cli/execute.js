@@ -46,6 +46,8 @@ async function readProfile(home, o, signal) {
 
 function act(client, o, signal) {
   const options = { signal, limit: o.limit };
+  const sending =
+    o.role === 'user' ? { signal, randomId: o.randomId } : { signal };
   const bot = (method, params) => client.callBotApi(method, params, { signal });
   const actions = {
     lookup: () =>
@@ -54,10 +56,10 @@ function act(client, o, signal) {
         : client.getEntity(o.chat, { signal }),
     dialogs: () => client.getDialogs(options),
     history: () => client.getMessages(o.chat, options),
-    send: () => client.sendMessage(o.chat, o.text, { signal }),
+    send: () => client.sendMessage(o.chat, o.text, sending),
     reply: () =>
       client.sendMessage(o.chat, o.text, {
-        signal,
+        ...sending,
         ...(o.role === 'bot'
           ? { reply_parameters: { message_id: o.message } }
           : { replyTo: o.message }),
@@ -69,7 +71,7 @@ function act(client, o, signal) {
         ? bot('deleteMessage', { chat_id: o.chat, message_id: o.message })
         : client.deleteMessages(o.chat, [o.message], { signal }),
     upload: () =>
-      client.sendFile(o.chat, { file: new InputFile(o.file), signal }),
+      client.sendFile(o.chat, { file: new InputFile(o.file), ...sending }),
     download: () => download(client, o, signal),
     listen: () =>
       bot('getUpdates', { limit: o.limit, timeout: 20, ...o.filter }),
