@@ -1,4 +1,4 @@
-import { Parser } from 'links-notation';
+import { ParseError, Parser } from 'links-notation';
 import { readTextFile } from '../src/storage.js';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -50,7 +50,15 @@ function inputRows(input) {
   ) {
     return tokens.map((id) => ({ id, values: [] }));
   }
-  return parser.parse(input);
+  try {
+    return parser.parse(input);
+  } catch (error) {
+    if (!(error instanceof ParseError)) {
+      throw error;
+    }
+  }
+  // The parser includes the source line and may expose a private invite.
+  throw new SyntaxError('Parse error in follow input');
 }
 
 /** Parse follow's Links Notation or ordinary URL input, retaining every row. */
