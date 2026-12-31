@@ -60,6 +60,7 @@ async function dispatch(call) {
   const receipts = JSON.parse(
     await readFile('contracts/outgoing.json', 'utf8')
   );
+  receipts.push(...JSON.parse(await readFile('contracts/lookup.json', 'utf8')));
   for (const line of rows) {
     const [name, kind, ...required] = line.trim().split(' ');
     const params = Object.fromEntries(required.map((key) => [key, '🙂']));
@@ -105,7 +106,9 @@ async function receipts(call) {
   }
   const outgoing = await corpus('outgoing.json');
   assert.equal(outgoing.length, 74);
-  for (const row of [...edits, ...outgoing]) {
+  const lookups = JSON.parse(await readFile('contracts/lookup.json', 'utf8'));
+  assert.equal(lookups.length, 19);
+  for (const row of [...edits, ...outgoing, ...lookups]) {
     await call(...row);
   }
 }

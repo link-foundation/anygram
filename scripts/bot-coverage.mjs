@@ -62,6 +62,7 @@ async function named(state, test, dispatch = test) {
     'send.json',
     'edit.json',
     'outgoing.json',
+    'lookup.json',
   ]) {
     assert.ok(evidence.includes(fixture), test);
   }
@@ -146,11 +147,24 @@ export async function botCoverage(methods) {
     ),
     new Set(outgoing)
   );
+  const lookups = [
+    'getChat',
+    'getChatMember',
+    'getBusinessConnection',
+    'getFile',
+  ];
+  const answers = JSON.parse(await read('contracts/lookup.json'));
+  for (const status of ['ok', 'uncertain']) {
+    assert.deepEqual(
+      new Set(answers.filter((row) => row[3] === status).map(([name]) => name)),
+      new Set(lookups)
+    );
+  }
   const lines = [
     'matrix 1 bot-api 10.5 bot',
     `named-suite: operations contracts/bot-methods.lino ${methods.size}`,
     'checked-pair: validation getMe sendMessage contracts/bot-wire.json',
-    `checked-named: validation checked-pair ${edits.join(' ')} contracts/edit.json ${outgoing.join(' ')} contracts/outgoing.json`,
+    `checked-named: validation checked-pair ${edits.join(' ')} contracts/edit.json ${outgoing.join(' ')} contracts/outgoing.json ${lookups.join(' ')} contracts/lookup.json`,
     'columns language repository evidence distinct inventory gap checked unchecked live applicability',
   ];
   const union = new Set();
@@ -175,7 +189,7 @@ export async function botCoverage(methods) {
       backend: route[3],
       version: 'checkout',
       methods,
-      receipts: [...edits, ...outgoing],
+      receipts: [...edits, ...outgoing, ...lookups],
       lines,
       syntax: new Set(),
       covered: new Set(),

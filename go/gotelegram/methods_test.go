@@ -119,7 +119,11 @@ func check(t *testing.T, fields []string) {
 	switch name {
 	case "getChatMenuButton":
 		response = `{"type":"commands"}`
-	case "getBusinessConnection", "savePreparedInlineMessage", "savePreparedKeyboardButton", "stopPoll":
+	case "getBusinessConnection":
+		response = `{"id":"🙂"}`
+	case "getFile":
+		response = `{"file_id":"🙂","file_unique_id":"u"}`
+	case "savePreparedInlineMessage", "savePreparedKeyboardButton", "stopPoll":
 		response = `{"id":"opaque"}`
 	case "getChatMember":
 		response = `{"status":"member","user":{"id":1}}`

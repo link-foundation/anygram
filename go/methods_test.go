@@ -111,6 +111,15 @@ func (b backend) checkMethods(t *testing.T) {
 			params["message_id"] = float64(7)
 		}
 		switch name {
+		case "getChat":
+			params["chat_id"] = "1"
+		case "getChatMember":
+			params["user_id"] = float64(1)
+			response = `{"status":"member","user":{"id":1}}`
+		case "getBusinessConnection":
+			response = `{"id":"🙂"}`
+		case "getFile":
+			response = `{"file_id":"🙂","file_unique_id":"u"}`
 		case "copyMessage", "forwardMessage":
 			params["message_id"] = float64(4)
 		case "copyMessages", "forwardMessages":
@@ -265,6 +274,12 @@ func TestNamedEdit(t *testing.T) {
 		t.Fatal(err, len(outgoing))
 	}
 	cases = append(cases, outgoing...)
+	data, err = os.ReadFile("testdata/lookup.json")
+	var lookups [][]json.RawMessage
+	if err != nil || json.Unmarshal(data, &lookups) != nil || len(lookups) != 19 {
+		t.Fatal(err, len(lookups))
+	}
+	cases = append(cases, lookups...)
 	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego"} {
 		t.Run(string(b), func(t *testing.T) {
 			var response string

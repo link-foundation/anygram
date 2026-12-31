@@ -122,19 +122,36 @@ fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
 }
 
 fn check_chat(params: &Value, item: &Value) -> Result<(), Error> {
-    let peer = &item["chat"];
+    if item["business_connection_id"] != params["business_connection_id"] {
+        return Err(Error::Response);
+    }
+    check_peer(&params["chat_id"], &item["chat"], false)
+}
+
+fn check_peer(target: &Value, peer: &Value, aliases: bool) -> Result<(), Error> {
     let id = peer["id"]
         .as_i64()
         .filter(|id| *id != 0)
         .ok_or(Error::Response)?;
-    let matches = match params["chat_id"].as_str() {
-        Some(target) if target.starts_with('@') => peer["username"]
-            .as_str()
-            .is_some_and(|name| !name.is_empty() && name.eq_ignore_ascii_case(&target[1..])),
+    if !portable::valid_bot_id(id.saturating_abs()) {
+        return Err(Error::Response);
+    }
+    let matches = match target.as_str() {
+        Some(target) if target.starts_with('@') => {
+            let matches = |v: &Value| {
+                v.as_str()
+                    .is_some_and(|name| !name.is_empty() && name.eq_ignore_ascii_case(&target[1..]))
+            };
+            matches(&peer["username"])
+                || (aliases
+                    && peer["active_usernames"]
+                        .as_array()
+                        .is_some_and(|names| names.iter().any(matches)))
+        }
         Some(target) => target == id.to_string(),
-        None => params["chat_id"].as_i64() == Some(id),
+        None => target.as_i64() == Some(id),
     };
-    if !matches || item["business_connection_id"] != params["business_connection_id"] {
+    if !matches {
         return Err(Error::Response);
     }
     Ok(())

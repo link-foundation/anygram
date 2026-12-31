@@ -39,7 +39,7 @@ func sameField(a, b json.RawMessage) bool {
 
 func matchesChat(peer messageFields, target json.RawMessage) bool {
 	var id int64
-	if json.Unmarshal(peer["id"], &id) != nil || id == 0 {
+	if json.Unmarshal(peer["id"], &id) != nil || !(ValidBotId(id) || ValidBotId(-id)) || absent(target) {
 		return false
 	}
 	raw := string(target)

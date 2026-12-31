@@ -139,6 +139,10 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200, json={"ok": True, "result": response})
 
         async with Bot("1:fixture", transport=httpx.MockTransport(send)) as bot:
+            lookups = json.loads(
+                (Path(__file__).parents[1] / "contracts/lookup.json").read_text()
+            )
+            self.assertEqual(len(lookups), 19)
             samples = {
                 n: (args, reply)
                 for n, args, reply, status in json.loads(
@@ -155,6 +159,13 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     "forwardMessages",
                 }
             }
+            samples.update(
+                {
+                    n: (args, reply)
+                    for n, args, reply, status in lookups
+                    if status == "ok"
+                }
+            )
             for line in rows:
                 name, kind, *keys = line.split()
                 operation = getattr(
@@ -215,6 +226,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(len(outgoing), 74)
             edits.extend(outgoing)
+            edits.extend(lookups)
             for name, params, response, status in edits:
                 operation = getattr(
                     bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)

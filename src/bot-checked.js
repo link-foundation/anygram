@@ -1,5 +1,6 @@
 import {
   addressedSend,
+  matchesPeer,
   transferCount,
   completeTransfer,
   checkSentMessage,
@@ -26,6 +27,31 @@ export function checkedBotIdentity(me) {
     });
   }
   return me;
+}
+
+function validLookup(name, params, value) {
+  switch (name) {
+    case 'getChat':
+      return matchesPeer(value, params.chat_id, true);
+    case 'getChatMember':
+      return (
+        Number.isSafeInteger(value.user?.id) &&
+        validBotId(value.user.id) &&
+        value.user.id === params.user_id
+      );
+    case 'getBusinessConnection':
+      return (
+        typeof value.id === 'string' &&
+        value.id.length > 0 &&
+        value.id === params.business_connection_id
+      );
+    case 'getFile':
+      return [value.file_id, value.file_unique_id].every(
+        (id) => typeof id === 'string' && id.length > 0
+      );
+    default:
+      return true;
+  }
 }
 
 function resultKind(value) {
@@ -85,9 +111,10 @@ for (const binding of bindings) {
     if (album) {
       requireAlbum(payload.media);
     }
-    const result = await transports.get(this)(name, payload, options);
+    const result = await transports.get(this)(name, { ...payload }, options);
     if (
       !validBotResult(edit || Number(kind), resultKind(result)) ||
+      !validLookup(name, payload, result) ||
       (transfers > 0 && !completeTransfer(result, transfers))
     ) {
       throw new TelegramError('Bot API returned an unexpected result', {

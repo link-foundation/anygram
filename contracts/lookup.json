@@ -1,0 +1,110 @@
+[
+  [
+    "getChat",
+    { "chat_id": -1001234567890 },
+    { "id": -1001234567890, "type": "supergroup", "extension": true },
+    "ok"
+  ],
+  ["getChat", { "chat_id": "-1001234567890" }, { "id": -1001234567890 }, "ok"],
+  [
+    "getChat",
+    { "chat_id": "@Example" },
+    { "id": -123, "username": "example" },
+    "ok"
+  ],
+  [
+    "getChat",
+    { "chat_id": "@Alias" },
+    {
+      "id": -123,
+      "username": "example",
+      "active_usernames": ["example", "alias"]
+    },
+    "ok"
+  ],
+  [
+    "getChat",
+    { "chat_id": -1001234567890 },
+    { "id": -1001234567891 },
+    "uncertain"
+  ],
+  [
+    "getChat",
+    { "chat_id": "@Example" },
+    { "id": -123, "username": "unrelated", "title": "Example" },
+    "uncertain"
+  ],
+  [
+    "getChat",
+    { "chat_id": "@Example" },
+    { "id": 0, "username": "example" },
+    "uncertain"
+  ],
+  [
+    "getChat",
+    { "chat_id": "@Example" },
+    { "id": -4503599627370496, "username": "example" },
+    "uncertain"
+  ],
+  [
+    "getChatMember",
+    { "chat_id": -123, "user_id": 1234567891234 },
+    { "status": "member", "user": { "id": 1234567891234 } },
+    "ok"
+  ],
+  [
+    "getChatMember",
+    { "chat_id": -123, "user_id": 1 },
+    { "status": "left", "user": { "id": 1 } },
+    "ok"
+  ],
+  [
+    "getChatMember",
+    { "chat_id": -123, "user_id": 1 },
+    { "status": "member", "user": { "id": 2 } },
+    "uncertain"
+  ],
+  [
+    "getChatMember",
+    { "chat_id": -123, "user_id": 1 },
+    { "status": "administrator", "user": { "id": true } },
+    "uncertain"
+  ],
+  [
+    "getChatMember",
+    { "chat_id": -123, "user_id": 1 },
+    { "status": "creator", "id": 1 },
+    "uncertain"
+  ],
+  [
+    "getBusinessConnection",
+    { "business_connection_id": "abc-1" },
+    { "id": "abc-1", "is_enabled": false },
+    "ok"
+  ],
+  [
+    "getBusinessConnection",
+    { "business_connection_id": "abc-1" },
+    { "id": "ABC-1" },
+    "uncertain"
+  ],
+  [
+    "getBusinessConnection",
+    { "business_connection_id": "1" },
+    { "id": 1 },
+    "uncertain"
+  ],
+  [
+    "getFile",
+    { "file_id": "abc" },
+    { "file_id": "abc", "file_unique_id": "def" },
+    "ok"
+  ],
+  [
+    "getFile",
+    { "file_id": "abc" },
+    { "file_id": "abc", "file_unique_id": "" },
+    "uncertain"
+  ],
+  ["getFile", { "file_id": "abc" }, { "file_unique_id": "def" }, "uncertain"]
+]

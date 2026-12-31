@@ -34,6 +34,25 @@ fn kind(value: &Value) -> i64 {
     }
 }
 
+fn valid_lookup(name: &str, target: &Value, result: &Value) -> bool {
+    match name {
+        "getChat" => crate::check_peer(target, result, true).is_ok(),
+        "getChatMember" => {
+            result["user"]["id"]
+                .as_i64()
+                .is_some_and(crate::portable::valid_bot_id)
+                && result["user"]["id"] == *target
+        }
+        "getBusinessConnection" => {
+            result["id"].as_str().is_some_and(|id| !id.is_empty()) && result["id"] == *target
+        }
+        "getFile" => ["file_id", "file_unique_id"]
+            .iter()
+            .all(|key| result[*key].as_str().is_some_and(|id| !id.is_empty())),
+        _ => true,
+    }
+}
+
 fn edit_kind(fields: &Value) -> Result<i64, Error> {
     let inline = &fields["inline_message_id"];
     if !inline.is_null() && !inline.as_str().is_some_and(|s| !s.is_empty()) {
@@ -180,6 +199,12 @@ impl Methods<'_> {
         } else {
             None
         };
+        let target = match name {
+            "getChat" => params.fields["chat_id"].clone(),
+            "getChatMember" => params.fields["user_id"].clone(),
+            "getBusinessConnection" => params.fields["business_connection_id"].clone(),
+            _ => Value::Null,
+        };
         let result = match &mut self.0 {
             Route::Native(bot) => bot.request(name, params).await?,
             #[cfg(feature = "teloxide")]
@@ -188,6 +213,7 @@ impl Methods<'_> {
                 .map_err(crate::teloxide::failure)?,
         };
         if !valid_bot_result(category, kind(&result))
+            || !valid_lookup(name, &target, &result)
             || (transfers > 0 && !complete_transfer(&result, transfers))
         {
             return Err(Error::Response);

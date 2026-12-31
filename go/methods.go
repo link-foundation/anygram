@@ -52,6 +52,49 @@ func resultKind(raw json.RawMessage) int64 {
 	}
 }
 
+func validLookup(name string, fields messageFields, raw json.RawMessage) bool {
+	switch name {
+	case "getChat", "getChatMember", "getBusinessConnection", "getFile":
+	default:
+		return true
+	}
+	var item messageFields
+	if json.Unmarshal(raw, &item) != nil {
+		return false
+	}
+	var key string
+	switch name {
+	case "getChat":
+		if matchesChat(item, fields["chat_id"]) {
+			return true
+		}
+		var aliases []json.RawMessage
+		if json.Unmarshal(item["active_usernames"], &aliases) == nil {
+			for _, alias := range aliases {
+				item["username"] = alias
+				if matchesChat(item, fields["chat_id"]) {
+					return true
+				}
+			}
+		}
+		return false
+	case "getChatMember":
+		var user messageFields
+		var id int64
+		return json.Unmarshal(item["user"], &user) == nil && json.Unmarshal(user["id"], &id) == nil &&
+			ValidBotId(id) && sameField(user["id"], fields["user_id"])
+	case "getBusinessConnection":
+		return json.Unmarshal(item["id"], &key) == nil && key != "" && sameField(item["id"], fields["business_connection_id"])
+	default:
+		for _, field := range []string{"file_id", "file_unique_id"} {
+			if absent(item[field]) || json.Unmarshal(item[field], &key) != nil || key == "" {
+				return false
+			}
+		}
+		return true
+	}
+}
+
 func (a Methods) invoke(ctx context.Context, name string, kind int64, required string, params map[string]any) (json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -122,6 +165,7 @@ func (a Methods) invoke(ctx context.Context, name string, kind int64, required s
 		return nil, err
 	}
 	if !utf8.Valid(raw) || !json.Valid(raw) || (a.sdk != nil && !uniqueFields(raw)) || !ValidBotResult(expected, resultKind(bytes.TrimSpace(raw))) ||
+		!validLookup(name, fields, raw) ||
 		(transfers > 0 && !completeTransfer(bytes.TrimSpace(raw), transfers)) ||
 		(media != nil && !validAlbum(raw, fields, media)) ||
 		(edit && expected == 4 && !validEdited(raw, fields)) ||

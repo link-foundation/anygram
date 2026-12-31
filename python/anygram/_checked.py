@@ -4,6 +4,7 @@ from typing import Any
 from .portable import (
     server_message_id,
     valid_album_size,
+    valid_bot_id,
     valid_bot_result,
     valid_edit_target,
     valid_message_batch_size,
@@ -38,18 +39,55 @@ def _addressed(params: dict[str, Any]) -> bool:
     return True
 
 
+def _matches_chat(peer: Any, target: Any, aliases: bool = False) -> bool:
+    if (
+        not isinstance(peer, dict)
+        or type(peer.get("id")) is not int
+        or not valid_bot_id(abs(peer["id"]))
+    ):
+        return False
+    if isinstance(target, str) and target.startswith("@"):
+        username = target[1:].lower()
+        names = [peer.get("username")]
+        if aliases and isinstance(peer.get("active_usernames"), list):
+            names.extend(peer["active_usernames"])
+        return bool(username) and any(
+            isinstance(n, str) and n.lower() == username for n in names
+        )
+    return type(target) in (int, str) and str(target) == str(peer["id"])
+
+
 def _peer(item: dict[str, Any], params: dict[str, Any]) -> bool:
-    peer = item.get("chat")
-    if not isinstance(peer, dict) or type(peer.get("id")) is not int or not peer["id"]:
-        return False
-    chat_id = params["chat_id"]
-    if isinstance(chat_id, str) and chat_id.startswith("@"):
-        username = peer.get("username")
-        if not isinstance(username, str) or username.lower() != chat_id[1:].lower():
+    return _matches_chat(item.get("chat"), params["chat_id"]) and item.get(
+        "business_connection_id"
+    ) == params.get("business_connection_id")
+
+
+def _lookup(name: str, params: dict[str, Any], result: Any) -> bool:
+    if name == "getChat":
+        return _matches_chat(result, params["chat_id"], aliases=True)
+    if name == "getChatMember":
+        user = result.get("user")
+        if not isinstance(user, dict) or type(user.get("id")) is not int:
             return False
-    elif str(chat_id) != str(peer["id"]):
-        return False
-    return item.get("business_connection_id") == params.get("business_connection_id")
+        return (
+            valid_bot_id(user["id"])
+            and type(params["user_id"]) is int
+            and user["id"] == params["user_id"]
+        )
+    if name == "getBusinessConnection":
+        key = result.get("id")
+        return (
+            isinstance(key, str)
+            and bool(key)
+            and key == params["business_connection_id"]
+        )
+    if name == "getFile":
+        return all(
+            isinstance(result.get(k), str) and result[k]
+            for k in ("file_id", "file_unique_id")
+        )
+    return True
 
 
 def _edit_kind(params: dict[str, Any]) -> int:
@@ -185,9 +223,10 @@ class Checked:
             or not all(isinstance(row, dict) for row in media)
         ):
             raise ValueError("Expected two to ten album items")
-        result = await self._send(name, params)
+        result = await self._send(name, params.copy())
         if (
             not valid_bot_result(expected, _kind(result))
+            or not _lookup(name, params, result)
             or (transfers and not _complete_transfer(result, transfers))
             or (album and not _album(result, params))
             or (edit and expected == 4 and not _edited(result, params))

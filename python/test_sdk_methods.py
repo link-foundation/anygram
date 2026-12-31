@@ -143,6 +143,10 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
             [{}],
             True,
         ]
+        lookups = json.loads(
+            (Path(__file__).parents[1] / "contracts/lookup.json").read_text()
+        )
+        self.assertEqual(len(lookups), 19)
         samples = {
             n: (args, reply)
             for n, args, reply, status in json.loads(
@@ -159,6 +163,9 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
                 "forwardMessages",
             }
         }
+        samples.update(
+            {n: (args, reply) for n, args, reply, status in lookups if status == "ok"}
+        )
         for row in rows:
             await asyncio.sleep(0)
             name, kind, *keys = row.split()
@@ -225,6 +232,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(outgoing), 74)
         edits.extend(outgoing)
+        edits.extend(lookups)
         for name, params, wire.result, status in edits:
             call = operation(name)
             if status == "ok":

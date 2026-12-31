@@ -52,7 +52,11 @@ fn params(name: &str, kind: &str, keys: &[&str]) -> Value {
     if kind == "7" {
         args["chat_id"] = json!("1");
     }
-    if matches!(name, "copyMessage" | "forwardMessage") {
+    if name == "getChat" {
+        args["chat_id"] = json!("1");
+    } else if name == "getChatMember" {
+        args["user_id"] = json!(1);
+    } else if matches!(name, "copyMessage" | "forwardMessage") {
         args["message_id"] = json!(4);
     } else if matches!(name, "copyMessages" | "forwardMessages") {
         args["message_ids"] = json!([4]);
@@ -155,6 +159,12 @@ async fn bot_methods(sdk: bool) {
         } else {
             replies[row[1].parse::<usize>().unwrap()].clone()
         };
+        match row[0] {
+            "getChatMember" => return json!({"status":"member","user":{"id":1}}),
+            "getBusinessConnection" => return json!({"id":"🙂"}),
+            "getFile" => return json!({"file_id":"🙂","file_unique_id":"u"}),
+            _ => {}
+        }
         if matches!(row[0], "copyMessages" | "forwardMessages") {
             return json!([{"message_id":9}]);
         }
@@ -196,8 +206,10 @@ async fn bot_methods(sdk: bool) {
             assert_eq!(methods.exercise(row[0], partial).await, Err(Error::Invalid));
         }
         assert_eq!(
-            methods.exercise(row[0], args.clone()).await.unwrap(),
-            response(&row)
+            methods.exercise(row[0], args.clone()).await,
+            Ok(response(&row)),
+            "{}",
+            row[0]
         );
         assert_eq!(methods.exercise(row[0], args).await, Err(Error::Response));
     }
@@ -360,7 +372,10 @@ async fn edits(sdk: bool) {
     let outgoing: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/outgoing.json")).unwrap();
     assert_eq!(outgoing.len(), 74);
-    let rows: Vec<_> = rows.into_iter().chain(outgoing).collect();
+    let lookups: Vec<(String, Value, Value, String)> =
+        serde_json::from_str(include_str!("../tests/lookup.json")).unwrap();
+    assert_eq!(lookups.len(), 19);
+    let rows: Vec<_> = rows.into_iter().chain(outgoing).chain(lookups).collect();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();

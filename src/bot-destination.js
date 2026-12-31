@@ -1,6 +1,7 @@
 import { TelegramError } from './errors.js';
 import {
   serverMessageId,
+  validBotId,
   validEditTarget,
   validMessageBatchSize,
 } from './portable.js';
@@ -22,17 +23,23 @@ export function addressedSend(params) {
   return botTextParams(params);
 }
 
-function matchesPeer(peer, id) {
-  if (!Number.isSafeInteger(peer?.id) || !peer.id) {
+export function matchesPeer(peer, id, aliases = false) {
+  if (!Number.isSafeInteger(peer?.id) || !validBotId(Math.abs(peer.id))) {
     return false;
   }
   if (typeof id === 'string' && id.startsWith('@')) {
+    const target = id.slice(1).toLowerCase();
+    const matches = (name) =>
+      typeof name === 'string' && name.toLowerCase() === target;
     return (
-      typeof peer.username === 'string' &&
-      peer.username.toLowerCase() === id.slice(1).toLowerCase()
+      target.length > 0 &&
+      (matches(peer.username) ||
+        (aliases &&
+          Array.isArray(peer.active_usernames) &&
+          peer.active_usernames.some(matches)))
     );
   }
-  return String(peer.id) === String(id);
+  return peer.id === id || String(peer.id) === id;
 }
 
 function matchesRoute(message, params) {
