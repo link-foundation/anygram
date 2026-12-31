@@ -76,12 +76,14 @@ for (const [style, Vendor, methods] of [
   it(`uses the same reply lookup and cache sequence as actual ${style} message models`, async () => {
     const vendor = sdkMessage(Vendor);
     const requests = [];
+    const original = sdkMessage(Vendor).message;
+    original.id = 3;
     vendor.message.client.getMessages = async (_peer, options) => {
       requests.push(options.ids);
-      return requests.length === 1 ? [] : [vendor.message];
+      return requests.length === 1 ? [] : [original];
     };
-    assert.equal(await vendor.message.getReplyMessage(), vendor.message);
-    assert.equal(await vendor.message.getReplyMessage(), vendor.message);
+    assert.equal(await vendor.message.getReplyMessage(), original);
+    assert.equal(await vendor.message.getReplyMessage(), original);
     const { message, calls } = await ownedMessage(
       style,
       messagePage(),
@@ -90,11 +92,12 @@ for (const [style, Vendor, methods] of [
         messages:
           params.id[0]._ === 'inputMessageReplyTo'
             ? []
-            : messagePage().messages,
+            : [{ ...messagePage().messages[0], id: 3 }],
       })
     );
-    await message.getReplyMessage();
-    await message.getReplyMessage();
+    const reply = await message.getReplyMessage();
+    assert.equal(reply.id, 3);
+    assert.equal(await message.getReplyMessage(), reply);
     assert.equal(calls.length, requests.length);
     assert.equal(requests[0].className, 'InputMessageReplyTo');
     assert.equal(requests[0].id, calls[0][1].id[0].id);

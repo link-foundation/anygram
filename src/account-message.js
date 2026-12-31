@@ -1,3 +1,4 @@
+import { samePeer } from './account-message-id.js';
 import { AccountFile } from './account-file.js';
 import { responseMessage } from './account-response.js';
 import { randomId } from './random.js';
@@ -223,15 +224,22 @@ class AccountMessage extends AccountPeerView {
       ...options,
       ids: { _: 'inputMessageReplyTo', id: this.id },
     });
-    if (reply && reply._ !== 'messageEmpty') {
-      state.reply = scope(this).wrap(reply, peer);
+    const original = this.replyTo.replyToPeerId ?? this.peerId;
+    const matches = (m) =>
+      m &&
+      m._ !== 'messageEmpty' &&
+      (!this.replyToMsgId || m.id === this.replyToMsgId) &&
+      samePeer(m.peer_id ?? m.peerId, original);
+    const origin = this.replyTo.replyToPeerId ?? peer;
+    if (matches(reply)) {
+      state.reply = scope(this).wrap(reply, origin);
     } else if (this.replyToMsgId) {
-      const [fallback] = await operations.getMessages(peer, {
+      const [fallback] = await operations.getMessages(origin, {
         ...options,
         ids: this.replyToMsgId,
       });
-      if (fallback && fallback._ !== 'messageEmpty') {
-        state.reply = scope(this).wrap(fallback, peer);
+      if (matches(fallback)) {
+        state.reply = scope(this).wrap(fallback, origin);
       }
     }
     return state.reply;
