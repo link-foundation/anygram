@@ -1,3 +1,4 @@
+import { parseBotJson } from './bot-json.js';
 import { checkedBotMethods } from './bot-checked.js';
 import { validProviderFailure } from './portable.js';
 import { journal } from './journal.js';
@@ -178,7 +179,7 @@ export class BotApi extends BotOperations {
         });
         let envelope;
         try {
-          envelope = JSON.parse(new globalThis.TextDecoder().decode(bytes));
+          envelope = parseBotJson(bytes);
         } catch {
           throw new TelegramError('Bot API returned invalid JSON', {
             code: response.status,

@@ -46,6 +46,23 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
 
+    async def test_wire_integers(self):
+        payloads = [
+            b'{"ok":true,"result":{"new":9007199254740993}}',
+            b'{"ok":true,"result":"\xff"}',
+            b'{"ok":true,"result":NaN}',
+            '{"ok":true,"result":true}'.encode("utf-16"),
+        ]
+
+        async def send(request):
+            return httpx.Response(200, content=payloads.pop(0))
+
+        async with Bot("1:fixture", transport=httpx.MockTransport(send)) as bot:
+            self.assertEqual(await bot.call("getMe"), {"new": 9007199254740993})
+            for _ in range(3):
+                with self.assertRaises(TelegramError):
+                    await bot.call("getMe")
+
     async def test_uploads(self):
         rows = json.loads(
             (Path(__file__).parents[1] / "contracts/upload.json").read_text()

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 var methodName = regexp.MustCompile("^[a-z][a-zA-Z0-9]+$")
@@ -136,7 +137,7 @@ func (c *Client) post(request context.Context, method, contentType string, body 
 func envelope(data []byte, status int) (json.RawMessage, error) {
 	invalid := &Error{Stage: "response", Ambiguous: true}
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil {
+	if !utf8.Valid(data) || json.Unmarshal(data, &fields) != nil {
 		return nil, invalid
 	}
 	if string(fields["ok"]) == "true" && status == 200 && fields["result"] != nil && fields["error_code"] == nil {

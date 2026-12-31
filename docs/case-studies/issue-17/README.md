@@ -45,7 +45,13 @@ All seven routes made 23 requests, with no duplicates. Missed updates are inappl
 
 At 6d08306, node-telegram-bot-api 2.1.0 returned a TelegramApiError with numeric errorCode 429 and string code ETELEGRAM. Anygram exposed only the string in its code field. This misclassified the event in remote rate-limit statistics despite retaining its retry timing. [Compatibility tests](../../../tests/bot-api-compatibility.test.js) require the numeric status, retry and migration fields, preserved cause and no reinterpretation of an unrelated transport failure. The fix in ce69202 is in Anygram. The SDK uses its documented error shape.
 
+### Unknown Bot API fields
+
+At c188f99, a raw update with an extension containing 9007199254740993 arrived as 9007199254740992 through the JS client and four webhook adapters. The standard decoder rounded the integer before the handler ran. JS and Go also accepted invalid UTF-8 inside an otherwise successful result. Python accepted NaN and auto-detected UTF-16. Reproduce using [the JS wire cases](../../../tests/bot-json.test.js), TestWireIntegers in Go, test_wire_integers in Python and wire_integers in Rust. Check strict UTF-8 decoding, original integer digits, malformed keys and refusal of already rounded middleware input. The [client guide](../../portable.md#native-bot-api-calls) describes the representations. SDKs that decode the response before returning control need separate checks.
+
 ### File boundaries
+
+Use the [multipart fixture](../../../contracts/upload.json) for all four clients. Inspect the fields and the exact bytes 00 FF 0D 0A in setChatPhoto, uploadStickerFile and sendMediaGroup. Python, Rust and Go also refuse empty uploads and filenames containing CRLF before any HTTP dispatch. These cases measure encoding only. Telegram file acceptance, server limits and production permissions need separate evidence.
 
 At b2cb79f the buffered JS download accepted two bytes for a four-byte file. It checked only a caller ceiling. The relative link builder also normalized encoded parent segments. [Both regressions](../../../tests/bot-file-links.test.js) failed with a missing rejection. A shared validator now rejects ambiguous relative paths before URL construction, and the reader checks the metadata size and HTTP length. The [package guide](../../portable.md#bounded-bot-file-downloads) explains caller ownership of partial writes. The offline controls cannot establish cloud availability, a content digest, or the completeness of a body with no advertised size.
 

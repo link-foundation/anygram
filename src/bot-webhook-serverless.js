@@ -1,3 +1,4 @@
+import { parseBotJson } from './bot-json.js';
 import {
   webhookHandler,
   webhookHeader,
@@ -8,7 +9,7 @@ import {
 
 function lambda(event, send) {
   return webhookHandler(
-    () => JSON.parse(event.body ?? '{}'),
+    () => parseBotJson(event.body ?? '{}'),
     event.headers['X-Telegram-Bot-Api-Secret-Token'] ??
       event.headers[webhookHeader],
     {

@@ -1,6 +1,7 @@
 """Bot API transport. Supply an httpx transport for isolated integration tests."""
 
 import json
+import math
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from time import monotonic_ns
@@ -47,9 +48,18 @@ class TelegramError(Exception):
         return "transport" if self.stage == "transport" else "invalid-response"
 
 
+def _finite(token: str) -> float:
+    number = float(token)
+    if not math.isfinite(number):
+        raise ValueError("Invalid JSON number")
+    return number
+
+
 def _result(data: bytes | bytearray, status: int) -> Any:
     try:
-        value = json.loads(data)
+        value = json.loads(
+            data.decode("utf-8"), parse_constant=_finite, parse_float=_finite
+        )
     except (ValueError, RecursionError):
         raise TelegramError("response") from None
     if not isinstance(value, dict):

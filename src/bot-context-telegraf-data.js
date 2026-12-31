@@ -1,3 +1,4 @@
+import { parseBotJson } from './bot-json.js';
 import { MessageReactions } from './bot-reactions.js';
 
 export function installTelegrafData(Type) {
@@ -10,7 +11,7 @@ export function installTelegrafData(Type) {
       }
       const { data, button_text } = ctx.message.web_app_data;
       return {
-        data: { json: () => JSON.parse(data), text: () => data },
+        data: { json: () => parseBotJson(data), text: () => data },
         button_text,
       };
     },

@@ -1,3 +1,4 @@
+import { parseBotJson, checkBotNumber } from './bot-json.js';
 import { joinBytes } from './bytes.js';
 
 export const webhookHeader = 'x-telegram-bot-api-secret-token';
@@ -7,7 +8,8 @@ export const webhookMode = Symbol('anygram.webhook');
 
 export function boundedWebhookUpdate(value, maxBytes) {
   if (
-    new globalThis.TextEncoder().encode(JSON.stringify(value)).length > maxBytes
+    new globalThis.TextEncoder().encode(JSON.stringify(value, checkBotNumber))
+      .length > maxBytes
   ) {
     throw new RangeError('Webhook body exceeds byte limit');
   }
@@ -66,9 +68,7 @@ export function fetchWebhookInput(request, maxBytes) {
           }
           chunks.push(value);
         }
-        return JSON.parse(
-          new globalThis.TextDecoder().decode(joinBytes(chunks, length))
-        );
+        return parseBotJson(joinBytes(chunks, length));
       } catch (error) {
         // Cancellation is best effort; preserve the parse/limit failure.
         void reader.cancel(error).catch(() => {});
@@ -110,11 +110,7 @@ export function nodeWebhookInput(request, maxBytes) {
   const end = () => {
     remove();
     try {
-      resolveRead(
-        JSON.parse(
-          new globalThis.TextDecoder().decode(joinBytes(chunks, length))
-        )
-      );
+      resolveRead(parseBotJson(joinBytes(chunks, length)));
     } catch (reason) {
       rejectRead(reason);
     }

@@ -220,6 +220,15 @@ impl Bot {
 mod tests {
     use super::*;
     #[test]
+    fn wire_integers() {
+        let value = result(200, br#"{"ok":true,"result":{"new":9007199254740993}}"#).unwrap();
+        assert_eq!(value["new"].as_i64(), Some(9007199254740993));
+        assert_eq!(
+            result(200, b"{\"ok\":true,\"result\":\"\xff\"}"),
+            Err(Error::Response)
+        );
+    }
+    #[test]
     fn error_envelopes() {
         let rows: Vec<(u16, Value, String, i64)> =
             serde_json::from_str(include_str!("../tests/envelopes.json")).unwrap();

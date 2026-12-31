@@ -1,3 +1,4 @@
+import { parseBotJson } from './bot-json.js';
 import { nextOffset, stalePollOffset } from './portable.js';
 import { recovery } from './recovery.js';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -571,7 +572,7 @@ export function webhookCallback(
         chunks.push(chunk);
       }
       const bytes = joinBytes(chunks, length);
-      update = JSON.parse(new globalThis.TextDecoder().decode(bytes));
+      update = parseBotJson(bytes);
       if (!Number.isSafeInteger(update?.update_id)) {
         throw new Error('Invalid update');
       }

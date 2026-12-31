@@ -355,3 +355,14 @@ func TestErrorEnvelopes(t *testing.T) {
 		}
 	}
 }
+
+func TestWireIntegers(t *testing.T) {
+	raw, err := envelope([]byte(`{"ok":true,"result":{"new":9007199254740993}}`), 200)
+	if err != nil || string(raw) != `{"new":9007199254740993}` {
+		t.Fatal(string(raw), err)
+	}
+	_, err = envelope([]byte("{\"ok\":true,\"result\":\"\xff\"}"), 200)
+	if err == nil {
+		t.Fatal("accepted invalid UTF-8")
+	}
+}
