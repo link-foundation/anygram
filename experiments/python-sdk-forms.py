@@ -12,11 +12,12 @@ from telegram.request import HTTPXRequest
 
 
 async def probe():
-    async with aiogram.Bot("1:fixture", session=AiohttpSession()) as bot:
+    session = AiohttpSession()
+    async with aiogram.Bot("1:fixture", session=session) as bot:
         method = SetChatAdministratorCustomTitle(
             chat_id=-1001234567890, user_id=1, custom_title=""
         )
-        form = bot.session.build_form_data(bot, method)
+        form = session.build_form_data(bot, method)
         values = {meta["name"]: value for meta, _, value in form._fields}
         print(
             "aiogram",
