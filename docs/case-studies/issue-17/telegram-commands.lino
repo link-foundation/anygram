@@ -1,0 +1,47 @@
+telegram-command-traces 1
+  revision a8829163a1fb563caa3c508ffedfba9b56591f87
+  account synthetic-user 55
+  transport injected-mtproto
+  route gramjs teleproto
+  command "history-to-markdown"
+    call contacts.resolveUsername
+    call users.getUsers
+    call messages.getHistory
+  command "history-to-markdown --all"
+    call contacts.resolveUsername
+    call users.getUsers
+    call messages.getHistory
+  command "chat-users"
+    call messages.getDialogs
+    call channels.getParticipants 0
+    call channels.getParticipants 3
+    call messages.getHistory
+  command "add-chat-users-to-contacts --chat @fixture"
+    call contacts.resolveUsername
+    call users.getUsers
+    call channels.getParticipants 0
+    call channels.getParticipants 3
+    call messages.getHistory
+  command "message-members 1"
+    call contacts.resolveUsername
+    call channels.getParticipants 0
+    call channels.getParticipants 0
+    call channels.getParticipants 3
+    call users.getUsers
+    call messages.getOldFeaturedStickers 0
+    call messages.getRecentStickers
+    call messages.getMaskStickers
+    call messages.getStickerSet
+    call messages.getFavedStickers
+    call messages.sendMedia 9007199254740993
+  command "send-greeting-sticker"
+    call contacts.resolveUsername
+    call messages.getOldFeaturedStickers 0
+    call messages.getRecentStickers
+    call messages.getMaskStickers
+    call messages.getStickerSet
+    call messages.getFavedStickers
+    call messages.sendMedia 56
+  command "send-start"
+    call contacts.resolveUsername
+    call messages.sendMessage 42

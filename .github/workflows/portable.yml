@@ -34,6 +34,7 @@ jobs:
           node experiments/meta-handlers.mjs
           node experiments/meta-actions.mjs
           node experiments/meta-login.mjs
+          node experiments/telegram-commands.mjs
           node experiments/follow-links.mjs
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
