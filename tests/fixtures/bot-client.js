@@ -22,7 +22,7 @@ export function selectedBotClient(backend, root, token) {
 }
 
 /** Decode the small JSON/form fixtures independently of production encoders. */
-export function botRequestFields({ headers, body }) {
+export function botRequestFields({ headers, body }, expected = {}) {
   if (headers['content-encoding'] === 'gzip') {
     body = gunzipSync(body, { maxOutputLength: 64 * 1024 });
   }
@@ -32,6 +32,10 @@ export function botRequestFields({ headers, body }) {
   assert.match(headers['content-type'], /application\/x-www-form-urlencoded/);
   return Object.fromEntries(
     [...new globalThis.URLSearchParams(body.toString())].map(([key, value]) => {
+      // Form fields have no wire type. Keep decimal string IDs as received.
+      if (typeof expected[key] === 'string') {
+        return [key, value];
+      }
       try {
         return [key, JSON.parse(value)];
       } catch {

@@ -81,7 +81,9 @@ async function record(state, route, packages, dependencies) {
       backend
     );
     addRoute(state, 'callBotApi', ['getMe'], file);
-    return;
+    const suite = route[5];
+    assert.ok(suite && (await read(suite)).includes(`'${backend}'`), backend);
+    return named(state, suite);
   }
   assert.equal(kind, 'sdk');
   const adapter = packages.get(backend);

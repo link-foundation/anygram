@@ -45,10 +45,12 @@ The [matrix](bot-coverage.lino) joins the [route manifest](../../../contracts/bo
 | ----------------------------------------------------------- | ------------------------ | ------------------------------ | ----- |
 | Four native packages and five optional named bindings, each | 194/194                  | 9/194                          | 0/194 |
 | go-telegram/bot and teloxide-core, each                     | 2/194                    | 2/194                          | 0/194 |
-| Three JS SDK loopback comparisons, each                     | 1/194                    | 0/194                          | 0/194 |
+| Three JS SDK loopback comparisons, each                     | 194/194                  | 9/194                          | 0/194 |
 | Union of these fixtures                                     | 194/194                  | 9/194                          | 0/194 |
 
 The union counts each method once across syntaxes and implementations. A dispatch check verifies request fields and outer response type with a negative control. The narrower checks exercise invalid identities and mismatched sends, including [15 addressed and ephemeral cases](../../../contracts/send.json) on the named routes. The seven methods returning Message or True also have [22 edit cases](../../../contracts/edit.json) for target selection, inline acknowledgments and mismatched chat receipts. The 185 other methods have no credit for those checks. A zero on an unassessed row means no fixture in this comparison. The 194-method reference set is not a claim that all these methods apply to a helper, client or other protocol. Full per-library applicability and the ecosystem union remain unknown.
+
+[JS SDK cases](../../../tests/bot-sdk-methods.test.js) run each named binding against each installed SDK on loopback. They inspect outgoing fields, fail before submission on missing required fields, reject wrong result shapes and check caller objects for mutation. Form bodies carry strings, including decimal chat IDs. These are synthetic dispatch cases, not valid inputs for every Telegram operation. The multipart [photo, sticker and album cases](../../../tests/fixtures/named-uploads.js) have separate runtime limits in the [transport guide](../../portable.md#selecting-the-javascript-transport).
 
 ### Bot identity and flood recovery
 

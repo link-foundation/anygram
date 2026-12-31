@@ -60,9 +60,11 @@ coverage python alexander-akhmetov/python-telegram unassessed 0 194 194 0 194 0 
 coverage python Tishka17/aiogram_dialog unassessed 0 194 194 0 194 0 unknown
 coverage python MarshalX/tgcalls unassessed 0 194 194 0 194 0 unknown
 route javascript grammyjs/grammY grammy 1.46.0 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
-coverage javascript grammyjs/grammY simulated 1 194 193 0 194 0 partial
+route javascript grammyjs/grammY grammy 1.46.0 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript grammyjs/grammY simulated 194 194 0 9 185 0 partial
 route javascript yagop/node-telegram-bot-api node-telegram-bot-api 2.1.0 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
-coverage javascript yagop/node-telegram-bot-api simulated 1 194 193 0 194 0 partial
+route javascript yagop/node-telegram-bot-api node-telegram-bot-api 2.1.0 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript yagop/node-telegram-bot-api simulated 194 194 0 9 185 0 partial
 coverage javascript AyoFemi10/ayotbl unassessed 0 194 194 0 194 0 unknown
 coverage javascript kondaurovDev/tg-bot-sdk unassessed 0 194 194 0 194 0 unknown
 coverage javascript gramiojs/wrappergram unassessed 0 194 194 0 194 0 unknown
@@ -71,7 +73,8 @@ coverage javascript gramiojs/gramio unassessed 0 194 194 0 194 0 unknown
 coverage javascript puregram/puregram unassessed 0 194 194 0 194 0 unknown
 coverage javascript telegramsjs/TelegramsJS unassessed 0 194 194 0 194 0 unknown
 route javascript telegraf/telegraf telegraf 4.16.3 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
-coverage javascript telegraf/telegraf simulated 1 194 193 0 194 0 partial
+route javascript telegraf/telegraf telegraf 4.16.3 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript telegraf/telegraf simulated 194 194 0 9 185 0 partial
 coverage javascript gram-js/gramjs unassessed 0 194 194 0 194 0 unknown
 coverage javascript sanyok12345/teleproto unassessed 0 194 194 0 194 0 unknown
 coverage javascript mtcute/mtcute unassessed 0 194 194 0 194 0 unknown

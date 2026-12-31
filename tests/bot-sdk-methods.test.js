@@ -1,0 +1,109 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { Bot } from '../src/index.js';
+import { namedUploads } from './fixtures/named-uploads.js';
+import { uploadServer } from './fixtures/bot-upload-server.js';
+import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+
+const token = '12345:abcdefghijklmnopqrstuvwxyz_123456';
+const read = (name) => readFile(`contracts/${name}`, 'utf8');
+const corpus = async (name) => JSON.parse(await read(name));
+
+async function exercise(backend, check) {
+  let result;
+  const server = await uploadServer({ result: () => result });
+  try {
+    const api = await selectedBotClient(backend, server.root, token);
+    const bot = new Bot(token, { api, durability: false });
+    const methods = bot.api.methods;
+    await check(async (name, params, response, status = 'ok') => {
+      result = response;
+      const original = globalThis.structuredClone(params);
+      const task = methods[name](params);
+      if (status === 'invalid') {
+        await assert.rejects(task, TypeError);
+        assert.equal(server.requests.length, 0, name);
+        return;
+      }
+      if (status === 'ok') {
+        assert.deepEqual(await task, result, name);
+      } else {
+        await assert.rejects(task, { type: 'INVALID_RESPONSE' });
+      }
+      assert.deepEqual(params, original, name);
+      assert.equal(server.requests.length, 1, name);
+      const request = server.requests.shift();
+      assert.equal(request.url.split('/').at(-1), name);
+      const fields = request.body.length
+        ? botRequestFields(request, original)
+        : {};
+      assert.deepEqual(fields, original, name);
+    });
+  } finally {
+    await server.close();
+  }
+}
+
+async function dispatch(call) {
+  const rows = (await read('bot-methods.lino')).trim().split(/\r?\n/).slice(1);
+  assert.equal(rows.length, 194);
+  const message = {
+    id: 1,
+    is_bot: true,
+    chat: { id: 1 },
+    message_id: 7,
+    text: '🙂',
+    extension: false,
+  };
+  const responses = [null, true, 0, 'value', message, [message], true];
+  for (const line of rows) {
+    const [name, kind, ...required] = line.trim().split(' ');
+    const params = Object.fromEntries(required.map((key) => [key, '🙂']));
+    if (name === 'sendMessage') {
+      params.chat_id = 1;
+    }
+    if (kind === '6') {
+      params.inline_message_id = 'opaque';
+    }
+    for (const key of required) {
+      const partial = { ...params };
+      delete partial[key];
+      await call(name, partial, null, 'invalid');
+    }
+    await call(name, params, responses[kind]);
+    await call(name, params, false, 'uncertain');
+  }
+}
+
+async function receipts(call) {
+  const wire = await corpus('bot-wire.json');
+  await call('getMe', {}, wire[3].result);
+  for (const row of wire.slice(5)) {
+    await call('getMe', {}, row.result, 'uncertain');
+  }
+  const sends = await corpus('send.json');
+  const edits = await corpus('edit.json');
+  assert.equal(sends.length, 15);
+  assert.equal(edits.length, 22);
+  for (const [params, result, valid] of sends) {
+    await call('sendMessage', params, result, valid ? 'ok' : 'uncertain');
+  }
+  for (const row of edits) {
+    await call(...row);
+  }
+}
+
+for (const backend of ['grammy', 'telegraf', 'node-telegram-bot-api']) {
+  it(`dispatches all named operations through ${backend} HTTP`, () =>
+    exercise(backend, dispatch));
+  it(`checks named identity, sends and edits through ${backend} HTTP`, () =>
+    exercise(backend, receipts));
+}
+
+// Telegraf's release and pinned upstream builds use the same fixtures in
+// experiments/telegraf-named.mjs on their respective supported runtimes.
+for (const backend of ['grammy', 'node-telegram-bot-api']) {
+  it(`sends shared named multipart cases through ${backend} HTTP`, () =>
+    namedUploads((root, key) => selectedBotClient(backend, root, key)));
+}
