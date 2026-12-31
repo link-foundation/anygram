@@ -25,7 +25,7 @@ function usersOf(message) {
   };
   track(message.from_id?.user_id, 'author');
   for (const entity of message.entities ?? []) {
-    track(entity.user_id, 'mention');
+    track(entity.user_id?.user_id ?? entity.user_id, 'mention');
   }
   track(message.fwd_from?.from_id?.user_id, 'forward');
   if (
@@ -40,7 +40,9 @@ function usersOf(message) {
 
 function membership(message, track) {
   const action = message.action;
-  if (action?._ === 'messageActionChatAddUser') {
+  if (
+    ['messageActionChatAddUser', 'messageActionChatCreate'].includes(action?._)
+  ) {
     for (const id of action.users) {
       track(id, 'joined');
     }
@@ -90,7 +92,7 @@ function checkArchiveOptions(limit, full, gapHours) {
     throw new RangeError('Invalid archive options');
   }
 }
-function summarize(rows, boundary) {
+function summarize(rows, boundary, source) {
   const users = new Map();
   for (const message of rows) {
     for (const { id, source } of message.users) {
@@ -101,6 +103,7 @@ function summarize(rows, boundary) {
   }
   return {
     boundary,
+    source,
     completeMembership: false,
     rows,
     users: Array.from(users, ([id, evidence]) => ({ id, evidence })),
@@ -189,7 +192,7 @@ export async function archive(
   }
   signal?.throwIfAborted();
   rows.reverse();
-  return summarize(rows, boundary);
+  return summarize(rows, boundary, target.source);
 }
 
 function escapeText(text) {
@@ -246,6 +249,9 @@ export async function previewContacts(
     throw new RangeError('Invalid recipient scope');
   }
   const value = { account: exact(account), ids, expires: now + 300000 };
+  if (visible.source !== undefined) {
+    value.source = visible.source;
+  }
   const key = digest(JSON.stringify(value));
   await store.transaction(contactKey(account), (state) => {
     if (state.status === 'uncertain') {
@@ -265,37 +271,55 @@ export async function previewContacts(
 }
 
 const contactKey = (account) => digest(`contacts/${exact(account)}`);
+function preview(state, account, key) {
+  const p = state.preview;
+  if (!p || p.account !== exact(account) || digest(JSON.stringify(p)) !== key) {
+    throw new Error('Unknown preview');
+  }
+  return Object.freeze({ ...p, ids: Object.freeze([...p.ids]) });
+}
+
 export async function confirmContacts(
   store,
   account,
   key,
-  { confirm, apply, now = Date.now() }
+  { confirm, apply, inspect, now = Date.now() }
 ) {
-  if (confirm !== true || typeof apply !== 'function') {
+  const reading = typeof inspect === 'function';
+  if (
+    confirm !== true ||
+    (reading ? apply !== undefined : typeof apply !== 'function')
+  ) {
     throw new TypeError('Confirmation required');
   }
   const pending = await store.transaction(contactKey(account), (state) => {
-    const p = state.preview;
-    if (
-      !p ||
-      p.account !== exact(account) ||
-      digest(JSON.stringify(p)) !== key
-    ) {
-      throw new Error('Unknown preview');
+    const p = preview(state, account, key);
+    if (state.status === 'verified') {
+      return { status: 'verified' };
     }
-    if (state.status !== 'open') {
-      return { status: state.status };
+    if (reading) {
+      if (state.status !== 'uncertain') {
+        throw new Error('No submission to inspect');
+      }
+      return p;
     }
-    if (p.expires <= now) {
+    if (state.status === 'uncertain') {
+      return { status: 'uncertain' };
+    }
+    if (state.status !== 'open' || p.expires <= now) {
       throw new Error('Expired preview');
     }
     state.status = 'uncertain';
-    return { ids: [...p.ids] };
+    return p;
   });
   if (pending.status) {
     return pending.status;
   }
-  const observed = await apply(Object.freeze(pending.ids), key);
+  const observed = await (inspect ?? apply)(
+    Object.freeze(pending.ids),
+    key,
+    Object.freeze(pending)
+  );
   if (
     !Array.isArray(observed) ||
     JSON.stringify(observed.map(exact).sort()) !== JSON.stringify(pending.ids)
@@ -303,6 +327,10 @@ export async function confirmContacts(
     return 'uncertain';
   }
   await store.transaction(contactKey(account), (state) => {
+    preview(state, account, key);
+    if (!['verified', 'uncertain'].includes(state.status)) {
+      throw new Error('Unexpected contact state');
+    }
     state.status = 'verified';
   });
   return 'verified';
