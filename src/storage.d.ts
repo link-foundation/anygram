@@ -9,6 +9,12 @@ export declare function readTextFile(
   path: string | URL,
   options?: TextFileOptions
 ): Promise<string>;
+/** A missing file returns the empty string. Decode all existing files, including empty files. */
+export declare function loadSessionFile(
+  path: string | URL,
+  options?: TextFileOptions,
+  decode?: (text: string) => string
+): Promise<string>;
 export interface SessionStore {
   load(options?: Pick<TextFileOptions, 'signal'>): Promise<string>;
   save(session: string): Promise<void>;

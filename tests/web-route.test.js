@@ -472,3 +472,57 @@ for (const client of ['a', 'k']) {
     });
   }
 }
+
+it('rejects corrupt UTF-8 before calling a web driver', async () => {
+  const { request } = fixture('a');
+  const body = Buffer.from(JSON.stringify({ version: 1, request }));
+  body[body.indexOf('🙂')] = 255;
+  let invoked = false;
+  await assert.rejects(
+    serveWeb(
+      () => {
+        invoked = true;
+      },
+      new globalThis.AbortController().signal,
+      {
+        async *[Symbol.asyncIterator]() {
+          yield body;
+        },
+      },
+      { write: () => {} }
+    ),
+    TypeError
+  );
+  assert.equal(invoked, false);
+});
+
+for (const failure of ['oversize', 'cancel']) {
+  it(`releases the web request reader on ${failure}`, async () => {
+    const abort = new globalThis.AbortController();
+    let closed = 0;
+    const input = {
+      [Symbol.asyncIterator]() {
+        return {
+          next() {
+            if (failure === 'cancel') {
+              abort.abort();
+              return new Promise(() => {});
+            }
+            return Promise.resolve({ done: false, value: Buffer.alloc(65537) });
+          },
+          return() {
+            closed++;
+            return Promise.resolve({ done: true });
+          },
+        };
+      },
+    };
+    await assert.rejects(
+      serveWeb(() => assert.fail(), abort.signal, input),
+      failure === 'cancel'
+        ? { name: 'AbortError' }
+        : { reason: 'request-too-large' }
+    );
+    assert.equal(closed, 1);
+  });
+}

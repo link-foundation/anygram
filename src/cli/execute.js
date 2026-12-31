@@ -12,13 +12,9 @@ import { homedir } from 'node:os';
 import { lstat } from 'node:fs/promises';
 import { encodeRecord } from '../records.js';
 import { createClient, InputFile } from '../index.js';
+import { input } from '../input.js';
 import { readTextFile } from '../storage.js';
-import {
-  CliSessionStore,
-  sessionCommand,
-  input,
-  withLogin,
-} from './session.js';
+import { CliSessionStore, sessionCommand, withLogin } from './session.js';
 import {
   argumentsOf,
   commands,

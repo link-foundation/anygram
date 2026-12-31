@@ -9,6 +9,7 @@ import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
 import { UnsupportedError } from './errors.js';
+import { input as readInput } from './input.js';
 import { abortable } from './cancellation.js';
 
 function allowed(value, reason) {
@@ -363,20 +364,9 @@ export async function serveWeb(
   input = process.stdin,
   output = process.stdout
 ) {
-  const parts = [];
-  let size = 0;
-  const reader = input[Symbol.asyncIterator]();
-  for (;;) {
-    signal.throwIfAborted();
-    const { done, value } = await abortable(reader.next(), signal);
-    if (done) {
-      break;
-    }
-    size += Buffer.byteLength(value);
-    allowed(size <= 65536, 'request-too-large');
-    parts.push(Buffer.from(value));
-  }
-  const envelope = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  const body = await readInput(input, 65536, signal, allowed);
+  signal.throwIfAborted();
+  const envelope = JSON.parse(body);
   allowed(envelope.version === 1, 'bridge-version');
   const problem = webProblem(envelope.request);
   allowed(!problem, problem);

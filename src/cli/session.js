@@ -1,45 +1,12 @@
 import { rm } from 'node:fs/promises';
+import { withReader, input } from '../input.js';
 import { Session } from '../session.js';
-import { FileSessionStore, readTextFile } from '../storage.js';
+import { FileSessionStore, loadSessionFile } from '../storage.js';
 import { abortable } from '../cancellation.js';
 import { requireOption } from './options.js';
 import { publishPrivate } from './download.js';
 
 const maxBytes = 8192;
-
-async function withReader(stream, signal, read) {
-  signal.throwIfAborted();
-  requireOption(
-    !stream?.isTTY && typeof stream?.[Symbol.asyncIterator] === 'function'
-  );
-  const reader = stream[Symbol.asyncIterator]();
-  try {
-    return await read(reader);
-  } finally {
-    // A pending next() may keep a generator's return() waiting indefinitely.
-    await abortable(reader.return?.(), signal);
-  }
-}
-
-export function input(stream, max, signal) {
-  return withReader(stream, signal, async (reader) => {
-    const parts = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await abortable(reader.next(), signal);
-      if (done) {
-        break;
-      }
-      size += Buffer.byteLength(value);
-      requireOption(size <= max);
-      parts.push(Buffer.from(value));
-    }
-    requireOption(size > 0);
-    return new globalThis.TextDecoder('utf-8', { fatal: true }).decode(
-      Buffer.concat(parts)
-    );
-  });
-}
 
 function authorized(value) {
   try {
@@ -57,18 +24,12 @@ export class CliSessionStore extends FileSessionStore {
   constructor(path) {
     super(path, { maxBytes });
   }
-  async load({ signal } = {}) {
-    try {
-      return authorized(
-        await readTextFile(this.path, { maxBytes, signal, privateFile: true })
-      );
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (error.code === 'ENOENT') {
-        return '';
-      }
-      throw error;
-    }
+  load({ signal } = {}) {
+    return loadSessionFile(
+      this.path,
+      { maxBytes, signal, privateFile: true },
+      authorized
+    );
   }
 }
 

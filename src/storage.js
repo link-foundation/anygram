@@ -71,6 +71,26 @@ export async function readTextFile(
   }
 }
 
+// Only a missing file means an empty session. Validate an existing file even
+// when it is empty, and let cancellation take precedence over a missing path.
+export async function loadSessionFile(
+  path,
+  options = {},
+  decode = (value) => value
+) {
+  let value;
+  try {
+    value = await readTextFile(path, options);
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    if (error.code === 'ENOENT') {
+      return '';
+    }
+    throw error;
+  }
+  return decode(value);
+}
+
 /** Atomic local persistence. Session strings confer account access. */
 export class FileSessionStore {
   constructor(path, { maxBytes = maximumBytes } = {}) {
@@ -79,16 +99,8 @@ export class FileSessionStore {
     this.maxBytes = maxBytes;
     this.queue = Promise.resolve();
   }
-  async load({ signal } = {}) {
-    try {
-      return await readTextFile(this.path, { maxBytes: this.maxBytes, signal });
-    } catch (error) {
-      signal?.throwIfAborted();
-      if (error.code === 'ENOENT') {
-        return '';
-      }
-      throw error;
-    }
+  load({ signal } = {}) {
+    return loadSessionFile(this.path, { maxBytes: this.maxBytes, signal });
   }
   save(session) {
     const run = async () => {
