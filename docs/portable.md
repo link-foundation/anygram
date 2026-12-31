@@ -1,0 +1,104 @@
+# Candidate packages and command line
+
+## Install from the reviewed checkout
+
+The [scoped npm release](https://www.npmjs.com/package/@link-foundation/anygram) at 0.6.1 predates the CLI. A minor Changeset prepares the JS release. Python and Rust use the proposed 0.7.0 version. The Go module needs a corresponding `go/v0.7.0` tag. On 2026-12-31 the [PyPI project endpoint](https://pypi.org/pypi/anygram/json), [crate index](https://index.crates.io/an/yg/anygram) and [Go submodule proxy](https://proxy.golang.org/github.com/link-foundation/anygram/go/@v/list) returned 404. Names and publication rights remain unverified. An unrelated package with a matching name must never be substituted.
+
+Run from the checkout on a private machine. Use current Node 24 for the command and the runtime matrix in the release workflow for the JS library.
+
+```sh
+npm ci --ignore-scripts
+dest=$(mktemp -d)
+npm pack --ignore-scripts --pack-destination "$dest"
+(cd "$dest" && npm install --ignore-scripts ./link-foundation-anygram-*.tgz && node_modules/.bin/anygram doctor)
+python3 -m venv "$dest/venv"
+"$dest/venv/bin/pip" install -r python/requirements.lock ./python
+"$dest/venv/bin/python" -I python/test_anygram.py
+(cd go && go test ./...)
+(cd rust && cargo test --locked -j 1)
+```
+
+For a separate Go project use `go mod edit -replace github.com/link-foundation/anygram/go=/absolute/path/to/anygram/go` and require the module locally. Rust consumers can add a path dependency with `cargo add --path /absolute/path/to/anygram/rust`. Python requires 3.11 or later and httpx. Go uses the standard library. Rust uses reqwest with native TLS, serde_json and futures. Linux build hosts need OpenSSL development headers and pkg-config. JS adapters remain optional. Browser Commander and a browser engine belong to the host. No SDK requires the Anygram CLI for ordinary requests.
+
+### Native Bot API calls
+
+These fragments make an authenticated read only. The caller supplies a token privately. Disable HTTP wire logging in every runtime. A token occurs in the URL required by Telegram.
+
+```js
+import { createClient } from '@link-foundation/anygram';
+const client = await createClient({ token, backend: 'native' });
+const me = await client.getMe({ signal });
+```
+
+```python
+from anygram import Bot
+
+async def identity(token):
+    async with Bot(token) as bot:
+        return await bot.call("getMe")
+```
+
+```go
+// Import github.com/link-foundation/anygram/go as anygram.
+func identity(ctx context.Context, token string) (json.RawMessage, error) {
+    client, err := anygram.NewBot(token, nil)
+    if err != nil { return nil, err }
+    defer client.Close()
+    return client.Call(ctx, "getMe", nil)
+}
+```
+
+```rust
+async fn identity(token: String) -> Result<serde_json::Value, anygram::Error> {
+    let mut bot = anygram::Bot::new(token)?;
+    bot.call("getMe", serde_json::json!({})).await
+}
+```
+
+Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
+
+For opt-in JS serialization use `new TlCodec({ registry: layer239 })` with both imports from `@link-foundation/anygram/tl`. The default stays on 232. Verify the negotiated layer, transport and live peer separately.
+
+## Private profiles
+
+Create an owner-only directory (0700 on POSIX, user-only ACL on Windows) at `~/.anygram/profiles` or `ANYGRAM_HOME`. Create `work-bot.lino` as an owner-only regular file (0600). The four indented rows are references. A colon would define a reusable identity and is rejected in this schema.
+
+```text
+anygram
+  account work-bot
+  role bot
+  backend native
+  format lino
+```
+
+Supply `ANYGRAM_WORK_BOT_TOKEN` through a private environment or secret manager. For `personal.lino` choose `account personal` and `role user` and supply `ANYGRAM_PERSONAL_API_ID` and `ANYGRAM_PERSONAL_API_HASH`. Keep labels stable and never reuse one for a different identity. The session file and journal contain private data.
+
+```sh
+anygram help
+anygram doctor
+anygram capabilities --backend native
+anygram auth status --account personal
+anygram whoami --account work-bot
+anygram dialogs --account personal --limit 10
+anygram history --account personal --chat @example --limit 20 --format json
+anygram send --account work-bot --chat @example --text hello --dry-run
+anygram edit --account work-bot --chat @example --message 42 --text updated --dry-run
+anygram listen --account work-bot --once
+```
+
+`auth login --account personal --write` reads private noninteractive input, one JSON object per line with a string field named `phoneNumber`, `phoneCode` and, if requested, `password`, in prompt order, up to 4096 bytes total. Use a trusted input provider. Never paste codes or passwords in commands. Import reads an authorized session on stdin (8192 bytes maximum). Export requires `--output` and creates a new private file. Logout removes the local session only. Import, export, logout, delete, webhook changes and recovery require both `--write` and `--confirm`. Upload, download, send, reply and edit require `--write` for execution. Use `--stdin` instead of `--text` for private text (16384 bytes maximum). Download uses a new output file and a 16 MiB bound. Dry runs validate the local route without constructing a client. `listen --once` requests one bot batch and does not take ownership of a long-running poller. Stop competing intake first. Preserve the journal before reconciliation.
+
+Output is one Lino object, or JSON via `--format json`, with the same tagged representation as [journal snapshots](../src/journal.js). Use the object codec's decode operation before unpacking Lino. Integer and bytes tags preserve decimal and base64 respectively. Arrays carry a list tag. Telegram's wire encodings are unchanged. Standard error reports a redacted diagnostic. Exit codes are 0 for command completion, 1 for a request failure, 2 for invalid input, 4 for a provider 429 and 130 for cancellation. Inspect the returned receipt even on success.
+
+## Web host contract
+
+An authorized host creates an isolated profile and mounts `mountTelegramWeb(options, ready)` from `@link-foundation/anygram/web` before navigation. See [the typed contract](../src/web.d.ts) and [offline fixture](../experiments/web-trigger.mjs). Supply a private WorkerJournal, a client with shared pacing, exact signed-in user ID, client a or k, known build, profile, explicit operations and an authenticated driver. `inspect` reports session, tab count and peer facts. `count` checks a unique stable message target. `submit` owns the client's UI interaction. `verify` must obtain server evidence correlated to the original key, independently of the rendered text. A DOM observation alone cannot establish that correlation. Disable unsupported operations and unknown builds. Treat page content as untrusted. Never substitute a bot credential, bypass a challenge, capture a private screen or retry a write on another route.
+
+In the action call `await serveWeb(invoke, signal)` for a single request. Await the unregister function on shutdown, destroy Commander and close the browser context in a finally block. The trusted executable must own its profile exclusively and clean up on disconnect. Version 1 reads a single JSON envelope from stdin to EOF (65536 bytes), ending with one JSON output (4096 bytes maximum). Go calls `anygram.Web(ctx, absoluteExecutable, request)`. For the CLI use a private user profile with `backend web-k` and `identity 123`, set `ANYGRAM_PERSONAL_WEB_HELPER` to the trusted absolute path and explicitly select the same backend. The helper receives PATH and no API credentials from the CLI. Configure its private storage independently.
+
+```sh
+anygram inspect --backend web-k --account personal --chat -100123 --message 42 --key read-42
+anygram edit --backend web-k --account personal --chat -100123 --topic 5 --message 42 --key edit-42 --text revised --dry-run
+```
+
+Use the same intent key to reconcile uncertainty. New keys represent new operations. A helper failure or cancellation proves no absence. The fixtures use synthetic identities and server observations. No authenticated Telegram driver or browser account is bundled.

@@ -2,7 +2,7 @@
 
 A public-domain Telegram client with selectable backends, a shared operation
 pipeline, a native Bot API transport, and an independent MTProto implementation.
-This is active development toward [issue #1](https://github.com/link-foundation/anygram/issues/1).
+Track the current scope in [issue #17](https://github.com/link-foundation/anygram/issues/17) and the [requirement and evidence map](docs/case-studies/issue-17/README.md).
 Full ecosystem compatibility, secret chats, calls, and all downstream application
 requirements are **not yet implemented or verified**. See the
 [acceptance ledger](docs/case-studies/issue-1/requirements.md).
@@ -13,6 +13,11 @@ backend capabilities, authenticated webhooks, receipt inspection and the explici
 `durability: false` compatibility option.
 
 Install with `npm install @link-foundation/anygram`.
+
+The [candidate packages and CLI guide](docs/portable.md) covers local installation,
+private profiles, dry runs, cancellation and the explicit Browser Commander route.
+The published 0.6.1 package predates these additions. For the six applications
+see [cutover and rollback](docs/case-studies/issue-17/migration.md).
 
 ## Native Bot API
 
