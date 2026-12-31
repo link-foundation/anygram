@@ -226,7 +226,7 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
         if (o.command === 'whoami' || start) {
           return me;
         }
-        return commands[o.command].includes('chat')
+        return o.command === 'download' || commands[o.command].includes('chat')
           ? userAction(scoped, o, me, signal, act)
           : act(scoped, o, signal);
       },
@@ -276,6 +276,7 @@ function describe(o) {
           '--allowed-updates',
         ],
         listen: ['--allowed-updates with --write'],
+        download: ['bot --file', 'user --chat --message'],
       },
     };
   }

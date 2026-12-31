@@ -48,7 +48,7 @@ export const commands = {
   edit: ['both', 'write', 'chat', 'message', 'text'],
   delete: ['both', 'confirm', 'chat', 'message'],
   upload: ['both', 'write', 'chat', 'file'],
-  download: ['bot', 'write', 'file', 'output'],
+  download: ['both', 'write', 'output'],
   listen: ['bot', 'once'],
   'webhook info': ['bot'],
   'webhook set': ['bot', 'confirm'],
@@ -114,7 +114,8 @@ export function argumentsOf(args) {
   });
   const command = parsed.help ? 'help' : parsed.positionals.join(' ') || 'help';
   requireOption(Object.hasOwn(commands, command));
-  const [role, ...required] = commands[command];
+  const [role, ...required] =
+    command === 'download' ? downloadOptions(parsed) : commands[command];
   const format = parsed.format ?? 'lino';
   requireOption(['lino', 'json'].includes(format));
   requireOption(!parsed.write || !parsed.dryRun);
@@ -133,6 +134,13 @@ export function argumentsOf(args) {
     { ...parsed, command, format, role, explicitFormat: !!parsed.format },
     required
   );
+}
+function downloadOptions(parsed) {
+  if (parsed.file !== undefined) {
+    requireOption(parsed.chat === undefined && parsed.message === undefined);
+    return ['bot', 'write', 'output', 'file'];
+  }
+  return ['user', 'write', 'output', 'chat', 'message'];
 }
 function validate(o, required) {
   const mutation = required.includes('confirm') || required.includes('write');

@@ -593,3 +593,174 @@ it('correlates a native reply through the actual MTProto request builder', () =>
       'messages.sendMessage',
     ]);
   }));
+
+it('downloads authorized user message media privately after an exact peer check', () =>
+  setup(async ({ run, dir, output }) => {
+    await run(importArgs, input(session.save()));
+    const args = [
+      'download',
+      '--write',
+      '--output',
+      output,
+      '--chat',
+      '@target',
+      '--message',
+      '7',
+    ];
+    for (const invalid of [
+      args.slice(0, -2),
+      [...args, '--file', 'id'],
+      [...args.slice(0, 4), '--file', 'id'],
+      args.filter((arg) => arg !== '--write'),
+    ]) {
+      await assert.rejects(run(invalid), TypeError);
+    }
+    const document = {
+      _: 'document',
+      id: 12n,
+      size: 3n,
+      dc_id: 2,
+      file_reference: Buffer.of(1),
+    };
+    const row = { ...original, media: { _: 'messageMediaDocument', document } };
+    let current;
+    let started = 0;
+    const create = nativeUser({
+      getInputEntity: async () => target,
+      getMessages: async (chat, { ids }) => {
+        assert.deepEqual(chat, target);
+        assert.deepEqual(ids, [7]);
+        return [current];
+      },
+      async *iterDownload(file, { maxBytes, refreshFileReference }) {
+        started++;
+        assert.equal(maxBytes, 16 * 1024 * 1024);
+        assert.deepEqual(file, document);
+        yield Uint8Array.of(1);
+        current = {
+          ...row,
+          media: {
+            ...row.media,
+            document: { ...document, file_reference: Buffer.of(2) },
+          },
+        };
+        if (started === 1) {
+          current.noforwards = true;
+        }
+        const fresh = await refreshFileReference();
+        assert.deepEqual(fresh.file_reference, Buffer.of(2));
+        yield Uint8Array.of(2, 3);
+      },
+    });
+    const save = () => run(args, undefined, create);
+    for (current of [
+      original,
+      { ...row, peer_id: { _: 'peerChat', chat_id: 9n } },
+      { ...row, noforwards: true },
+      { ...row, ttl_period: 5 },
+      { ...row, media: { ...row.media, ttl_seconds: 5 } },
+    ]) {
+      await assert.rejects(save(), { type: 'MESSAGE_MISMATCH' });
+    }
+    assert.equal(started, 0);
+    current = row;
+    await assert.rejects(save(), { type: 'MESSAGE_MISMATCH' });
+    assert.deepEqual((await readdir(dir)).sort(), [
+      'personal.lino',
+      'personal.session',
+    ]);
+    current = row;
+    assert.deepEqual((await save()).value, { bytes: 3 });
+    assert.deepEqual([...(await readFile(output))], [1, 2, 3]);
+    if (process.platform !== 'win32') {
+      assert.equal((await stat(output)).mode & 0o077, 0);
+    }
+    current = row;
+    await assert.rejects(save(), { code: 'EEXIST' });
+  }));
+
+it('keeps the original session and refuses actions when the provider reports expired authorization', () =>
+  setup(async ({ run, file }) => {
+    await run(importArgs, input(session.save()));
+    const before = await readFile(file, 'utf8');
+    for (const type of [
+      'SESSION_EXPIRED',
+      'SESSION_REVOKED',
+      'AUTH_KEY_UNREGISTERED',
+    ]) {
+      let calls = 0;
+      const create = ({ sessionStore }) => ({
+        async withConnection(action) {
+          await sessionStore.save('unverified');
+          return action({
+            getMe() {
+              calls++;
+              throw Object.assign(new Error('private'), { code: 401, type });
+            },
+            getInputEntity: () => assert.fail('expired session used'),
+          });
+        },
+      });
+      await assert.rejects(run(deletion('@target'), undefined, create), {
+        code: 401,
+        type,
+      });
+      assert.equal(calls, 1);
+      assert.equal(await readFile(file, 'utf8'), before);
+    }
+  }));
+
+it('verifies the requested photo variant and its full byte count over MTProto', () =>
+  setup(async ({ run, output }) => {
+    await run(importArgs, input(session.save()));
+    let length = 2;
+    const rpc = new RpcOperations(async ({ method, params }) => {
+      if (method === 'messages.getMessages') {
+        const photo = {
+          _: 'photo',
+          id: 12n,
+          dc_id: 2,
+          access_hash: 13n,
+          file_reference: Buffer.of(1),
+          sizes: [
+            { _: 'photoSizeProgressive', type: 'x', sizes: [1, 3] },
+            { _: 'photoStrippedSize', type: 'i', bytes: Buffer.of(1) },
+          ],
+        };
+        return {
+          _: 'messages.messages',
+          messages: [
+            {
+              ...original,
+              peer_id: { _: 'peerChat', chat_id: 1007n },
+              media: { _: 'messageMediaPhoto', photo },
+            },
+          ],
+        };
+      }
+      assert.equal(method, 'upload.getFile');
+      assert.equal(params.location._, 'inputPhotoFileLocation');
+      assert.equal(params.location.id, 12n);
+      assert.equal(params.location.thumb_size, 'x');
+      return { _: 'upload.file', bytes: new Uint8Array(length) };
+    });
+    rpc.getMe = async () => signedIn;
+    const save = () =>
+      run(
+        [
+          'download',
+          '--chat',
+          '-1007',
+          '--message',
+          '7',
+          '--write',
+          '--output',
+          output,
+        ],
+        undefined,
+        () => ({ withConnection: (task) => task(rpc) })
+      );
+    await assert.rejects(save(), { type: 'TRUNCATED_FILE' });
+    length = 3;
+    assert.deepEqual((await save()).value, { bytes: 3 });
+  }));

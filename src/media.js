@@ -1,4 +1,5 @@
 import { TelegramError, UnsupportedError } from './errors.js';
+import { photoVariant, photoBytes, sameAttachment } from './account-file.js';
 import { samePeer } from './account-message-id.js';
 import { randomId } from './random.js';
 import { joinBytes } from './bytes.js';
@@ -57,6 +58,9 @@ function fileOf(media) {
 }
 
 function advertisedSize(file, size) {
+  if (size === undefined && file._ === 'photo') {
+    return photoBytes(photoVariant(file));
+  }
   return size === undefined && file._ === 'document' && file.size !== undefined
     ? Number(file.size)
     : size;
@@ -76,12 +80,7 @@ function locationOf(media) {
     return { _: 'inputDocumentFileLocation', ...common, thumb_size: '' };
   }
   if (media._ === 'photo') {
-    const size = media.sizes
-      ?.filter(
-        (entry) =>
-          entry._ !== 'photoStrippedSize' && entry._ !== 'photoPathSize'
-      )
-      .at(-1);
+    const size = photoVariant(media);
     if (!size) {
       throw new TypeError('Photo has no downloadable size');
     }
@@ -109,8 +108,8 @@ export class MediaOperations {
         fresh?.id !== media.id ||
         !samePeer(fresh.peer_id, media.peer_id) ||
         !fresh.media ||
-        fileOf(fresh)._ !== fileOf(media)._ ||
-        fileOf(fresh).id !== location.id
+        fileOf(fresh).id !== location.id ||
+        !sameAttachment(fileOf(media), fileOf(fresh))
       ) {
         throw new TelegramError(
           'The original message no longer contains this file',

@@ -1,3 +1,4 @@
+import { downloadMessage } from './download.js';
 import { randomId } from '../random.js';
 import { serverMessageId } from '../portable.js';
 import { samePeer } from '../account-message-id.js';
@@ -9,7 +10,7 @@ import {
   readMessage,
 } from '../account-target.js';
 
-function checkUpload(row) {
+function attachment(row) {
   const media = row.media;
   const file =
     media?._ === 'messageMediaDocument' && media.document?._ === 'document'
@@ -17,18 +18,16 @@ function checkUpload(row) {
       : media?._ === 'messageMediaPhoto' && media.photo?._ === 'photo'
         ? media.photo
         : undefined;
-  requireMatch(
-    row.out === true &&
-      !row.reply_to &&
-      typeof file?.id === 'bigint' &&
-      file.id !== 0n
-  );
+  requireMatch(typeof file?.id === 'bigint' && file.id !== 0n);
+  return file;
 }
 
 function checkContent(row, peer, o) {
   requireMatch(row._ === 'message');
   if (o.command === 'upload') {
-    return checkUpload(row);
+    requireMatch(row.out === true && !row.reply_to);
+    attachment(row);
+    return;
   }
   requireMatch(row.message === o.text);
   if (o.command === 'edit') {
@@ -101,6 +100,18 @@ export async function userAction(client, o, me, signal, act) {
   const chat = await resolve(client, o.chat, me, signal);
   const peer = identity(chat, me);
   signal.throwIfAborted();
+  if (o.command === 'download') {
+    return downloadMessage(client, o.output, signal, async () => {
+      const row = await readMessage(client, chat, peer, o.message, signal);
+      requireMatch(
+        row._ === 'message' &&
+          !row.noforwards &&
+          !row.ttl_period &&
+          !row.media?.ttl_seconds
+      );
+      return attachment(row);
+    });
+  }
   if (['reply', 'edit', 'delete'].includes(o.command)) {
     // messages.getMessages and messages.deleteMessages can both address
     // account-wide IDs without sending the selected peer to Telegram.

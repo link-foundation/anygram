@@ -1,3 +1,5 @@
+import { sameAttachment } from '../account-file.js';
+import { requireMatch } from '../account-target.js';
 import { dirname, join } from 'node:path';
 import { link, mkdtemp, open, rm } from 'node:fs/promises';
 
@@ -27,12 +29,45 @@ export async function publishPrivate(output, signal, write) {
   }
 }
 
+const maxBytes = 16 * 1024 * 1024;
+
 export function download(client, { file, output }, signal) {
   return publishPrivate(output, signal, (handle) =>
     client.downloadTo(
       file,
       (chunk, active) => handle.writeFile(chunk, { signal: active }),
-      { signal, maxBytes: 16 * 1024 * 1024 }
+      { signal, maxBytes }
     )
   );
+}
+
+// Redo the exact peer and access checks if Telegram expires the reference.
+export async function downloadMessage(client, output, signal, read) {
+  const file = await read();
+  const refreshFileReference = async () => {
+    const fresh = await read();
+    requireMatch(sameAttachment(file, fresh));
+    return fresh;
+  };
+  return publishPrivate(output, signal, async (handle) => {
+    let bytes = 0;
+    for await (const chunk of client.iterDownload(file, {
+      signal,
+      maxBytes,
+      refreshFileReference,
+    })) {
+      signal.throwIfAborted();
+      requireMatch(
+        chunk instanceof Uint8Array &&
+          chunk.length > 0 &&
+          chunk.length <= maxBytes - bytes
+      );
+      await handle.writeFile(chunk, { signal });
+      bytes += chunk.length;
+    }
+    requireMatch(
+      bytes > 0 && (file.size === undefined || Number(file.size) === bytes)
+    );
+    return bytes;
+  });
 }
