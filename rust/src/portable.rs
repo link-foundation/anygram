@@ -71,6 +71,6 @@ pub fn valid_provider_failure(code: i64, seconds: i64) -> bool {
     return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
 }
 
-pub fn valid_bot_result(expected: i64, actual: i64) -> bool {
-    return (expected == actual && actual > 0 && actual <= 5) || (expected == 6 && (actual == 1 || actual == 4));
+pub fn valid_bot_result(kind: i64, id: i64) -> bool {
+    return (kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4));
 }

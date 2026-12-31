@@ -1,6 +1,10 @@
 //! Single-owner Bot API transport. Dropping an in-flight future cancels local
 //! work but cannot prove absence at Telegram. Reconcile before another write.
 mod download;
+mod methods;
+#[cfg(test)]
+mod methods_test;
+pub use methods::Methods;
 #[cfg(test)]
 mod poll_test;
 pub mod portable;

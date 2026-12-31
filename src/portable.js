@@ -71,9 +71,8 @@ export function validProviderFailure(code, seconds) {
   return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
 }
 
-export function validBotResult(expected, actual) {
+export function validBotResult(kind, id) {
   return (
-    (expected === actual && actual > 0 && actual <= 5) ||
-    (expected === 6 && (actual === 1 || actual === 4))
+    (kind === id && id > 0 && id <= 5) || (kind === 6 && (id === 1 || id === 4))
   );
 }

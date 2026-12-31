@@ -1,0 +1,57 @@
+import { bindings } from './bot-bindings.js';
+import { TelegramError } from './errors.js';
+import { validBotResult } from './portable.js';
+
+const record = (item) =>
+  item !== null && typeof item === 'object' && !Array.isArray(item);
+
+function resultKind(value) {
+  if (value === true) {
+    return 1;
+  }
+  if (Number.isSafeInteger(value)) {
+    return 2;
+  }
+  if (typeof value === 'string') {
+    return 3;
+  }
+  if (record(value)) {
+    return 4;
+  }
+  return Array.isArray(value) && value.every(record) ? 5 : 0;
+}
+
+const transports = new WeakMap();
+const methods = Object.create(null);
+for (const binding of bindings) {
+  const [name, kind, ...required] = binding.split(' ');
+  methods[name] = async function (params = {}, options) {
+    if (!record(params)) {
+      throw new TypeError('Expected Bot API named parameters');
+    }
+    const payload = { ...params };
+    for (const key of required) {
+      if (
+        !Object.hasOwn(payload, key) ||
+        payload[key] === null ||
+        payload[key] === undefined
+      ) {
+        throw new TypeError(`Missing Bot API parameter ${key}`);
+      }
+    }
+    const result = await transports.get(this)(name, payload, options);
+    if (!validBotResult(Number(kind), resultKind(result))) {
+      throw new TelegramError('Bot API returned an unexpected result', {
+        type: 'INVALID_RESPONSE',
+      });
+    }
+    return result;
+  };
+}
+Object.freeze(methods);
+
+export function checkedBotMethods(call) {
+  const client = Object.freeze(Object.create(methods));
+  transports.set(client, call);
+  return client;
+}

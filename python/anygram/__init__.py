@@ -8,6 +8,7 @@ from typing import Any, Self
 
 import httpx
 
+from ._methods import Methods
 from .download import InvalidFile, file_info, transfer
 from .portable import (
     flood,
@@ -87,6 +88,7 @@ class Bot:
         self._url = f"https://api.telegram.org/bot{token}/"
         self._http = transport or httpx.AsyncHTTPTransport(trust_env=False)
         self._closed = False
+        self.methods = Methods(self)
         self._active = False
 
     async def __aenter__(self) -> Self:

@@ -73,6 +73,6 @@ func ValidProviderFailure(code int64, seconds int64) bool {
 	return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647
 }
 
-func ValidBotResult(expected int64, actual int64) bool {
-	return (expected == actual && actual > 0 && actual <= 5) || (expected == 6 && (actual == 1 || actual == 4))
+func ValidBotResult(kind int64, id int64) bool {
+	return (kind == id && id > 0 && id <= 5) || (kind == 6 && (id == 1 || id == 4))
 }

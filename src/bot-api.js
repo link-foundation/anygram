@@ -1,3 +1,4 @@
+import { checkedBotMethods } from './bot-checked.js';
 import { validProviderFailure } from './portable.js';
 import { journal } from './journal.js';
 import { joinBytes } from './bytes.js';
@@ -101,6 +102,7 @@ export class BotApi extends BotOperations {
     this.maxResponseBytes = maxResponseBytes;
     this.maxUploadBytes = maxUploadBytes;
     this.api = methodProxy(this.callApi.bind(this));
+    this.methods = checkedBotMethods(this.callApi.bind(this));
   }
 
   async request(

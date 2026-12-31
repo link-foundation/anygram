@@ -57,7 +57,7 @@ from anygram import Bot
 
 async def identity(token):
     async with Bot(token) as bot:
-        return await bot.call("getMe")
+        return await bot.methods.get_me()
 ```
 
 ```go
@@ -66,16 +66,22 @@ func identity(ctx context.Context, token string) (json.RawMessage, error) {
     client, err := anygram.NewBot(token, nil)
     if err != nil { return nil, err }
     defer client.Close()
-    return client.Call(ctx, "getMe", nil)
+    return client.Methods().GetMe(ctx, nil)
 }
 ```
 
 ```rust
 async fn identity(token: String) -> Result<serde_json::Value, anygram::Error> {
     let mut bot = anygram::Bot::new(token)?;
-    bot.call("getMe", serde_json::json!({})).await
+    bot.methods().get_me(serde_json::json!({})).await
 }
 ```
+
+The named interface covers all 194 methods in the [10.5 inventory](case-studies/issue-17/bot-api.lino). In JS use `await new BotApi({ token }).methods.getMe({}, { signal })` or `ctx.api.methods.getMe()`. See the [typed widget example](../examples/typed-bot-checked.ts). The older positional methods, raw calls and pinned model declarations remain available.
+
+Run `node scripts/generate-bot-bindings.mjs --check` to check the generated bindings, all 426 TypeScript model declarations and [shared cases](../contracts/bot-methods.lino). Each row names the HTTP method, expected result category and unconditionally required fields. The categories are true (1), integer (2), string (3), object (4), array of objects (5) and message object or true (6). A missing or null required field fails locally. Unexpected results leave writes uncertain. Reconcile them before retrying. Use higher-level receipt checks when the peer, text or message identifier matters.
+
+These tests send synthetic values to isolated transports. They check names, field presence and outer result types. They cannot establish nested model validity, conditional requirements, permissions, actual uploads or live acceptance. The Python, Go and Rust JSON paths require existing file identifiers where supported. In particular, `uploadStickerFile` and `setChatPhoto` need a multipart upload.
 
 Python `updates()`, Go `Listen` and Rust `updates(offset)` fetch up to 32 updates at a time. Persist each result before advancing. These transports bound JSON responses to 4 MiB and allow one request at a time. Use task cancellation, a cancelled context or drop the future respectively. Close the Python context, close the Go client or drop the Rust owner. The caller owns retries, reconciliation and persistent offsets. Keep a timestamp with each committed cursor. Start at zero when the age is unknown or at least 24 hours. A supplied offset is assumed fresh. Within a stream the pollers [expire positive offsets](durability.md) based on the last nonempty batch. The [shared fixture](../contracts/polling.lino) records elapsed milliseconds, expected request offset and any returned IDs. A disconnected request can have taken effect. The JS durability layer is described [separately](durability.md). MTProto, rich adapter styles, full durable delivery, multipart and CLI packaging across all languages remain incomplete.
 

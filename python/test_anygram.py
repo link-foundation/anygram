@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import re
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -42,6 +43,55 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    async def test_methods(self):
+        rows = (
+            (Path(__file__).parents[1] / "contracts/bot-methods.lino")
+            .read_text()
+            .splitlines()[1:]
+        )
+        self.assertEqual(len(rows), 194)
+        replies: list[object] = [
+            None,
+            True,
+            0,
+            "value",
+            {"opaque": 9007199254740993},
+            [{}],
+            True,
+        ]
+        sent = []
+
+        async def send(request):
+            sent.append((request.method, request.url.path, json.loads(request.content)))
+            return httpx.Response(200, json={"ok": True, "result": response})
+
+        async with Bot("1:fixture", transport=httpx.MockTransport(send)) as bot:
+            for line in rows:
+                name, kind, *keys = line.split()
+                operation = getattr(
+                    bot.methods, re.sub("[A-Z]", lambda m: "_" + m[0].lower(), name)
+                )
+                params = {"extension": False, **dict.fromkeys(keys, "🙂")}
+                response = replies[int(kind)]
+                for key in keys:
+                    partial = dict(params)
+                    del partial[key]
+                    with self.assertRaises(ValueError):
+                        await operation(**partial)
+                    with self.assertRaises(ValueError):
+                        await operation(**partial, **{key: None})
+                self.assertEqual(await operation(**params), response)
+                self.assertEqual(sent, [("POST", "/bot1:fixture/" + name, params)])
+                response = False
+                with self.assertRaises(TelegramError) as error:
+                    await operation(**params)
+                self.assertEqual(error.exception.reason(writing=True), "uncertain")
+                self.assertEqual(len(sent), 2)
+                sent.clear()
+            for response in [[{}, None], 1.2, None]:
+                with self.assertRaises(TelegramError):
+                    await bot.methods.get_updates()
 
     async def test_error_envelopes(self):
         rows = json.loads(

@@ -697,6 +697,7 @@ export type BotFileLink = (
 ) => Promise<URL>;
 type BotSendMessageOptions = BotOther<'sendMessage', 'chat_id' | 'text'>;
 export declare class BotApi {
+  readonly methods: import('./bot-schema/index.js').CheckedBotMethods;
   readonly pacing: Admission;
   constructor(options: BotApiOptions);
   api: BotMethods;
@@ -891,6 +892,7 @@ export interface BotReactionUpdate extends BotChatUpdate {
   user?: Parameters;
 }
 export interface BotContextApi {
+  readonly methods: import('./bot-schema/index.js').CheckedBotMethods;
   getFileLink: BotFileLink;
   raw: RawBotApi<RequestOptions | AbortSignal>;
   callApi: BotApiCall<RequestOptions | AbortSignal>;
