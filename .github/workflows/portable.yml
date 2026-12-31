@@ -119,6 +119,7 @@ jobs:
           pip check
           python -I python/test_ptb.py
           python -I python/test_sdk_methods.py
+          python -I experiments/python-bot-comparison.py
       - run: |
           go test -count=1 ./...
           GOMAXPROCS=1 go run -p 1 ../experiments/go-bot-comparison.go

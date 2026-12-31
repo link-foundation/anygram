@@ -144,7 +144,7 @@ jobs:
           zizmor --offline --min-confidence medium .github/workflows
           ruff check experiments scripts/build-cli.py
           ruff format --check experiments scripts/build-cli.py
-          mypy --check-untyped-defs experiments/*.py scripts/build-cli.py
+          MYPYPATH=python mypy --check-untyped-defs experiments/*.py scripts/build-cli.py
           python experiments/test-bot-model-facts.py
           python experiments/test-bot-method-facts.py
           python experiments/test-cli-archive.py
