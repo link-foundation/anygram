@@ -1,2 +1,4 @@
 github.com/go-telegram/bot v1.33.0 h1:SrBiDF4Nmutjo+b3W4/Q5k4HPmbfg8A2RJt6u7w2Q5I=
 github.com/go-telegram/bot v1.33.0/go.mod h1:i2TRs7fXWIeaceF3z7KzsMt/he0TwkVC680mvdTFYeM=
+github.com/link-foundation/links-notation/go v0.36.0 h1:Elu1OR/wV4RKdwgMgxB7hscteCx02pcQb/zJx2ftc18=
+github.com/link-foundation/links-notation/go v0.36.0/go.mod h1:PxZg8pGA30ILTWrR0UH6eLNudCIxsfd2qRWxHa0csts=
