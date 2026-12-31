@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Bot, FileJournal, webhookCallback, InputFile } from '../src/index.js';
 const hour = 3600000;
+// Keep simulated sent messages distinct from their original command IDs.
+const sentId = (sequence) => 100 + sequence;
 const update = (id, text = '/codex', chat = 7) => ({
   update_id: id,
   message: {
@@ -40,7 +42,7 @@ function scenario(title, run) {
             calls.push({ method, params, time });
             return invoke
               ? invoke(method, params)
-              : message(params, calls.length);
+              : message(params, sentId(calls.length));
           },
         },
       });
@@ -225,7 +227,7 @@ scenario(
         if (method === 'sendDocument') {
           throw { code: 429, message: 'retry after 8' };
         }
-        return message(p, 1);
+        return message(p, sentId(1));
       }
     );
     await worker.handleUpdate(source);
@@ -350,20 +352,21 @@ scenario(
       ctx.delivery.acknowledge({ interval: 1000, reminders: 1 });
     });
     await app.handleUpdate(update(1));
-    const callback = (id, sender) => ({
+    const callback = (id, sender, messageId = sentId(1)) => ({
       update_id: id,
       callback_query: {
         id: String(id),
         data: calls[0].params.reply_markup.inline_keyboard[0][0].callback_data,
         from: { id: sender },
-        message: { message_id: 1, chat: { id: 7 } },
+        message: { message_id: messageId, chat: { id: 7 } },
       },
     });
     await app.handleUpdate(callback(2, 99));
+    await app.handleUpdate(callback(3, 88, 1));
     advance(1000);
     await app.recovery.reconcile();
     assert.equal(calls.length, 2);
-    await app.handleUpdate(callback(3, 88));
+    await app.handleUpdate(callback(4, 88));
     advance(10000);
     await app.recovery.reconcile();
     assert.equal(calls.length, 2);

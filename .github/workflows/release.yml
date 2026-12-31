@@ -190,8 +190,11 @@ jobs:
           grep -q '^# todo 0$' migrations.tap
       - name: Require durable intake and adapter contracts
         run: |
-          node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-migration.test.js tests/durable-hive.test.js | tee contracts.tap
+          node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-reply.test.js tests/durable-migration.test.js tests/durable-hive.test.js | tee contracts.tap
           awk '/^# tests / {count=$3} END {exit count < 50}' contracts.tap
+          grep -q '^ok .*original peer even when two MTProto messages' contracts.tap
+          grep -q '^ok .*both chat and message IDs in TDLib' contracts.tap
+          grep -q '^ok .*distinct local reply ID' contracts.tap
           grep -q '^ok .*all ten backend paths' contracts.tap
           grep -q '^ok .*recovers once on every transport' contracts.tap
           grep -q '^ok .*versioned operation coverage across ten transports' contracts.tap
