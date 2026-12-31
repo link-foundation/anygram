@@ -104,7 +104,12 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           '-100',
           '--message',
           '7',
-          ...(['pin', 'unpin'].includes(name) ? [] : ['--text', 'test']),
+          ...(['pin', 'unpin'].includes(name)
+            ? []
+            : [
+                '--text',
+                ['reaction', 'unreact'].includes(name) ? '🙂' : 'test',
+              ]),
           ...args,
         ],
         {
@@ -161,6 +166,12 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       operation: 'reply',
       key: 'respond',
     });
+    for (const operation of ['reaction', 'unreact']) {
+      const args = ['--backend', 'web-k', '--key', operation];
+      await assert.rejects(command(operation, ...args));
+      await command(operation, ...args, '--write');
+      assert.equal(calls.at(-1)[1].operation, operation);
+    }
     for (const operation of ['pin', 'unpin']) {
       const args = ['--write', '--backend', 'web-k', '--key', operation];
       await assert.rejects(command(operation, ...args));

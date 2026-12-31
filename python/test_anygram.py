@@ -111,6 +111,28 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     await web(helper, request)
                 self.assertTrue(error.exception.ambiguous)
 
+            reactions: tuple[Literal["reaction", "unreact"], ...] = (
+                "reaction",
+                "unreact",
+            )
+            for reaction in reactions:
+                request["operation"] = reaction
+                request["key"] = "ok"
+                self.assertEqual(
+                    await web(helper, request),
+                    WebResult(
+                        "ok",
+                        "verified",
+                        "7",
+                        reaction="🙂",
+                        chosen=reaction == "reaction",
+                    ),
+                )
+                for key in ("absent", "inverse", "other", "wrong"):
+                    request["key"] = key
+                    with self.assertRaises(TelegramError) as error:
+                        await web(helper, request)
+                    self.assertTrue(error.exception.ambiguous)
             del request["text"]
             operations: tuple[Literal["pin", "unpin"], ...] = ("pin", "unpin")
             for operation in operations:
@@ -139,6 +161,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             {"operation": "delete"},
             {"operation": "pin"},
             {"operation": "unpin"},
+            {"operation": "reaction", "text": "🙂" * 17},
         ]:
             request: WebRequest = {
                 "key": "ok",

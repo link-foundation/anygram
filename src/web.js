@@ -1,5 +1,10 @@
 import { identifier, positive } from './telegram-id.js';
-import { webProblem, matchesMessage, isPin } from './web-request.js';
+import {
+  webProblem,
+  matchesMessage,
+  isPin,
+  isReaction,
+} from './web-request.js';
 import { serverMessageId } from './portable.js';
 import { digest } from './journal.js';
 import { WorkerJournal } from './worker-journal.js';
@@ -58,6 +63,14 @@ async function target(config, ctx, request, signal) {
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
     'unavailable'
   );
+  if (isReaction(request.operation)) {
+    allowed(
+      facts.sendAs === request.account &&
+        Array.isArray(facts.freeReactions) &&
+        facts.freeReactions.includes(request.text),
+      'reaction-unavailable'
+    );
+  }
   if (isPin(request.operation)) {
     allowed(facts.canPin === true, 'pin-denied');
     allowed(
@@ -114,7 +127,9 @@ function matchesContent(r, item) {
   return (
     r.operation === 'inspect' ||
     isPin(r.operation) ||
-    (item.sender === r.account && item.text === r.text)
+    (isReaction(r.operation)
+      ? item.actor === r.account
+      : item.sender === r.account && item.text === r.text)
   );
 }
 
@@ -139,6 +154,20 @@ function confirm(r, item) {
     return false;
   }
   return matchesMessage(r, item) && matchesContent(r, item);
+}
+
+async function needsSubmission(request, read) {
+  if (!isReaction(request.operation)) {
+    return true;
+  }
+  const before = await read();
+  const operation = request.operation === 'reaction' ? 'unreact' : 'reaction';
+  const needed = confirm({ ...request, operation }, before);
+  allowed(
+    before?.availableFree === true && (needed || confirm(request, before)),
+    'reaction-unavailable'
+  );
+  return needed;
 }
 
 async function run(config, ctx, request, store, signal) {
@@ -169,9 +198,21 @@ async function run(config, ctx, request, store, signal) {
       edit: 'editMessageText',
       pin: 'pinChatMessage',
       unpin: 'unpinChatMessage',
+      reaction: 'setMessageReaction',
+      unreact: 'setMessageReaction',
     }[request.operation] ?? 'sendMessage';
   const params = { chat_id: request.peer, message_thread_id: request.topic };
   const unknown = { state: 'uncertain', key: request.key };
+  const read = () =>
+    config.pacing.run('getMessages', params, { signal }, async () => {
+      await target(config, ctx, request, signal);
+      if (!write) {
+        await change((state) => {
+          state.fingerprint = fingerprint;
+        });
+      }
+      return config.driver.verify(ctx, request, signal);
+    });
   const submit = async () => {
     await target(config, ctx, request, signal);
     const first = await change((state) => {
@@ -195,23 +236,16 @@ async function run(config, ctx, request, store, signal) {
   }
   try {
     if (write && !(await change((state) => state.fingerprint))) {
-      await config.pacing.run(method, params, { signal }, submit);
+      if (await needsSubmission(request, read)) {
+        await config.pacing.run(method, params, { signal }, submit);
+      } else {
+        await change((state) => {
+          state.fingerprint = fingerprint;
+        });
+      }
     }
     signal.throwIfAborted();
-    const item = await config.pacing.run(
-      'getMessages',
-      params,
-      { signal },
-      async () => {
-        await target(config, ctx, request, signal);
-        if (!write) {
-          await change((state) => {
-            state.fingerprint = fingerprint;
-          });
-        }
-        return config.driver.verify(ctx, request, signal);
-      }
-    );
+    const item = await read();
     signal.throwIfAborted();
     await target(config, ctx, request, signal);
     if (!confirm(request, item)) {
@@ -224,6 +258,10 @@ async function run(config, ctx, request, store, signal) {
           state: 'verified',
           key: request.key,
           message: item.message,
+          ...(isReaction(request.operation) && {
+            reaction: item.reaction,
+            chosen: item.chosen,
+          }),
           ...(isPin(request.operation) && { pinned: item.pinned }),
           ...(request.operation === 'reply' && { replyTo: request.message }),
         })

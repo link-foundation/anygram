@@ -25,6 +25,8 @@ const fixture = (client) => {
     tabs: 1,
     channel: true,
     authorized: true,
+    sendAs: '1',
+    freeReactions: ['🙂', '👍'],
     online: true,
     url,
   };
@@ -382,4 +384,91 @@ for (const client of ['a', 'k']) {
     assert.deepEqual(diagnostics, ['operation-denied']);
     assert.deepEqual(trace, []);
   });
+}
+
+for (const client of ['a', 'k']) {
+  for (const operation of ['reaction', 'unreact']) {
+    it(`web ${client} checks free ${operation} for the selected actor without replay`, async () => {
+      const { request, options, item, trace, run, session } = fixture(client);
+      const chosen = operation === 'reaction';
+      request.operation = operation;
+      options.operations = [operation];
+      Object.assign(item, {
+        sender: 'other',
+        actor: request.account,
+        reaction: request.text,
+        chosen: !chosen,
+      });
+      await run(async (invoke) => {
+        await assert.rejects(invoke({ ...request, write: false }), {
+          reason: 'write-consent',
+        });
+        await assert.rejects(invoke(request), {
+          reason: 'reaction-unavailable',
+        });
+        await assert.rejects(invoke({ ...request, text: '🙂'.repeat(17) }), {
+          reason: 'invalid-reaction',
+        });
+        item.availableFree = true;
+        item.actor = '2';
+        await assert.rejects(invoke(request), {
+          reason: 'reaction-unavailable',
+        });
+      });
+      assert(!trace.includes('submit'));
+      item.actor = request.account;
+      const paced = options.pacing.run;
+      for (const patch of [{ sendAs: '2' }, { freeReactions: [] }]) {
+        options.pacing.run = (method, ...args) => {
+          if (method === 'setMessageReaction') {
+            Object.assign(session, patch);
+          }
+          return paced(method, ...args);
+        };
+        await run((invoke) =>
+          assert.rejects(invoke(request), { reason: 'reaction-unavailable' })
+        );
+        Object.assign(session, { sendAs: '1', freeReactions: ['🙂', '👍'] });
+      }
+      options.pacing.run = paced;
+      assert(!trace.includes('submit'));
+      const uncertain = async (invoke) =>
+        assert.equal((await invoke(request)).state, 'uncertain');
+      await run(uncertain);
+      item.chosen = chosen;
+      for (const [field, bad] of [
+        ['actor', '2'],
+        ['message', '8'],
+        ['topic', '8'],
+        ['reaction', '👍'],
+        ['pending', true],
+        ['source', 'cache'],
+      ]) {
+        const saved = item[field];
+        item[field] = bad;
+        await run(uncertain);
+        item[field] = saved;
+      }
+      const receipt = {
+        key: request.key,
+        state: 'verified',
+        message: '7',
+        reaction: request.text,
+        chosen,
+      };
+      await run(async (invoke) => {
+        assert.deepEqual(await invoke(request), receipt);
+        await assert.rejects(invoke({ ...request, text: '👍' }), {
+          reason: 'intent-conflict',
+        });
+        item.key = 'already';
+        assert.deepEqual(await invoke({ ...request, key: 'already' }), {
+          ...receipt,
+          key: 'already',
+        });
+      });
+      assert.equal(trace.filter((step) => step === 'submit').length, 1);
+      assert(trace.includes('setMessageReaction'));
+    });
+  }
 }

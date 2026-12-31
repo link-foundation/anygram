@@ -144,6 +144,20 @@ func TestBridge(t *testing.T) {
 				t.Fatal(key, err)
 			}
 		}
+		for _, op := range []string{"reaction", "unreact"} {
+			request.Operation, request.Key = op, "ok"
+			got, err := Web(context.Background(), path, request)
+			if err != nil || got.Chosen == nil || *got.Chosen != (op == "reaction") || got.Reaction != request.Text || got.Message != "7" {
+				t.Fatal(op, got, err)
+			}
+			for _, key := range []string{"absent", "inverse", "other", "wrong"} {
+				request.Key = key
+				var failure *Error
+				if _, err = Web(context.Background(), path, request); !errors.As(err, &failure) || !failure.Ambiguous {
+					t.Fatal(op, key, err)
+				}
+			}
+		}
 		request.Text = ""
 		for _, op := range []string{"pin", "unpin"} {
 			request.Operation, request.Key = op, "ok"
@@ -241,6 +255,7 @@ func TestRejectBeforeHelperStart(t *testing.T) {
 		func(r *WebRequest) { r.Text = strings.Repeat("🙂", 2049) },
 		func(r *WebRequest) { r.Key = strings.Repeat("🙂", 65) },
 		func(r *WebRequest) { r.Operation = "delete" },
+		func(r *WebRequest) { r.Operation = "reaction"; r.Text = strings.Repeat("🙂", 17) },
 	} {
 		request := WebRequest{Key: "ok", Account: "1", Client: "a", Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
 		change(&request)

@@ -25,11 +25,13 @@ type WebRequest struct {
 	Write     bool   `json:"write,omitempty"`
 }
 type WebResult struct {
-	Key     string `json:"key"`
-	State   string `json:"state"`
-	Message string `json:"message,omitempty"`
-	ReplyTo string `json:"replyTo,omitempty"`
-	Pinned  *bool  `json:"pinned,omitempty"`
+	Key      string `json:"key"`
+	State    string `json:"state"`
+	Message  string `json:"message,omitempty"`
+	ReplyTo  string `json:"replyTo,omitempty"`
+	Pinned   *bool  `json:"pinned,omitempty"`
+	Reaction string `json:"reaction,omitempty"`
+	Chosen   *bool  `json:"chosen,omitempty"`
 }
 
 func webNumber(s string, positive bool) bool {
@@ -65,6 +67,9 @@ func (r WebRequest) valid() bool {
 		}
 	}
 	switch r.Operation {
+	case "reaction", "unreact":
+		n := units(r.Text)
+		return r.Write && n > 0 && n <= 32
 	case "pin", "unpin":
 		return r.Write && r.Text == ""
 	case "inspect":
@@ -126,6 +131,13 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	id, err := strconv.ParseInt(result.Message, 10, 64)
 	if result.State != "verified" || err != nil || strconv.FormatInt(id, 10) != result.Message || !ServerMessageId(id) {
 		return WebResult{}, unknown
+	}
+	if request.Operation == "reaction" || request.Operation == "unreact" {
+		if result.Reaction != request.Text || result.Chosen == nil || *result.Chosen != (request.Operation == "reaction") {
+			return WebResult{}, unknown
+		}
+	} else {
+		result.Reaction, result.Chosen = "", nil
 	}
 	if request.Operation == "pin" || request.Operation == "unpin" {
 		if result.Pinned == nil || *result.Pinned != (request.Operation == "pin") {

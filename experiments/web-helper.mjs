@@ -22,6 +22,19 @@ await serveWeb((r) => {
       }),
     };
   }
+  if (['reaction', 'unreact'].includes(r.operation)) {
+    assert.equal(r.text, '🙂');
+    const chosen = r.operation === 'reaction';
+    return {
+      key: r.key,
+      state: 'verified',
+      message: r.key === 'wrong' ? '8' : '7',
+      reaction: r.key === 'other' ? '👍' : r.text,
+      ...(r.key !== 'absent' && {
+        chosen: r.key === 'inverse' ? !chosen : chosen,
+      }),
+    };
+  }
   assert.ok(['edit', 'reply'].includes(r.operation));
   assert.equal(r.text, '🙂');
   if (r.operation === 'reply') {

@@ -20,7 +20,8 @@ action pin moderator pinChatMessage messages.updatePinnedMessage pinChatMessage 
 action unpin moderator unpinChatMessage messages.updatePinnedMessage unpinChatMessage fixture fixture unpin-one exact-id-unpinned restore-pin
 action schedule writer unknown messages.getScheduledMessages getChatScheduledMessages unknown unknown open-scheduled-items scheduled-ids close
 action draft writer unknown messages.saveDraft setChatDraftMessage unknown unknown type-without-sending synced-draft restore-draft
-action reaction member setMessageReaction messages.sendReaction addMessageReaction unknown unknown add-reaction self-reaction restore-reaction
+action reaction member setMessageReaction messages.sendReaction addMessageReaction fixture fixture add-reaction self-reaction restore-reaction
+action unreact member setMessageReaction messages.sendReaction removeMessageReaction fixture fixture remove-reaction self-reaction-absent restore-reaction
 action inline member unknown messages.getBotCallbackAnswer getCallbackQueryAnswer unknown unknown use-inert-button correlated-answer close
 action media writer sendDocument messages.sendMedia sendMessage unknown unknown attach-document file-hash remove-test-item
 action export member unknown account.initTakeoutSession getChatHistory unknown unknown inspect-export-options visible-bounds close

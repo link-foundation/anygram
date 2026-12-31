@@ -43,6 +43,22 @@ for (const client of ['a', 'k']) {
   assert.deepEqual(page.eventNames(), []);
 }
 
+const writes = ['send', 'edit', 'reply', 'pin', 'unpin', 'reaction', 'unreact'];
+
+function mismatches(item) {
+  const cases = [{ peer: '-100124' }];
+  if (item.reaction) {
+    cases.push({ chosen: !item.chosen }, { actor: '2' });
+  }
+  if (item.pinned !== undefined) {
+    cases.push({ pinned: !item.pinned });
+  }
+  if (item.replyTo) {
+    cases.push({ replyTo: '41' });
+  }
+  return cases;
+}
+
 async function exercise({ invoke, request, page, text, verified, submitted }) {
   const { account, client, peer } = request;
   const context = page.context();
@@ -58,8 +74,9 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
-  for (const operation of ['send', 'edit', 'reply', 'pin', 'unpin']) {
+  for (const operation of writes) {
     const key = `${request.key}-${operation}`;
+    const reaction = ['reaction', 'unreact'].includes(operation);
     const pin = ['pin', 'unpin'].includes(operation);
     const input = {
       account,
@@ -67,7 +84,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
       peer,
       key,
       operation,
-      ...(!pin && { text: `${text} 🙂` }),
+      ...(!pin && { text: reaction ? '🙂' : `${text} 🙂` }),
       write: true,
     };
     if (operation !== 'send') {
@@ -81,6 +98,11 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
         replyTo: request.message,
         replyPeer: peer,
       }),
+      ...(reaction && {
+        actor: account,
+        reaction: input.text,
+        chosen: operation === 'reaction',
+      }),
       ...(pin && { pinned: operation === 'pin' }),
       source: 'server',
       sender: account,
@@ -91,14 +113,8 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
       await page.locator('output').textContent(),
       input.text ?? operation
     );
-    if (pin) {
-      verified.set(key, { ...item, pending: false, pinned: !item.pinned });
-      assert.equal((await invoke(input)).state, 'uncertain');
-    }
-    verified.set(key, { ...item, pending: false, peer: '-100124' });
-    assert.equal((await invoke(input)).state, 'uncertain');
-    if (operation === 'reply') {
-      verified.set(key, { ...item, pending: false, replyTo: '41' });
+    for (const mismatch of mismatches(item)) {
+      verified.set(key, { ...item, pending: false, ...mismatch });
       assert.equal((await invoke(input)).state, 'uncertain');
     }
     verified.set(key, { ...item, pending: false });
@@ -106,6 +122,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
       key,
       state: 'verified',
       message: item.message,
+      ...(reaction && { reaction: input.text, chosen: item.chosen }),
       ...(pin && { pinned: item.pinned }),
       ...(operation === 'reply' && { replyTo: request.message }),
     });
@@ -113,7 +130,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     assert.equal((await invoke(input)).state, 'verified');
     assert.equal(submitted.filter((value) => value === key).length, 1);
   }
-  assert.equal(await page.locator('output').getAttribute('data-events'), '5');
+  assert.equal(await page.locator('output').getAttribute('data-events'), '7');
   return receipt;
 }
 
@@ -129,7 +146,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
-    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button>
+    <input aria-label="message"><button>send</button><button>edit</button><button>reply</button><button>pin</button><button>unpin</button><button>reaction</button><button>unreact</button>
     <script>
       const preview = document.querySelector('output');
       for (const button of document.querySelectorAll('button')) {
@@ -139,6 +156,28 @@ function fixturePage(client, text) {
         };
       }
     </script>`;
+}
+
+async function countTargets({ page, client, locale, mobile }, selector) {
+  const count = await page.locator(selector).count();
+  if (
+    client === 'k' &&
+    !mobile &&
+    locale === 'en' &&
+    count < 2 &&
+    process.env.ANYGRAM_SELECTOR_SCREENSHOT
+  ) {
+    await page.locator('output').evaluate(
+      (element, label) => {
+        element.textContent = label;
+      },
+      `${selector}   →   ${count} ${count === 1 ? 'match' : 'matches'}`
+    );
+    await page
+      .locator('main')
+      .screenshot({ path: process.env.ANYGRAM_SELECTOR_SCREENSHOT });
+  }
+  return count;
 }
 
 async function inspectFixture(browser, client, locale, mobile) {
@@ -188,29 +227,12 @@ async function inspectFixture(browser, client, locale, mobile) {
       authorized: true,
       canPin: true,
       silentPin: true,
+      sendAs: account,
+      freeReactions: ['🙂'],
       online: true,
     }),
-    count: async (_, selector) => {
-      const count = await page.locator(selector).count();
-      if (
-        client === 'k' &&
-        !mobile &&
-        locale === 'en' &&
-        count < 2 &&
-        process.env.ANYGRAM_SELECTOR_SCREENSHOT
-      ) {
-        await page.locator('output').evaluate(
-          (element, label) => {
-            element.textContent = label;
-          },
-          `${selector}   →   ${count} ${count === 1 ? 'match' : 'matches'}`
-        );
-        await page
-          .locator('main')
-          .screenshot({ path: process.env.ANYGRAM_SELECTOR_SCREENSHOT });
-      }
-      return count;
-    },
+    count: (_, selector) =>
+      countTargets({ page, client, locale, mobile }, selector),
     async submit(_, input) {
       // Only the in-memory fixture handles these events. Neither a button
       // click nor its optimistic text is a source of server evidence.
@@ -229,6 +251,20 @@ async function inspectFixture(browser, client, locale, mobile) {
       if (input.operation === 'inspect') {
         return { ...input, source: 'server', pending: false };
       }
+      if (
+        ['reaction', 'unreact'].includes(input.operation) &&
+        !submitted.includes(input.key)
+      ) {
+        return {
+          ...input,
+          source: 'server',
+          pending: false,
+          actor: account,
+          reaction: input.text,
+          chosen: input.operation === 'unreact',
+          availableFree: true,
+        };
+      }
       return verified.get(input.key);
     },
   };
@@ -243,7 +279,7 @@ async function inspectFixture(browser, client, locale, mobile) {
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'send', 'edit', 'reply', 'pin', 'unpin'],
+      operations: ['inspect', ...writes],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

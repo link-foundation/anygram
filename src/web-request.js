@@ -9,12 +9,24 @@ export const webOperations = Object.freeze([
   'reply',
   'pin',
   'unpin',
+  'reaction',
+  'unreact',
 ]);
 
 export const isPin = (operation) =>
   operation === 'pin' || operation === 'unpin';
 
+export const isReaction = (operation) =>
+  operation === 'reaction' || operation === 'unreact';
+
 export function matchesMessage(request, item) {
+  if (isReaction(request.operation)) {
+    return (
+      item.message === request.message &&
+      item.reaction === request.text &&
+      item.chosen === (request.operation === 'reaction')
+    );
+  }
   if (isPin(request.operation)) {
     return (
       item.message === request.message &&
@@ -55,6 +67,9 @@ function contentProblem(r) {
   ) {
     return 'invalid-message';
   }
+  if (isReaction(r.operation)) {
+    return reactionProblem(r);
+  }
   if (isPin(r.operation)) {
     return r.write === true && r.text === undefined
       ? undefined
@@ -68,5 +83,19 @@ function contentProblem(r) {
         !validTextSize(r.text.length)
   ) {
     return 'write-consent';
+  }
+}
+
+function reactionProblem({ text, write }) {
+  if (write !== true) {
+    return 'write-consent';
+  }
+  if (
+    typeof text !== 'string' ||
+    !text.length ||
+    text.length > 32 ||
+    /\p{Surrogate}/u.test(text)
+  ) {
+    return 'invalid-reaction';
   }
 }

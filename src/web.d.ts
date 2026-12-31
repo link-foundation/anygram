@@ -11,7 +11,7 @@ export type WebRequest = Readonly<
     | { operation: 'pin' | 'unpin'; message: string; write: true }
     | { operation: 'send'; text: string; write: true }
     | {
-        operation: 'edit' | 'reply';
+        operation: 'edit' | 'reply' | 'reaction' | 'unreact';
         message: string;
         text: string;
         write: true;
@@ -25,6 +25,8 @@ export type WebResult =
       message: string;
       replyTo?: string;
       pinned?: boolean;
+      reaction?: string;
+      chosen?: boolean;
     }
   | { key: string; state: 'uncertain' };
 type Invoke = (request: WebRequest, signal?: AbortSignal) => Promise<WebResult>;
@@ -65,6 +67,9 @@ export interface WebOptions<T> extends Session {
         channel?: boolean;
         /** Both actions require current permission. Pin also requires silent mode. */
         canPin?: boolean;
+        /** Current posting identity and permitted free reactions for the selected peer. */
+        sendAs?: string;
+        freeReactions?: readonly string[];
         silentPin?: boolean;
         authorized: boolean;
         online: boolean;
@@ -72,6 +77,7 @@ export interface WebOptions<T> extends Session {
       }
     >;
     count(ctx: T, selector: string, signal: AbortSignal): Promise<number>;
+    /** Recheck identity and availability at the control. Set the requested state, never toggle blindly. */
     submit(ctx: T, request: WebRequest, signal: AbortSignal): Promise<void>;
     verify(
       ctx: T,
@@ -85,6 +91,12 @@ export interface WebOptions<T> extends Session {
           pending: boolean;
           /** Independently read from the server for the exact message. */
           pinned?: boolean;
+          /** The signed-in user's individual reaction, independent of message author. */
+          actor?: string;
+          reaction?: string;
+          chosen?: boolean;
+          /** This exact operation is permitted without charges or loss of other reactions. */
+          availableFree?: boolean;
           account: string;
           peer: string;
           topic?: string;

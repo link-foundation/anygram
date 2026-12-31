@@ -4,6 +4,7 @@ import {
   matchesMessage,
   webOperations,
   isPin,
+  isReaction,
 } from '../web-request.js';
 import { serverMessageId } from '../portable.js';
 import { execFile } from 'node:child_process';
@@ -70,6 +71,10 @@ export function runHelper(path, request, signal) {
                   key,
                   state,
                   message,
+                  ...(isReaction(request.operation) && {
+                    reaction: result.reaction,
+                    chosen: result.chosen,
+                  }),
                   ...(isPin(request.operation) && { pinned: result.pinned }),
                   ...(request.operation === 'reply' && {
                     replyTo: request.message,

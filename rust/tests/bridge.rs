@@ -49,6 +49,23 @@ async fn bridge() {
             request.key = key;
             assert!(web(path, &request).await.unwrap_err().ambiguous());
         }
+        for operation in [Operation::Reaction, Operation::Unreact] {
+            request.operation = operation;
+            request.key = "ok";
+            assert_eq!(
+                web(path, &request).await.unwrap(),
+                WebResult::ReactionState {
+                    key: "ok".into(),
+                    message: 7,
+                    reaction: "🙂".into(),
+                    chosen: request.operation == Operation::Reaction,
+                }
+            );
+            for key in ["absent", "inverse", "other", "wrong"] {
+                request.key = key;
+                assert!(web(path, &request).await.unwrap_err().ambiguous());
+            }
+        }
         request.text = None;
         for operation in [Operation::Pin, Operation::Unpin] {
             request.operation = operation;
@@ -93,6 +110,11 @@ async fn reject_before_start() {
     req.message = Some("2147483648");
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.message = Some("7");
+    req.operation = Operation::Unreact;
+    let reaction = "🙂".repeat(17);
+    req.text = Some(&reaction);
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.operation = Operation::Edit;
     let long = "🙂".repeat(2049);
     req.text = Some(&long);
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));

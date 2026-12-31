@@ -4,7 +4,7 @@ import {
   webhookTarget,
   webhookChange,
 } from './webhook.js';
-import { webOperations, isPin } from '../web-request.js';
+import { webOperations, isPin, isReaction } from '../web-request.js';
 import { download } from './download.js';
 import { runHelper, webRequest } from './web.js';
 import { join } from 'node:path';
@@ -203,7 +203,7 @@ export function render({ format, value }) {
   return encodeRecord(value, format);
 }
 
-const webOnly = (name) => name === 'inspect' || isPin(name);
+const webOnly = (name) => name === 'inspect' || isPin(name) || isReaction(name);
 
 function checkRoute(profile, o) {
   requireOption((o.backend ?? 'native') === profile.backend);

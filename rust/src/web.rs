@@ -27,6 +27,8 @@ pub enum Operation {
     Reply,
     Pin,
     Unpin,
+    Reaction,
+    Unreact,
 }
 
 #[derive(Serialize)]
@@ -56,6 +58,12 @@ pub enum WebResult {
         message: i64,
         reply_to: i64,
     },
+    ReactionState {
+        key: String,
+        message: i64,
+        reaction: String,
+        chosen: bool,
+    },
     PinState {
         key: String,
         message: i64,
@@ -82,6 +90,22 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
         return Err(Error::Response);
     }
     match request.operation {
+        Operation::Reaction | Operation::Unreact => {
+            let chosen = request.operation == Operation::Reaction;
+            let reaction = request.text.ok_or(Error::Response)?;
+            if Some(raw) != request.message
+                || result["reaction"] != reaction
+                || result["chosen"].as_bool() != Some(chosen)
+            {
+                return Err(Error::Response);
+            }
+            return Ok(WebResult::ReactionState {
+                key,
+                message,
+                reaction: reaction.to_owned(),
+                chosen,
+            });
+        }
         Operation::Pin | Operation::Unpin => {
             let pinned = request.operation == Operation::Pin;
             if Some(raw) != request.message || result["pinned"].as_bool() != Some(pinned) {
@@ -139,6 +163,12 @@ impl WebRequest<'_> {
         }
         if matches!(self.operation, Operation::Pin | Operation::Unpin) {
             return self.write && self.text.is_none();
+        }
+        if matches!(self.operation, Operation::Reaction | Operation::Unreact) {
+            return self.write
+                && self
+                    .text
+                    .is_some_and(|s| (1..=32).contains(&s.encode_utf16().count()));
         }
         if self.operation == Operation::Inspect {
             return !self.write && self.text.is_none();

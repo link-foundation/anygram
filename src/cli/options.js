@@ -33,6 +33,8 @@ export const commands = {
   inspect: ['user', 'chat', 'message'],
   pin: ['user', 'confirm', 'chat', 'message'],
   unpin: ['user', 'confirm', 'chat', 'message'],
+  reaction: ['user', 'write', 'chat', 'message', 'text'],
+  unreact: ['user', 'write', 'chat', 'message', 'text'],
   lookup: ['both', 'chat'],
   dialogs: ['user'],
   history: ['user', 'chat'],
