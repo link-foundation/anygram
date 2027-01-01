@@ -80,6 +80,7 @@ export class HttpTransport {
       combined.throwIfAborted();
       const response = await this.fetch(this.url, {
         method: 'POST',
+        redirect: 'error',
         headers: { 'content-type': 'application/octet-stream' },
         body: packet,
         signal: combined,

@@ -1,4 +1,4 @@
-import { TelegramError } from './errors.js';
+import { TelegramError, setupFailure } from './errors.js';
 import { joinBytes } from './bytes.js';
 import { fitsChunk } from './portable.js';
 
@@ -46,14 +46,24 @@ function checkContentLength(response, maxBytes) {
 /** Consume finite bytes and release the reader on every exit path. */
 export async function readResponseBytes(response, { maxBytes, signal }) {
   const chunks = [];
-  const length = await streamResponse(
-    response,
-    { maxBytes, signal },
-    (chunk) => {
-      chunks.push(chunk);
+  try {
+    const length = await streamResponse(
+      response,
+      { maxBytes, signal },
+      (chunk) => {
+        chunks.push(chunk);
+      }
+    );
+    return joinBytes(chunks, length);
+  } catch (error) {
+    // A failed reader cannot prove that the POST never reached the server.
+    if (setupFailure(error?.cause?.code ?? error?.code)) {
+      throw new TelegramError('HTTP response interrupted', {
+        type: 'NETWORK_ERROR',
+      });
     }
-  );
-  return joinBytes(chunks, length);
+    throw error;
+  }
 }
 
 function checkResponse(response, maxBytes, signal) {

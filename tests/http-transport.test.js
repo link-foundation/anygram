@@ -1,3 +1,4 @@
+import { classify } from '../src/receipts.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -175,4 +176,27 @@ describe('HTTP transport resource boundaries', () => {
     assert.deepEqual([...(await client.request(new Uint8Array()))], [1, 2, 3]);
     assert.equal(result.body.locked, false);
   });
+});
+
+it('keeps native HTTP writes on the chosen endpoint and holds broken responses', async () => {
+  const redirects = [];
+  const fetch = async (_url, init) => {
+    redirects.push(init.redirect);
+    return new Response(
+      new globalThis.ReadableStream({
+        start(controller) {
+          controller.error(
+            Object.assign(new TypeError('body'), { code: 'ECONNREFUSED' })
+          );
+        },
+      })
+    );
+  };
+  for (const client of clients(fetch)) {
+    await assert.rejects(
+      client.request(),
+      (error) => classify(error, true) === 'uncertain'
+    );
+  }
+  assert.deepEqual(redirects, ['error', 'error']);
 });
