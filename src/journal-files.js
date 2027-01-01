@@ -1,3 +1,4 @@
+import { parseStoredJson } from './json.js';
 import {
   closeSync,
   fsyncSync,
@@ -29,25 +30,30 @@ function check(size) {
     throw new RangeError('Journal section exceeds 128 MiB');
   }
 }
-function read(path) {
+function read(path, limit = maxBytes) {
   const info = lstatSync(path);
-  if (!info.isFile()) {
+  if (!info.isFile() || info.size > limit) {
     throw new Error('Invalid journal file');
   }
-  check(info.size);
   return readFileSync(path);
 }
-export function loadState(parent) {
-  const data = read(join(parent, 'state'));
+function parseSection(bytes) {
+  const value = parseStoredJson(bytes, 'journal section');
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value;
+  }
+  throw new SyntaxError('Invalid journal section');
+}
+export function loadState(parent, data = read(join(parent, 'state'))) {
   if (data[0] !== 35) {
-    return JSON.parse(data.toString());
+    return parseSection(data);
   }
   const chunks = chunkIds(data).map((id) => {
-    const bytes = read(join(parent, id));
+    const bytes = read(join(parent, id), chunk);
     checkChunk(id, bytes);
     return bytes;
   });
-  return JSON.parse(Buffer.concat(chunks).toString());
+  return parseSection(Buffer.concat(chunks));
 }
 
 export function chunkIds(data) {

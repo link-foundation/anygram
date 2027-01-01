@@ -13,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { checkChunk, chunk, chunkIds, hash } from './journal-files.js';
+import { verifySection } from './worker-journal.js';
 import { readBytesFile } from './storage.js';
 
 const id = /^[a-f0-9]{64}$/u;
@@ -98,16 +99,14 @@ async function sectionFiles(source, dest, signal) {
         await save(join(dest, name), bytes, signal);
       }
     }
-  } else {
-    let value;
+  }
+  // A copy is scanned again from its private staging directory before
+  // publication. Validate its exact bytes there, or in place for verify.
+  if (!dest) {
     try {
-      value = JSON.parse(
-        new globalThis.TextDecoder('utf-8', { fatal: true }).decode(state)
-      );
+      await verifySection(source, state, signal);
     } catch {
-      throw new Error('Invalid journal section');
-    }
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      signal?.throwIfAborted();
       throw new Error('Invalid journal section');
     }
   }

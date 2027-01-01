@@ -48,3 +48,12 @@ export function parseUniqueJson(input) {
   }
   return value;
 }
+
+// Parser messages can include private text from persisted sessions or updates.
+export function parseStoredJson(input, section) {
+  try {
+    return parseUniqueJson(input);
+  } catch {
+    throw new SyntaxError(`Invalid ${section}`);
+  }
+}

@@ -1,3 +1,4 @@
+import { parseStoredJson } from '../src/json.js';
 import { broadcastId } from '../src/telegram-id.js';
 const phases = ['prompt', 'publishing', 'cleanup'];
 export const usernamePattern = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/;
@@ -181,9 +182,11 @@ export class CommunityState {
     if (typeof raw !== 'string' || Buffer.byteLength(raw) > this.maxBytes) {
       throw new RangeError('Invalid community journal size');
     }
-    const state = raw ? JSON.parse(raw) : { version: 1, users: {} };
+    const state = raw
+      ? parseStoredJson(raw, 'community journal')
+      : { version: 1, users: {} };
     if (
-      state.version !== 1 ||
+      state?.version !== 1 ||
       !state.users ||
       typeof state.users !== 'object' ||
       Array.isArray(state.users) ||

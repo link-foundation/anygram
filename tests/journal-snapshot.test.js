@@ -222,3 +222,40 @@ it('requires explicit whole-store consent and a trusted restore digest without l
     ]);
     assert.deepEqual(copy, result);
   }));
+
+for (const chunked of [false, true]) {
+  it(`rejects duplicate cursor fields in a ${chunked ? 'chunked' : 'plain'} journal before publishing or resuming`, () =>
+    fixture(async ({ stateFile, source, output, home, store, key }) => {
+      const payload = Buffer.from(
+        String.raw`{"offset":4,"offs\u0065t":7,"notes":"private"}`
+      );
+      if (chunked) {
+        const name = digest(payload);
+        await writeFile(join(stateFile, '..', name), payload, { mode: 0o600 });
+        await writeFile(stateFile, `#anygram-1\n${name}`);
+      } else {
+        await writeFile(stateFile, payload);
+      }
+      await assert.rejects(
+        snapshotJournal(source, { output }),
+        /Invalid journal section/u
+      );
+      assert.deepEqual(await readdir(home), ['source']);
+      assert.throws(
+        () =>
+          store.transaction(key, () =>
+            assert.fail('invalid state reached consumer')
+          ),
+        /Invalid journal section/u
+      );
+    }));
+}
+
+it('rejects a repeated author table before replacing community ownership', async () => {
+  const { CommunityState } =
+    await import('../examples/community-posts-state.js');
+  const community = new CommunityState({
+    load: async () => '{"version":1,"users":{"1":{"postId":4}},"users":{}}',
+  });
+  await assert.rejects(community.load(), /Invalid community journal/u);
+});
