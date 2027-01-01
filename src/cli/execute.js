@@ -1,3 +1,4 @@
+import { checkedBotMethods } from '../bot-checked.js';
 import { listen, outputRows } from './stream.js';
 import { userAction } from './user-peer.js';
 import { botReceipt } from './receipt.js';
@@ -68,7 +69,7 @@ function act(client, o, signal) {
   const actions = {
     lookup: () =>
       o.role === 'bot'
-        ? bot('getChat', { chat_id: o.chat })
+        ? checkedBotMethods(bot).getChat({ chat_id: o.chat })
         : client.getEntity(o.chat, { signal }),
     dialogs: () =>
       o.stream

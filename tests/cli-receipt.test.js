@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCommand } from '../src/cli/execute.js';
 
-it('checks native bot write receipts without retrying ambiguous calls', async () => {
+it('checks native bot lookup and write receipts without retrying ambiguous calls', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'anygram-cli-write-'));
   try {
     await chmod(dir, 0o700);
@@ -54,6 +54,7 @@ it('checks native bot write receipts without retrying ambiguous calls', async ()
       { ...good, message_thread_id: 1 },
     ];
     const rows = [
+      [['lookup'], good.chat, [wire[2].result.chat, {}, true]],
       [['send', ...text], good, [...wrong, reply, { ...good, message_id: 0 }]],
       [
         ['reply', ...text, ...target],
