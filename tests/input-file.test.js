@@ -478,3 +478,34 @@ it('cancels a URL response body that arrives after request cancellation', async 
     }
   }
 });
+
+it('snapshots each streamed Buffer before the producer reuses its storage', async () => {
+  const { api, uploads } = transport();
+  function* chunks() {
+    const scratch = Buffer.alloc(1);
+    for (const byte of bytes) {
+      scratch[0] = byte;
+      yield scratch;
+    }
+  }
+  await send(api, new anygram.InputFile(chunks(), 'reused.bin'));
+  const source = chunks();
+  const stream = new globalThis.ReadableStream(
+    {
+      pull(controller) {
+        const next = source.next();
+        if (next.done) {
+          controller.close();
+        } else {
+          controller.enqueue(next.value);
+        }
+      },
+    },
+    { highWaterMark: 0 }
+  );
+  await send(api, new anygram.InputFile(stream, 'response.bin'));
+  assert.deepEqual(
+    uploads.map((file) => file.bytes),
+    [bytes, bytes]
+  );
+});

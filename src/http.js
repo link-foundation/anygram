@@ -99,7 +99,7 @@ export async function streamResponse(response, { maxBytes, signal }, consume) {
       }
       if (value.byteLength) {
         length += value.byteLength;
-        await consume(value.slice(), signal);
+        await consume(new Uint8Array(value), signal);
       }
     }
   } finally {
