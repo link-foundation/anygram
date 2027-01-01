@@ -2,6 +2,7 @@ import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api, GrammyError } from 'grammy';
+import { TelegramApiError } from 'node-telegram-bot-api';
 import { Telegram, TelegramError as TelegrafError } from 'telegraf';
 import { Bot, Telegraf, BotApi, TelegramError, Context } from '../src/index.js';
 
@@ -176,7 +177,7 @@ it('exposes structured Bot API failures for unchanged terminal edit recovery', a
   assert.equal(calls, 1);
 });
 
-it('preserves actual grammY and Telegraf structured error data through normalization', () => {
+it('preserves actual grammY, Telegraf and node-telegram-bot-api error data through normalization', () => {
   const envelope = {
     ok: false,
     error_code: 429,
@@ -186,6 +187,7 @@ it('preserves actual grammY and Telegraf structured error data through normaliza
   for (const error of [
     new GrammyError('Call failed', envelope, 'sendMessage', {}),
     new TelegrafError(envelope),
+    new TelegramApiError(429, envelope.description, envelope.parameters),
   ]) {
     const converted = TelegramError.from(error, 'oracle');
     assert.equal(converted.code, 429);
@@ -197,6 +199,17 @@ it('preserves actual grammY and Telegraf structured error data through normaliza
     assert.notEqual(converted.parameters, envelope.parameters);
     assert.equal(converted.cause, error);
   }
+});
+
+it('does not turn a transport error with an errorCode into a Bot API response', () => {
+  const failure = Object.assign(new Error(), {
+    code: 'ECONNRESET',
+    errorCode: 429,
+    description: 'connection closed',
+  });
+  const converted = TelegramError.from(failure);
+  assert.equal(converted.code, 'ECONNRESET');
+  assert.equal(converted.error_code, undefined);
 });
 
 it('redacts tokens from all structured native Bot API error aliases', async () => {

@@ -1,18 +1,86 @@
+import { parseBotJson } from './bot-json.js';
+import { checkedBotIdentity, checkedBotMethods } from './bot-checked.js';
+import { validProviderFailure, validProviderStatus } from './portable.js';
 import { journal } from './journal.js';
+import { joinBytes } from './bytes.js';
 import { Pacing } from './pacing.js';
 import { TelegramError, botApiError, setupFailure } from './errors.js';
 import { methodProxy } from './requests.js';
 import { botTextParams } from './formatting.js';
 import { uploadBody } from './bot-api-upload.js';
-import { BotOperations } from './bot-operations.js';
+import { BotOperations, checkFilePath } from './bot-operations.js';
 import {
   readResponseBytes,
+  streamResponse,
   createRequestScope,
   validateByteLimit,
   validateTimeout,
 } from './http.js';
 
 export { stringify } from './bot-api-upload.js';
+
+function validEnvelope(body, status) {
+  if (body?.ok === true) {
+    return Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error_code');
+  }
+  if (body?.ok !== false || Object.hasOwn(body, 'result')) {
+    return false;
+  }
+  const { error_code: code, parameters = {} } = body;
+  if (
+    !parameters ||
+    typeof parameters !== 'object' ||
+    Array.isArray(parameters)
+  ) {
+    return false;
+  }
+  const { retry_after: seconds = 0 } = parameters;
+  return (
+    Number.isInteger(code) &&
+    Number.isInteger(seconds) &&
+    validProviderFailure(code, seconds) &&
+    validProviderStatus(status, code)
+  );
+}
+
+function expectedSize(response, size) {
+  const length = response.headers.get('content-length');
+  const encoding = response.headers.get('content-encoding');
+  if (
+    response.status !== 200 ||
+    (encoding && encoding !== 'identity') ||
+    (length !== null &&
+      (!/^\d+$/.test(length) ||
+        (size !== undefined && Number(length) !== size)))
+  ) {
+    response.body?.cancel().catch(() => {});
+    throw new TelegramError('Bot API file download failed', {
+      code: response.status,
+    });
+  }
+  return size ?? (length === null ? undefined : Number(length));
+}
+
+function requestError(error, received, signal, controller) {
+  // Once headers arrive, even a DNS-like reader error is ambiguous.
+  const code = error?.cause?.code ?? error?.code;
+  const setup = setupFailure(code);
+  if (error instanceof TelegramError && !(received && setup)) {
+    return error;
+  }
+  // Fetch error messages often contain the entire credential-bearing URL.
+  return new TelegramError(
+    signal?.aborted
+      ? 'Bot API request cancelled'
+      : controller.signal.aborted
+        ? 'Bot API request timed out'
+        : 'Bot API network request failed',
+    {
+      type: 'NETWORK_ERROR',
+      code: !received && setup ? code : undefined,
+    }
+  );
+}
 
 /** Dependency-free transport for every Bot API method, including local servers. */
 export class BotApi extends BotOperations {
@@ -57,6 +125,11 @@ export class BotApi extends BotOperations {
     this.maxResponseBytes = maxResponseBytes;
     this.maxUploadBytes = maxUploadBytes;
     this.api = methodProxy(this.callApi.bind(this));
+    this.methods = checkedBotMethods(this.callApi.bind(this));
+  }
+
+  async whoAmI(options) {
+    return checkedBotIdentity(await this.getMe(options));
   }
 
   async request(
@@ -75,29 +148,17 @@ export class BotApi extends BotOperations {
       const prepared =
         typeof options === 'function' ? await options(combined) : options;
       combined.throwIfAborted();
+      let received = false;
       try {
         const response = await this.fetch(`${this.baseUrl}/${path}`, {
           ...prepared,
+          redirect: 'error',
           signal: combined,
         });
+        received = true;
         return await consume(response, combined);
       } catch (error) {
-        if (error instanceof TelegramError) {
-          throw error;
-        }
-        const code = error?.cause?.code ?? error?.code;
-        // Fetch error messages often contain the entire credential-bearing URL.
-        throw new TelegramError(
-          signal?.aborted
-            ? 'Bot API request cancelled'
-            : controller.signal.aborted
-              ? 'Bot API request timed out'
-              : 'Bot API network request failed',
-          {
-            type: 'NETWORK_ERROR',
-            code: setupFailure(code) ? code : undefined,
-          }
-        );
+        throw requestError(error, received, signal, controller);
       }
     } finally {
       scope.dispose();
@@ -132,7 +193,7 @@ export class BotApi extends BotOperations {
         });
         let envelope;
         try {
-          envelope = JSON.parse(new globalThis.TextDecoder().decode(bytes));
+          envelope = parseBotJson(bytes);
         } catch {
           throw new TelegramError('Bot API returned invalid JSON', {
             code: response.status,
@@ -142,27 +203,28 @@ export class BotApi extends BotOperations {
         return { response, envelope };
       }
     );
-    if (!envelope || typeof envelope.ok !== 'boolean') {
+    if (!validEnvelope(envelope, response.status)) {
       throw new TelegramError('Bot API returned an invalid envelope', {
         code: response.status,
         type: 'INVALID_RESPONSE',
       });
     }
     if (envelope.ok !== true) {
-      throw botApiError(
+      const error = botApiError(
         {
           ...envelope,
-          error_code: envelope.error_code ?? response.status,
           description: String(
             envelope.description ?? 'Bot API request failed'
           ).replaceAll(this.#token, '[redacted]'),
         },
         { method }
       );
+      error.httpStatus = response.status;
+      throw error;
     }
-    if (!response.ok) {
+    if (response.status !== 200) {
       throw new TelegramError(
-        'Bot API returned success with a failed HTTP status',
+        'Bot API returned success with an unexpected HTTP status',
         {
           code: response.status,
           type: 'INVALID_RESPONSE',
@@ -173,30 +235,59 @@ export class BotApi extends BotOperations {
   }
 
   async downloadMedia(fileId, options = {}) {
+    const chunks = [];
+    const length = await this.downloadTo(
+      fileId,
+      (chunk) => {
+        chunks.push(chunk);
+      },
+      options
+    );
+    return joinBytes(chunks, length);
+  }
+
+  async downloadTo(fileId, consume, options = {}) {
+    if (
+      typeof fileId !== 'string' ||
+      !fileId ||
+      typeof consume !== 'function'
+    ) {
+      throw new TypeError('A file ID and download consumer are required');
+    }
     const maxBytes = options.maxBytes ?? 64 * 1024 * 1024;
     validateByteLimit(maxBytes);
     const file = await this.callApi('getFile', { file_id: fileId }, options);
+    checkFilePath(file?.file_path);
     if (
-      !file.file_path ||
-      file.file_path.split('/').includes('..') ||
-      /^\w+:/.test(file.file_path)
+      file.file_size !== undefined &&
+      (!Number.isSafeInteger(file.file_size) || file.file_size < 0)
     ) {
-      throw new TelegramError('Invalid Bot API file path', {
+      throw new TelegramError('Invalid Bot API file size', {
         type: 'INVALID_RESPONSE',
+      });
+    }
+    if (file.file_size > maxBytes) {
+      throw new TelegramError('File exceeds byte limit', {
+        type: 'RESPONSE_TOO_LARGE',
       });
     }
     return this.request(
       `file/${this.apiMode}${this.#token}${this.testEnv ? '/test' : ''}/${file.file_path}`,
-      {},
+      { headers: { 'accept-encoding': 'identity' } },
       options,
-      (response, signal) => {
-        if (!response.ok) {
-          response.body?.cancel().catch(() => {});
-          throw new TelegramError('Bot API file download failed', {
-            code: response.status,
+      async (response, signal) => {
+        const expected = expectedSize(response, file.file_size);
+        const length = await streamResponse(
+          response,
+          { maxBytes: file.file_size ?? maxBytes, signal },
+          consume
+        );
+        if (expected !== undefined && expected !== length) {
+          throw new TelegramError('Incomplete Bot API file', {
+            type: 'INVALID_RESPONSE',
           });
         }
-        return readResponseBytes(response, { maxBytes, signal });
+        return length;
       }
     );
   }

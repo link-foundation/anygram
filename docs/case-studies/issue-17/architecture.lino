@@ -1,0 +1,106 @@
+principles f8a3d6ce6312b2e6f752bab43c4c28d003df3ae7 45c5bab58a9af6a68b44183e97c4ccccd8dc76e5bd313b3d8d230fdcfed415b6
+stack 49bdf1782cde7809c813923dcd38f4a55999bb48 f6bd6847906beaa4d459469a80a18c864359da4fcfe7dcae56a8507b1e7ed8af
+principle 1 "Modularity" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 2 "Separation of Concerns" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 3 "High Cohesion" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 4 "Low Coupling" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 5 "Composition Over Complexity" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 6 "Layers / Tiered Architecture" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 7 "Hexagonal / Ports and Adapters" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 8 "Clean Architecture Dependency Rule" review src/client.js tests/durable-adapters.test.js "Separate transport selection from application policy"
+principle 9 "Abstraction" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 10 "Stable Contracts" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 11 "Explicit Interfaces" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 12 "Principle of Least Surprise" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 13 "Clear Naming" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 14 "Extensible Public Surface" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 15 "Small Public Documentation" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 16 "Intent-Revealing Interfaces" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 17 "Protected Variations" review src/web.d.ts tests/web-route.test.js "Expose a narrow authenticated driver contract"
+principle 18 "Prefer Immutability" review src/status.js tests/durable-migration.test.js "Only a newer revision advances the persisted status"
+principle 19 "Controlled Mutability" review src/status.js tests/durable-migration.test.js "Only a newer revision advances the persisted status"
+principle 20 "Single Source of Truth" review src/status.js tests/durable-migration.test.js "Only a newer revision advances the persisted status"
+principle 21 "Clear State Transitions" review src/status.js tests/durable-migration.test.js "Only a newer revision advances the persisted status"
+principle 22 "Make Invalid States Impossible" review src/status.js tests/durable-migration.test.js "Only a newer revision advances the persisted status"
+principle 23 "Keep Side Effects at the Edges" review src/receipts.js tests/durable-work.test.js "Isolate side effects behind durable intent and reconciliation"
+principle 24 "Functional Core, Imperative Shell" review src/receipts.js tests/durable-work.test.js "Isolate side effects behind durable intent and reconciliation"
+principle 25 "Explicit Side Effects" review src/receipts.js tests/durable-work.test.js "Isolate side effects behind durable intent and reconciliation"
+principle 26 "Idempotence" review src/receipts.js tests/durable-work.test.js "Isolate side effects behind durable intent and reconciliation"
+principle 27 "Stateless Processes (Where Possible)" review src/receipts.js tests/durable-work.test.js "Isolate side effects behind durable intent and reconciliation"
+principle 28 "Design for Testability" review src/cli/options.js tests/cli.test.js "Reject ambiguous options and validate private profiles"
+principle 29 "Deterministic Core Logic" review src/cli/options.js tests/cli.test.js "Reject ambiguous options and validate private profiles"
+principle 30 "Use Types or Schemas to Model Reality" review src/cli/options.js tests/cli.test.js "Reject ambiguous options and validate private profiles"
+principle 31 "Fail Fast and Clearly" review src/cli/options.js tests/cli.test.js "Reject ambiguous options and validate private profiles"
+principle 32 "Validation at Boundaries" review src/cli/options.js tests/cli.test.js "Reject ambiguous options and validate private profiles"
+principle 33 "Ubiquitous Language" review src/recovery.js tests/durable-migration.test.js "Keep one account journal with scoped delivery obligations"
+principle 34 "Domain-Centered Design" review src/recovery.js tests/durable-migration.test.js "Keep one account journal with scoped delivery obligations"
+principle 35 "Bounded Contexts" review src/recovery.js tests/durable-migration.test.js "Keep one account journal with scoped delivery obligations"
+principle 36 "Value Objects" review src/recovery.js tests/durable-migration.test.js "Keep one account journal with scoped delivery obligations"
+principle 37 "Aggregates / Consistency Boundaries" review src/recovery.js tests/durable-migration.test.js "Keep one account journal with scoped delivery obligations"
+principle 38 "Simplicity Over Cleverness" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 39 "Self-documented Code" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 40 "Minimize Cognitive Load" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 41 "Minimize nesting" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 42 "Small Units" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 43 "Continuous refactoring" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 44 "The Unix “Do One Thing Well” Principle" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 45 "Programs Should Work Together" review src/portable.js tests/portable.test.js "Keep one small portable predicate per decision"
+principle 46 "Consistent API Design" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 47 "Backwards Compatibility When Possible" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 48 "Configuration vs. Code" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 49 "Declarative Dependencies" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 50 "Logs as Streams, Not Internal Storage" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 51 "Environment Parity" review src/cli/main.js tests/cli.test.js "Use command streams with redacted errors and explicit exit codes"
+principle 52 "Pure Functions by Default" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 53 "Immutability as the Norm" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 54 "Function Composition" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 55 "Declarative Style" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 56 "Higher-Order Functions" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 57 "Algebraic Data Types (Sum and Product Types)" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 58 "Pattern Matching" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 59 "Total Functions Where Possible" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 60 "Referential Transparency" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 61 "Effects as Data or Types" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 62 "No Shared Mutable State" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 63 "Small, Focused Pipelines" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 64 "Use Recursion or Combinators Instead of Raw Loops (Where Idiomatic)" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 65 "Modeling Errors with Types" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 66 "Lazy Evaluation (Where Available and Appropriate)" review src/portable.js tests/portable.test.js "Prefer pure numeric predicates. Use bounded iteration for streamed data to support cancellation"
+principle 67 "Encapsulation of Data and Behavior" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 68 "Information transparency" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 69 "Single Responsibility for Classes" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 70 "Open for Extension, Closed for Modification" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 71 "Liskov Substitution (Safe Subtypes)" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 72 "Small, Focused Interfaces" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 73 "Depend on Abstractions, Not Concrete Implementations" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 74 "Composition Over Inheritance" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 75 "Avoid Deep Inheritance Hierarchies" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 76 "Entities and Value Objects" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 77 "Tell, Don’t Ask" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 78 "Rich Domain Model Instead of Anemic Model" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 79 "Controller / Coordinator Objects" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 80 "Creator Responsibility" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 81 "Use Polymorphism to Replace Conditionals Where It Clarifies" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 82 "Encapsulated State Changes" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 83 "Avoid Feature Envy" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 84 "Law of Demeter (Don’t Talk to Strangers)" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 85 "Use Design Patterns as Names, Not as Goals" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+principle 86 "Replace Inheritance with Delegation Where More Flexible" review src/client.js tests/durable-adapters.test.js "Compose transports and delegate through interfaces. Go and Rust do not need class inheritance"
+component 1 "`link-cli`" open journal transactions and offline backup require storage conformance
+component 2 "`doublets-rs` storage inside link-cli" open preserve existing journal generations during storage migration
+component 3 "`links-notation`" runtime src/cli/options.js tests/cli.test.js
+component 4 "`lino-objects-codec`" runtime src/cli/execute.js tests/cli.test.js
+component 5 "`meta-language`" generation scripts/translate-portable.mjs experiments/portable-probe.mjs
+component 6 "`link-calculator`" open inspectable query evaluation has no execution boundary yet
+component 7 "`lino-arguments`" runtime src/cli/options.js tests/cli.test.js
+component 8 "`lino-i18n`" open human diagnostics need localization without changing machine error codes
+component 9 "`command-stream`" open subprocess lifecycle currently uses Go CommandContext
+component 10 "`web-capture`" research no personal browser captures in fixtures
+component 11 "`web-search`" research directory discovery only
+component 12 "Browser storage: `doublets-web`" open host owns isolated profiles and journal storage
+component 13 "Query dialect supplied by `link-cli`" open no public query evaluator
+component 14 "Reasoning model: `relative-meta-logic`" model evidence distinguishes observed and unknown outcomes
+component 15 "Conceptual model: `meta-theory`" model operation names and receipt identities have separate roles
+component 16 "Transformation model: `transformer`" model source conversion uses Universal Translator
+component 17 "Agent CLI" development no agent dependency at runtime
+component 18 "Hive Mind" consumer examples/hive-mind.mjs tests/durable-migration.test.js

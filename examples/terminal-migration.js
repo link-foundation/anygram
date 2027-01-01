@@ -152,7 +152,7 @@ function interactiveControls(source, visual) {
   source = replaceOnce(
     source,
     '      terminal,',
-    '      terminal,\n      chatId: ctx.chat.id,\n      controlKey: String(ctx.update.update_id),'
+    '      terminal,\n      chatId: ctx.chat.id,\n      topicId: ctx.message.message_thread_id,\n      directTopicId: ctx.message.direct_messages_topic?.topic_id,\n      business: ctx.message.business_connection_id,\n      controlKey: String(ctx.update.update_id),'
   );
   source = replaceOnce(
     source,
@@ -216,7 +216,7 @@ export function migrateTerminalSource(source) {
   source = replaceOnce(
     source,
     'text: "/start"',
-    'text: "/start",\n        entities: [{ type: "bot_command", offset: 0, length: 6 }]'
+    'text: "/start",\n        message_thread_id: ctx.message.message_thread_id,\n        is_topic_message: ctx.message.is_topic_message,\n        direct_messages_topic: ctx.message.direct_messages_topic,\n        business_connection_id: ctx.message.business_connection_id,\n        entities: [{ type: "bot_command", offset: 0, length: 6 }]'
   );
   source = logDestination(retireSessions(source));
   if (source.includes('output += data;')) {
@@ -229,10 +229,38 @@ export function migrateTerminalSource(source) {
     );
   }
   return gracefulShutdown(
-    interactiveControls(
-      source,
-      source.includes('output += data;') ||
-        source.includes('userSessions.get(userId).output = output;')
+    protectInput(
+      interactiveControls(
+        source,
+        source.includes('output += data;') ||
+          source.includes('userSessions.get(userId).output = output;')
+      )
     )
+  );
+}
+
+function protectInput(source) {
+  source = replaceOnce(
+    source,
+    'env: process.env',
+    "env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'BOT_TOKEN'))"
+  );
+  source = replaceOnce(
+    source,
+    'const logger = pino({',
+    `const logger = pino({
+  redact: {
+    paths: ['messageText', 'originalText', 'parsed', 'command', 'error', 'reason', 'promise', 'stack'],
+    remove: true,
+  },`
+  );
+  return replaceOnce(
+    source,
+    'bot.catch((err) => {',
+    `bot.catch((err) => {
+  if (err.error?.type === 'UNSAFE_EFFECT') {
+    logger.warn('Interrupted terminal input requires manual review');
+    return;
+  }`
   );
 }

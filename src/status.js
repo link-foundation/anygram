@@ -1,3 +1,4 @@
+import { newer } from './portable.js';
 import { pack, unpack } from './journal.js';
 import { TelegramError } from './errors.js';
 
@@ -34,7 +35,7 @@ export function queueStatus(row, request) {
   if (!Number.isSafeInteger(revision) || revision < 1) {
     throw new RangeError('Invalid status revision');
   }
-  if (!card || card.closed || revision <= card.revision) {
+  if (!card || card.closed || !newer(revision, card.revision)) {
     return false;
   }
   card.next = {

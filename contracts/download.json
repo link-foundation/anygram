@@ -1,0 +1,19 @@
+{
+  "info": {
+    "ok": true,
+    "result": { "file_path": "documents/f.bin", "file_size": 4 }
+  },
+  "first": [0, 255],
+  "last": [128, 7],
+  "invalid": [
+    "../private",
+    "documents/%2e%2e/f.bin",
+    "documents\\f.bin",
+    "https://invalid.test/f",
+    "/absolute",
+    "a/./b",
+    "a//b",
+    "x?query",
+    "x#fragment"
+  ]
+}

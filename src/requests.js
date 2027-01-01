@@ -156,7 +156,18 @@ export function gramRequest(Api, request, limits) {
         );
       }
     }
-    return new Constructor(fields);
+    const instance = new Constructor(fields);
+    // Older SDK layers accept newer draft arguments and silently omit them.
+    if (request.method === 'messages.saveDraft') {
+      for (const [field, value] of Object.entries(fields)) {
+        if (value !== undefined && value !== null && !(field in instance)) {
+          throw new TypeError(
+            `The backend schema has no field ${name}.${field}`
+          );
+        }
+      }
+    }
+    return instance;
   }
   return construct(request.method, convert(request.params));
 }

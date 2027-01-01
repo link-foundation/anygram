@@ -1,3 +1,10 @@
+import { forumTopic } from './account-topic.js';
+import {
+  revoked,
+  flood,
+  serverFailure,
+  retryMilliseconds,
+} from './portable.js';
 import { renderStatus } from './status.js';
 import { peerId } from './evidence.js';
 export { evidence } from './evidence.js';
@@ -9,6 +16,27 @@ import { botTextParams } from './formatting.js';
 import { createRequestScope } from './http.js';
 import { InputFile } from './input-file.js';
 import { outgoing } from './pacing.js';
+
+// Lookup results have disjoint shapes. A partial or contradictory read
+// cannot authorize another external write, even when it has a truthy flag.
+export function lookupOutcome(result, telegram = false) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) {
+    return 'unknown';
+  }
+  const value = Object.hasOwn(result, 'value');
+  if ('absent' in result) {
+    return Object.hasOwn(result, 'absent') &&
+      result.absent === true &&
+      !('accepted' in result) &&
+      !('value' in result)
+      ? 'absent'
+      : 'unknown';
+  }
+  const confirmed = telegram
+    ? Object.hasOwn(result, 'accepted') && result.accepted === true
+    : !('accepted' in result);
+  return confirmed && value ? 'confirmed' : 'unknown';
+}
 
 function eventChat(message, body) {
   const peer = message?.peer_id;
@@ -37,6 +65,14 @@ function eventSender(message, body) {
   );
 }
 function messageIdentity(update, kind, message, chat, stream) {
+  if (
+    kind === 'callback_query' &&
+    typeof update.callback_query?.id === 'string' &&
+    update.callback_query.id.length
+  ) {
+    // A fresh click on the same message has its own opaque query ID.
+    return { logical: digest(`callback/${update.callback_query.id}`) };
+  }
   const mid = /message|channel_post/i.test(kind)
     ? (message?.message_id ?? message?.id)
     : undefined;
@@ -69,11 +105,15 @@ export function eventInfo(update) {
   const body = update[kind] ?? update;
   const message = eventMessage(update, body);
   const chat = eventChat(message, body);
-  const topic = eventTopic(message);
+  // Preserve the original partition and deduplication keys on replay.
+  const partition = eventTopic(message);
+  const topic = partition ?? (update._ ? forumTopic(message) : undefined);
   const business = message?.business_connection_id;
   const sender = eventSender(message, body);
   const stream = digest(
-    [message?.peer_id?._, chat ?? body.id ?? kind, topic, business].join('/')
+    [message?.peer_id?._, chat ?? body.id ?? kind, partition, business].join(
+      '/'
+    )
   );
   const { mid, logical } = messageIdentity(update, kind, message, chat, stream);
   const key = eventKey(update, logical);
@@ -130,17 +170,32 @@ function transportReason(error, e, writing) {
   if (['AbortError', 'TimeoutError'].includes(error?.name)) {
     return 'deadline';
   }
-  return Number(e.code) >= 500 ? 'server' : 'transport';
+  return serverFailure(Number(e.code)) ? 'server' : 'transport';
+}
+function responseReason(e, code, type, writing) {
+  // A retry hint still paces the next request. It cannot establish that a
+  // failed gateway or server did not already apply this write.
+  if (
+    e.type === 'BOT_API_ERROR' &&
+    (serverFailure(e.httpStatus) || serverFailure(code))
+  ) {
+    return writing ? 'uncertain' : 'server';
+  }
+  if (type === 'INVALID_RESPONSE' || e.type === 'INVALID_RESPONSE') {
+    return writing ? 'uncertain' : 'invalid-response';
+  }
+  return undefined;
 }
 export function classify(error, writing = false) {
   const e = TelegramError.from(error);
   const code = Number(e.code);
   const type = error?.type ?? e.type;
-  if (type === 'INVALID_RESPONSE') {
-    return writing ? 'uncertain' : 'invalid-response';
+  const response = responseReason(e, code, type, writing);
+  if (response) {
+    return response;
   }
   if (
-    [401, 403].includes(code) ||
+    revoked(code) ||
     /CHAT_WRITE_FORBIDDEN|BOT_BLOCKED|USER_IS_BLOCKED|AUTH_KEY_UNREGISTERED|CHANNEL_PRIVATE/.test(
       e.message
     )
@@ -150,7 +205,7 @@ export function classify(error, writing = false) {
   if (code === 409) {
     return 'conflict';
   }
-  if (code === 429 || code === 420 || e.retryAfter > 0) {
+  if (flood(code) || e.retryAfter > 0) {
     return 'flood';
   }
   const reason = reasons.get(type);
@@ -162,6 +217,18 @@ export function classify(error, writing = false) {
   }
   return transportReason(error, e, writing);
 }
+export function retryDelay(attempts, error, config) {
+  const backoff =
+    Math.min(60000, 500 * 2 ** Math.min(8, attempts)) *
+    (1 + (config.random ?? Math.random)());
+  const requested = Number(TelegramError.from(error).retryAfter);
+  const retryAfter =
+    Number.isFinite(requested) && requested > 0 ? requested : 0;
+  return {
+    retryAfter,
+    delay: Math.ceil(Math.max(backoff, retryMilliseconds(retryAfter))),
+  };
+}
 export function failure(item, error, now, config, writing = false) {
   const reason = classify(error, writing);
   item.reason = reason;
@@ -170,14 +237,9 @@ export function failure(item, error, now, config, writing = false) {
       ? 'exhausted'
       : 'pending'
     : reason;
-  const delay =
-    Math.min(60000, 500 * 2 ** Math.min(8, item.attempts)) *
-    (1 + (config.random ?? Math.random)());
-  const retryAfter = Number(TelegramError.from(error).retryAfter);
-  item.retryAfter =
-    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
-  item.due =
-    now + Math.max(Math.ceil(delay), Math.ceil(1000 * item.retryAfter));
+  const { delay, retryAfter } = retryDelay(item.attempts, error, config);
+  item.retryAfter = retryAfter;
+  item.due = now + delay;
   if (item.status === 'exhausted' && !item.rechecked) {
     item.reviewAt = Math.max(item.due, now + (config.recheckMs ?? 3600000));
   }
@@ -420,12 +482,13 @@ export class Work {
     }
     const externalKey = previous?.externalKey ?? key;
     const found = previous ? await reconcile?.(externalKey) : { absent: true };
-    if (!found || (!found.absent && !Object.hasOwn(found, 'value'))) {
+    const outcome = lookupOutcome(found);
+    if (outcome === 'unknown') {
       throw new TelegramError('External effect requires reconciliation', {
         type: 'UNSAFE_EFFECT',
       });
     }
-    const value = found.absent ? await run(externalKey) : found.value;
+    const value = outcome === 'absent' ? await run(externalKey) : found.value;
     await this.runtime.owned(this, (row) => {
       row.effects[key] = { status: 'done', value: pack(value) };
     });

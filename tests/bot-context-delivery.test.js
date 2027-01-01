@@ -10,7 +10,11 @@ import {
   InputFile,
 } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 import {
   grammyDeliveryCases,
   telegrafDeliveryCases,
@@ -120,12 +124,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
     assert.equal(options.signal, embedded);
   });
 
-  for (const backend of [
-    'native',
-    'grammy',
-    'telegraf',
-    'node-telegram-bot-api',
-  ]) {
+  for (const backend of botBackends) {
     it(`delivers ${style} scoped requests through selected ${backend} HTTP`, async () => {
       const server = await uploadServer();
       try {

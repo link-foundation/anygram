@@ -387,3 +387,26 @@ it('discards only its own recovery cancellation while preserving a preceding han
     assert.equal(client.updatesController, undefined);
   }
 });
+
+it('rejects a duplicate saved update cursor before recovery can skip updates', async () => {
+  const client = clientForUpdates();
+  let calls = 0;
+  client.call = async () => {
+    calls++;
+    return difference;
+  };
+  await assert.rejects(
+    client.runUpdates({
+      stateStore: {
+        load: async () => '{"pts":1,"qts":0,"seq":0,"date":1,"pts":8}',
+        save: async () => {
+          calls++;
+        },
+      },
+      maxPolls: 0,
+    }),
+    /Invalid update state/u
+  );
+  assert.equal(calls, 0);
+  assert.equal(client.updatesController, undefined);
+});

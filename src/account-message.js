@@ -1,3 +1,5 @@
+import { forumReply, forumTopic } from './account-topic.js';
+import { samePeer } from './account-message-id.js';
 import { AccountFile } from './account-file.js';
 import { responseMessage } from './account-response.js';
 import { randomId } from './random.js';
@@ -223,15 +225,22 @@ class AccountMessage extends AccountPeerView {
       ...options,
       ids: { _: 'inputMessageReplyTo', id: this.id },
     });
-    if (reply && reply._ !== 'messageEmpty') {
-      state.reply = scope(this).wrap(reply, peer);
+    const original = this.replyTo.replyToPeerId ?? this.peerId;
+    const matches = (m) =>
+      m &&
+      m._ !== 'messageEmpty' &&
+      (!this.replyToMsgId || m.id === this.replyToMsgId) &&
+      samePeer(m.peer_id ?? m.peerId, original);
+    const origin = this.replyTo.replyToPeerId ?? peer;
+    if (matches(reply)) {
+      state.reply = scope(this).wrap(reply, origin);
     } else if (this.replyToMsgId) {
-      const [fallback] = await operations.getMessages(peer, {
+      const [fallback] = await operations.getMessages(origin, {
         ...options,
         ids: this.replyToMsgId,
       });
-      if (fallback && fallback._ !== 'messageEmpty') {
-        state.reply = scope(this).wrap(fallback, peer);
+      if (matches(fallback)) {
+        state.reply = scope(this).wrap(fallback, origin);
       }
     }
     return state.reply;
@@ -240,8 +249,12 @@ class AccountMessage extends AccountPeerView {
   async respond(params = {}) {
     const peer = await target(this, params);
     const nonce = params.randomId ?? params.random_id ?? randomId();
+    const topic = params.replyTo === this.id ? forumTopic(this) : undefined;
     const options = {
       ...params,
+      ...(topic !== undefined && {
+        replyTo: forumReply(this.id, topic),
+      }),
       parseMode: accountTextSettings(scope(this).client, params, true)
         .parseMode,
       randomId: nonce,
@@ -262,6 +275,7 @@ class AccountMessage extends AccountPeerView {
       peer,
       text: params.message,
       replyTo: params.replyTo,
+      topic,
       randomId: nonce,
       entities: options.entities,
     });

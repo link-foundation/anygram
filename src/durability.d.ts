@@ -147,6 +147,12 @@ export interface AdmissionHealth {
   })[];
 }
 export interface Admission {
+  run<R>(
+    method: string,
+    params: Parameters,
+    options: { signal?: AbortSignal },
+    send: () => Promise<R>
+  ): Promise<R>;
   health(): MaybePromise<AdmissionHealth>;
 }
 export interface ArchiveRecord {
@@ -195,6 +201,7 @@ export interface RecoveryHealth {
   writer: string;
   stalled: boolean;
   offset?: number;
+  offsetAt?: number;
   lastIntake?: number;
   connectionFailure?: number;
   retentionAlert: boolean;
@@ -269,6 +276,7 @@ export interface RecoveryHealth {
 export interface MigrationSnapshot {
   version: 1;
   offset?: number;
+  offsetAt?: number;
   created?: number;
   gaps?: {
     from: number;
@@ -341,3 +349,11 @@ export interface Recovery {
     options?: { duplicateRisk?: boolean }
   ): MaybePromise<void>;
 }
+
+export declare function snapshotJournal(
+  source: string,
+  options: (
+    | { output: string; checksum?: string }
+    | { checksum: string; output?: string }
+  ) & { signal?: AbortSignal }
+): Promise<{ version: 1; sections: number; checksum: string }>;

@@ -55,7 +55,9 @@ it('preserves the original community post until its replacement is published', a
   );
   await fixture.text(1, 'updated post');
   const actions = fixture.calls.filter(
-    (c) => c.params.chat_id === '@community_posts'
+    (c) =>
+      ['sendMessage', 'deleteMessage'].includes(c.method) &&
+      c.params.chat_id === -1000000000007
   );
   assert.deepEqual(
     actions.map((c) => c.method),
@@ -242,7 +244,7 @@ it('leaves the original and an uncertain journal entry after a failed replacemen
   const reason = new Error('ambiguous send failure');
   const fixture = await communityFixture({
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         throw reason;
       }
     },
@@ -270,7 +272,7 @@ it('recovers a lost publication acknowledgement by account search without resend
   let body;
   const fixture = await communityFixture({
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         body = params.text;
         throw new Error('lost acknowledgement');
       }
@@ -389,7 +391,7 @@ it('cancels and drains a blocked community delivery before removing its listener
   const fixture = await communityFixture({
     timeout: 30,
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         entered();
         return blocked;
       }

@@ -1,3 +1,4 @@
+import { parseBotJson } from './bot-json.js';
 import { createHash } from 'node:crypto';
 import process from 'node:process';
 import {
@@ -38,13 +39,13 @@ function preparsedUpdate(body, maxBytes) {
     if (body.byteLength > maxBytes) {
       throw new RangeError('Webhook body exceeds byte limit');
     }
-    body = new globalThis.TextDecoder().decode(body);
+    return boundedWebhookUpdate(parseBotJson(body), maxBytes);
   }
   if (typeof body === 'string') {
     if (new globalThis.TextEncoder().encode(body).length > maxBytes) {
       throw new RangeError('Webhook body exceeds byte limit');
     }
-    body = JSON.parse(body);
+    body = parseBotJson(body);
   }
   return boundedWebhookUpdate(body, maxBytes);
 }

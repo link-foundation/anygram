@@ -1,3 +1,4 @@
+import { parseStoredJson } from './json.js';
 import {
   closeSync,
   fsyncSync,
@@ -11,7 +12,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const maxBytes = 128 * 1024 * 1024;
-const chunk = 256 * 1024;
+export const chunk = 256 * 1024;
 function write(path, data) {
   const fd = openSync(path, 'wx', 0o600);
   try {
@@ -21,7 +22,7 @@ function write(path, data) {
     closeSync(fd);
   }
 }
-function hash(bytes) {
+export function hash(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 function check(size) {
@@ -29,34 +30,47 @@ function check(size) {
     throw new RangeError('Journal section exceeds 128 MiB');
   }
 }
-function read(path) {
+function read(path, limit = maxBytes) {
   const info = lstatSync(path);
-  if (!info.isFile()) {
+  if (!info.isFile() || info.size > limit) {
     throw new Error('Invalid journal file');
   }
-  check(info.size);
   return readFileSync(path);
 }
-export function loadState(parent) {
-  const data = read(join(parent, 'state'));
-  if (data[0] !== 35) {
-    return JSON.parse(data.toString());
+function parseSection(bytes) {
+  const value = parseStoredJson(bytes, 'journal section');
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value;
   }
+  throw new SyntaxError('Invalid journal section');
+}
+export function loadState(parent, data = read(join(parent, 'state'))) {
+  if (data[0] !== 35) {
+    return parseSection(data);
+  }
+  const chunks = chunkIds(data).map((id) => {
+    const bytes = read(join(parent, id), chunk);
+    checkChunk(id, bytes);
+    return bytes;
+  });
+  return parseSection(Buffer.concat(chunks));
+}
+
+export function chunkIds(data) {
   const manifest = data.toString().split('\n');
   if (manifest.shift() !== '#anygram-1' || manifest.length > maxBytes / chunk) {
     throw new Error('Invalid journal manifest');
   }
-  const chunks = manifest.map((id) => {
-    if (!/^[a-f0-9]{64}$/.test(id)) {
-      throw new Error('Invalid journal chunk');
-    }
-    const bytes = read(join(parent, id));
-    if (bytes.length > chunk || hash(bytes) !== id) {
-      throw new Error('Corrupt journal chunk');
-    }
-    return bytes;
-  });
-  return JSON.parse(Buffer.concat(chunks).toString());
+  if (!manifest.length || manifest.some((id) => !/^[a-f0-9]{64}$/.test(id))) {
+    throw new Error('Invalid journal chunk');
+  }
+  return manifest;
+}
+
+export function checkChunk(id, bytes) {
+  if (bytes.length > chunk || hash(bytes) !== id) {
+    throw new Error('Corrupt journal chunk');
+  }
 }
 // Immutable chunks belong to each generation via hard links. Retiring a losing
 // writer or a previous generation never deletes a current writer's data.

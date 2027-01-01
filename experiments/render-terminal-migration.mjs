@@ -18,6 +18,7 @@ for (const mode of ['text', 'visual']) {
     [
       'diff',
       '--no-index',
+      '--unified=1',
       '--no-color',
       '--no-ext-diff',
       '--',

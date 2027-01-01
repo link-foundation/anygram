@@ -31,10 +31,11 @@ def parameter(row):
     return result
 
 
-def return_type(name, intro):
+def return_type(name, intro, models_at_layer=None):
     known = {
         model["name"]
-        for model in json.loads(
+        for model in models_at_layer
+        or json.loads(
             (
                 Path(__file__).parent.parent
                 / "docs/case-studies/issue-1/data/bot-api/model-facts.json"
@@ -57,7 +58,7 @@ def return_type(name, intro):
     return " or ".join(found)
 
 
-def extract(source):
+def extract(source, models_at_layer=None):
     output = []
     for section in sections(source):
         tables = [
@@ -72,7 +73,7 @@ def extract(source):
             {
                 "name": section["name"],
                 "fields": [parameter(row) for row in tables[0][1:]] if tables else [],
-                "returns": return_type(section["name"], intro),
+                "returns": return_type(section["name"], intro, models_at_layer),
             }
         )
     return output

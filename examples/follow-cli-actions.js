@@ -1,3 +1,4 @@
+import { samePeer } from '../src/account-message-id.js';
 import { parseTelegramLink } from '../src/index.js';
 import {
   followGroups,
@@ -43,6 +44,9 @@ async function join(client, argv, options) {
     (argv.info || argv.messages)
   ) {
     const entity = await joinedEntity(client, argv.link, options);
+    if (!samePeer(entity, result.outcomes[0].group)) {
+      throw new Error('Group changed before reading details');
+    }
     if (argv.info) {
       result.info = entity;
     }
@@ -56,7 +60,7 @@ async function join(client, argv, options) {
   return result;
 }
 
-export async function followAction(client, argv, links, signal) {
+export async function followAction(client, argv, links, signal, onProgress) {
   const command = argv._[0] ?? 'follow';
   const options = { signal };
   if (command === 'list') {
@@ -74,6 +78,7 @@ export async function followAction(client, argv, links, signal) {
   }
   return followGroups(client, links, {
     ...options,
+    onProgress,
     mute: argv.mute,
     archive: argv.archive,
     delay: argv.delay * 1000,
@@ -83,10 +88,15 @@ export async function followAction(client, argv, links, signal) {
 
 export function followExitCode(result) {
   return result.stop ||
-    result.outcomes?.some((item) =>
-      ['failed', 'invalid', 'inviteRequired', 'verificationRequired'].includes(
-        item.status
-      )
+    result.outcomes?.some(
+      (item) =>
+        (item.error && item.status !== 'requestSent') ||
+        [
+          'failed',
+          'invalid',
+          'inviteRequired',
+          'verificationRequired',
+        ].includes(item.status)
     )
     ? 1
     : 0;
@@ -112,7 +122,59 @@ export function followJson(value) {
   );
 }
 
-export function followOutput(result, argv) {
+// Legacy follow emits these nine arrays after its progress log.
+function legacyBatch({ outcomes }) {
+  const data = {
+    joined: [],
+    alreadyMember: [],
+    requestSent: [],
+    failed: [],
+    invalid: [],
+    muted: [],
+    alreadyMuted: [],
+    archived: [],
+    alreadyArchived: [],
+  };
+  for (const { link, status, settings, error, phase } of outcomes) {
+    if (
+      ['joined', 'alreadyMember', 'requestSent', 'invalid'].includes(status)
+    ) {
+      data[status].push(link);
+    }
+    if (
+      !['requestSent', 'invalid'].includes(status) &&
+      (error || !['joined', 'alreadyMember'].includes(status))
+    ) {
+      data.failed.push({
+        link,
+        error:
+          error?.type === 'INVITE_HASH_EXPIRED'
+            ? 'Invite link expired'
+            : phase
+              ? `${phase} failed`
+              : status,
+      });
+    }
+    if (settings.mute === 'applied') {
+      data.muted.push(link);
+    }
+    if (settings.mute === 'unchanged') {
+      data.alreadyMuted.push(link);
+    }
+    if (settings.archive === 'applied') {
+      data.archived.push(link);
+    }
+    if (settings.archive === 'unchanged') {
+      data.alreadyArchived.push(link);
+    }
+  }
+  return data;
+}
+
+export function followOutput(result, argv, legacyJson = false) {
+  if (legacyJson && argv.json && (argv._[0] ?? 'follow') === 'follow') {
+    return `${followJson(legacyBatch(result))}\n`;
+  }
   if (argv.json || argv.verbose) {
     return `${followJson(result)}\n`;
   }
@@ -124,7 +186,10 @@ export function followOutput(result, argv) {
   if (result.left) {
     return `Left ${result.left}\n`;
   }
-  const lines = result.outcomes.map((item) => `${item.link}: ${item.status}`);
+  const lines = result.outcomes.map((item) => {
+    const failed = item.error && item.phase && item.status !== 'requestSent';
+    return `${item.link}: ${item.status}${failed ? ` (${item.phase} failed)` : ''}`;
+  });
   if (result.info) {
     lines.push(`Group: ${result.info.title} (${result.info.id})`);
   }

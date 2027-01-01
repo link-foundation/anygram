@@ -1,0 +1,85 @@
+study 1 eac10b7 bot-api javascript bot getMe simulated contracts/bot-wire.json
+  versions grammy 1.46.0 telegraf 4.16.3 node-telegram-bot-api 2.1.0 wrappergram 2.1.0 gramio 0.15.3
+  comparison getMe loopback v26.15.1 20
+  fields backend mode p50Ms p95Ms peakKiB calls virtualWaitMs nextRequestMs
+  measurement native anygram 0.490 1.100 111128 23 7000 0.581
+  measurement gramio original 0.395 1.062 152784 23 0 0.307
+  measurement gramio anygram 0.536 1.006 177828 23 7000 0.555
+  measurement wrappergram original 0.462 0.871 82492 23 0 0.235
+  measurement wrappergram anygram 0.486 0.963 110072 23 7000 0.488
+  measurement grammy original 0.308 0.576 73124 23 0 0.210
+  measurement grammy anygram 0.316 0.695 103008 23 7000 0.388
+  measurement telegraf original 0.293 0.666 73552 23 0 0.247
+  measurement telegraf anygram 0.372 0.685 102972 23 7000 0.406
+  measurement node-telegram-bot-api original 0.347 1.008 83700 23 0 0.234
+  measurement node-telegram-bot-api anygram 0.500 1.003 111032 23 7000 0.510
+study 1 bdec677 bot-api javascript bot getMe simulated contracts/bot-wire.json
+  versions grammy 1.46.0 telegraf 4.16.3 node-telegram-bot-api 2.1.0 wrappergram 2.1.0
+  comparison getMe loopback v26.15.1 20
+  fields backend mode p50Ms p95Ms peakKiB calls virtualWaitMs nextRequestMs
+  measurement native anygram 0.544 1.413 111232 23 7000 0.591
+  measurement wrappergram original 0.491 0.866 82440 23 0 0.262
+  measurement wrappergram anygram 0.505 1.085 113232 23 7000 0.544
+  measurement grammy original 0.275 0.453 72864 23 0 0.212
+  measurement grammy anygram 0.348 0.648 103644 23 7000 0.375
+  measurement telegraf original 0.287 0.543 73416 23 0 0.288
+  measurement telegraf anygram 0.373 0.615 105288 23 7000 0.388
+  measurement node-telegram-bot-api original 0.333 0.956 83396 23 0 0.235
+  measurement node-telegram-bot-api anygram 0.505 0.963 114048 23 7000 0.469
+study 1 ce69202 bot-api javascript bot getMe simulated contracts/bot-wire.json
+  versions grammy 1.46.0 telegraf 4.16.3 node-telegram-bot-api 2.1.0
+  comparison getMe loopback v26.15.1 20
+  fields backend mode p50Ms p95Ms peakKiB calls virtualWaitMs nextRequestMs
+  measurement native anygram 1.310 2.939 110944 23 7000 1.352
+  measurement grammy original 0.417 0.583 73028 23 0 0.389
+  measurement grammy anygram 0.444 0.867 104652 23 7000 0.537
+  measurement telegraf original 0.397 0.876 73628 23 0 0.244
+  measurement telegraf anygram 2.037 7.847 102284 23 7000 2.000
+  measurement node-telegram-bot-api original 0.857 2.353 83380 23 0 0.377
+  measurement node-telegram-bot-api anygram 1.720 4.431 110696 23 7000 0.846
+study 1 8e9e5fb bot-api go bot getMe simulated contracts/bot-wire.json
+  versions go-telegram v1.33.0 gotgbot v2.0.0-rc.37 go-tg v0.18.0 telego v1.14.0 tgbotapi v5.5.1
+  comparison getMe synthetic-http go1.27.4 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs accepted502
+  measurement native anygram 13542 26750 10288 24 27417 false
+  measurement go-telegram original 4167 7792 10144 24 3834 true
+  measurement go-telegram anygram 11041 23167 10288 24 9334 false
+  measurement gotgbot original 8208 15125 10544 24 10041 true
+  measurement gotgbot anygram 14208 26042 10800 24 18291 false
+  measurement go-tg original 4000 6166 10160 24 4167 true
+  measurement go-tg anygram 10542 17750 10288 24 8458 false
+  measurement telego original 5000 11833 10672 24 7125 false
+  measurement telego anygram 13250 20125 10928 24 8417 false
+  measurement tgbotapi original 4542 7791 10032 24 4500 true
+  measurement tgbotapi anygram 12959 26708 10288 24 12541 false
+study 1 532ad2e bot-api go bot getMe simulated contracts/bot-wire.json
+  versions go-telegram v1.33.0 gotgbot v2.0.0-rc.37 go-tg v0.18.0 telego v1.14.0
+  comparison getMe synthetic-http go1.27.4 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs accepted502
+  measurement native anygram 9000 16750 10184 24 11292 false
+  measurement go-telegram original 4083 18125 10056 24 3916 true
+  measurement go-telegram anygram 6000 12459 10172 24 5958 false
+  measurement gotgbot original 10542 16875 10696 24 7917 true
+  measurement gotgbot anygram 11292 16666 10812 24 10042 false
+  measurement go-tg original 4042 5916 10040 24 3958 true
+  measurement go-tg anygram 8625 14125 10184 24 6042 false
+  measurement telego original 3667 6917 10560 24 4625 false
+  measurement telego anygram 6875 12208 10696 24 6750 false
+study 1 38d6f93 bot-api python bot sendMessage simulated contracts/bot-wire.json
+  versions aiogram 3.34.0 python-telegram-bot 22.8 pyTelegramBotAPI 4.38.1 httpx 0.28.1
+  comparison sendMessage synthetic-session python3.15.2 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs acceptedWrongPeer
+  measurement native anygram 47875 76500 189732 25 48791 false
+  measurement aiogram original 19292 26083 189976 25 20458 true
+  measurement aiogram anygram 19583 24917 189988 25 21625 false
+  measurement ptb original 45958 56083 189728 25 47958 true
+  measurement ptb anygram 68500 80500 189724 25 76833 false
+  measurement telebot original 21917 33125 189736 25 22041 true
+  measurement telebot anygram 30875 44166 189732 25 30625 false
+study 1 987a149 bot-api rust bot sendMessage simulated contracts/bot-wire.json
+  versions teloxide-core 0.13.0
+  comparison sendMessage loopback linux 20
+  fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs acceptedWrongPeer
+  measurement native anygram 605077 642579 15720 24 620695 false
+  measurement teloxide original 679266 855864 16852 24 666103 true
+  measurement teloxide anygram 685271 705351 16872 24 678733 false

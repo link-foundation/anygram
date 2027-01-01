@@ -1,0 +1,137 @@
+contract 1
+  newer 8 9 false
+  newer 9 9 false
+  newer 10 9 true
+  inWindow 1 60001 60000 false
+  inWindow 2 60001 60000 true
+  validMessageId 0 false
+  validMessageId -1 false
+  validMessageId 42 true
+  retryMilliseconds 7 7000
+  nextOffset 2147483647 2147483648
+  revoked 401 true
+  revoked 403 true
+  revoked 409 false
+  flood 420 true
+  flood 429 true
+  flood 400 false
+  serverFailure 499 false
+  serverFailure 500 true
+  validBotId -1 false
+  validBotId 0 false
+  validBotId 1 true
+  validBotId 4503599627370495 true
+  validBotId 4503599627370496 false
+  serverMessageId 0 false
+  serverMessageId 42 true
+  serverMessageId 2147483647 true
+  serverMessageId 2147483648 false
+  serverMessageId 4294967338 false
+  validIntentSize 0 false
+  validIntentSize 1 true
+  validIntentSize 128 true
+  validIntentSize 129 false
+  validReactionSize -1 false
+  validReactionSize 0 false
+  validReactionSize 1 true
+  validReactionSize 32 true
+  validReactionSize 33 false
+  validTextSize 0 false
+  validTextSize 1 true
+  validTextSize 4096 true
+  validTextSize 4097 false
+  fitsChunk 0 0 0 true
+  fitsChunk 0 2 4 true
+  fitsChunk 2 2 4 true
+  fitsChunk 2 3 4 false
+  fitsChunk 5 0 4 false
+  fitsChunk 1 -1 4 false
+  fitsChunk -1 1 4 false
+  fitsChunk 9007199254740990 2 9007199254740991 false
+  validRecordSize 0 false
+  validRecordSize 1 true
+  validRecordSize 4194304 true
+  validRecordSize 4194305 false
+  validRecordShape 0 0 true
+  validRecordShape 128 65536 true
+  validRecordShape -1 10 false
+  validRecordShape 129 1 false
+  validRecordShape 1 65537 false
+  validRecordShape 1 -1 false
+  validRecordDepth 0 true
+  validRecordDepth 48 true
+  validRecordDepth 49 false
+  validRecordDepth -1 false
+  stalePollOffset 0 false
+  stalePollOffset 86399999 false
+  stalePollOffset 86400000 true
+  stalePollOffset 604800000 true
+  validProviderFailure 399 0 false
+  validProviderFailure 400 0 true
+  validProviderFailure 429 7 true
+  validProviderFailure 599 0 true
+  validProviderFailure 600 0 false
+  validProviderFailure 429 -1 false
+  validProviderFailure 429 2147483647 true
+  validProviderFailure 429 2147483648 false
+  validBotResult 0 0 false
+  validBotResult 1 1 true
+  validBotResult 2 2 true
+  validBotResult 3 3 true
+  validBotResult 4 4 true
+  validBotResult 5 5 true
+  validBotResult 6 6 false
+  validBotResult 6 1 true
+  validBotResult 6 4 true
+  validBotResult 6 2 false
+  validBotResult 7 4 true
+  validBotResult 7 1 false
+  validBotResult 7 5 false
+  validBotResult 5 4 false
+  validBotResult 1 0 false
+  validAlbumSize 1 false
+  validAlbumSize 2 true
+  validAlbumSize 10 true
+  validAlbumSize 11 false
+  validEditTarget 1 0 0 true
+  validEditTarget 0 1 7 true
+  validEditTarget 0 1 2147483647 true
+  validEditTarget 0 1 2147483648 false
+  validEditTarget 1 0 7 false
+  validEditTarget 1 1 0 false
+  validEditTarget 1 1 7 false
+  validEditTarget 0 0 0 false
+  validEditTarget 0 0 7 false
+  validEditTarget 0 1 0 false
+  validEditTarget -1 1 7 false
+  validEditTarget 1 0 -1 false
+  validMessageBatchSize 0 false
+  validMessageBatchSize 1 true
+  validMessageBatchSize 100 true
+  validMessageBatchSize 101 false
+  validReplyTarget 4 4 7 1 true
+  validReplyTarget 4 3 7 1 false
+  validReplyTarget 4 4 4 1 false
+  validReplyTarget 4 4 4 0 true
+  validReplyTarget 0 0 7 0 false
+  validReplyTarget -1 -1 7 1 false
+  validReplyTarget 2147483647 2147483647 7 0 true
+  validReplyTarget 2147483648 2147483648 7 0 false
+  validReplyTarget 4 4 7 2 false
+  userDialog 0 false
+  userDialog 1 true
+  userDialog 1099511627775 true
+  userDialog 1099511627776 false
+  basicDialog -1000000000000 false
+  basicDialog -999999999999 true
+  basicDialog -100 true
+  basicDialog -1 true
+  basicDialog 0 false
+  channelDialog -1997852516353 false
+  channelDialog -1997852516352 true
+  channelDialog -1000000000001 true
+  channelDialog -1000000000000 false
+  monoforumDialog -4000000000001 false
+  monoforumDialog -4000000000000 true
+  monoforumDialog -2002147483649 true
+  monoforumDialog -2002147483648 false

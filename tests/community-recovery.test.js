@@ -12,7 +12,7 @@ it('allows corrected community input after a definite Bot API rejection', async 
       if (
         reject &&
         method === 'sendMessage' &&
-        params.chat_id === '@community_posts'
+        params.chat_id === -1000000000007
       ) {
         throw Object.assign(new Error('Bad Request: invalid text'), {
           error_code: 400,
@@ -47,8 +47,16 @@ it('retains community ownership across a public username change', async () => {
       ];
     },
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
-        return { message_id: renamed ? 120 : 102 };
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
+        return {
+          chat: {
+            id: -1000000000007,
+            type: 'channel',
+            username: 'community_posts',
+          },
+          text: params.text,
+          message_id: renamed ? 120 : 102,
+        };
       }
     },
   });
@@ -64,7 +72,13 @@ it('retains community ownership across a public username change', async () => {
         data: 'lift_message',
       },
     });
-    await fixture.text(1, 'updated');
+    await fixture.update({
+      message: {
+        chat: { id: 1001 },
+        from: { id: 1, username: 'new_name' },
+        text: 'updated',
+      },
+    });
     assert.equal(fixture.posts().at(-2).params.text, 'updated\n\n@new_name');
     assert.equal(fixture.posts().at(-1).params.message_id, 102);
     assert.equal(
@@ -96,7 +110,7 @@ it('never retires an unresolved community delivery to make room', async () => {
   const fixture = await communityFixture({
     maxUsers: 1,
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         throw new Error('lost acknowledgement');
       }
     },
@@ -131,7 +145,7 @@ it('compares community Date objects in milliseconds when reconciling delivery', 
   let date = new Date(500000000);
   const fixture = await communityFixture({
     onCall(method, params) {
-      if (method === 'sendMessage' && params.chat_id === '@community_posts') {
+      if (method === 'sendMessage' && params.chat_id === -1000000000007) {
         throw new Error('lost acknowledgement');
       }
     },
@@ -241,6 +255,7 @@ it('finishes cleanup after an already deleted original without resending', async
   });
   const fixture = await communityFixture({
     store,
+    channelId: -1000000000007,
     onCall(method) {
       if (method === 'deleteMessage') {
         throw new Error('Bad Request: message to delete not found');

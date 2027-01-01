@@ -1,6 +1,8 @@
+import { parseBotJson } from './bot-json.js';
+import { nextOffset, stalePollOffset } from './portable.js';
 import { recovery } from './recovery.js';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { classify, retryable } from './receipts.js';
+import { classify, retryable, retryDelay } from './receipts.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
 import { BotApi } from './bot-api.js';
@@ -8,6 +10,7 @@ import {
   telegrafApi,
   cloneTelegramApi,
   telegrafPollingKey,
+  webhookReplyScope,
 } from './telegraf-api.js';
 import { launchTelegraf, stopTelegrafWebhook } from './telegraf-server.js';
 import { Context, TelegrafContext, botApi, matchText } from './bot-context.js';
@@ -19,7 +22,6 @@ import { pollingKey, acquirePolling, validatePolling } from './polling.js';
 import { joinBytes } from './bytes.js';
 import { taskContext } from './task-context.js';
 import { callBotOperation } from './bot-operations.js';
-import { webhookReplyScope } from './bot-webhook-reply.js';
 import {
   frameworkWebhook,
   webhookDeadline,
@@ -62,6 +64,7 @@ export class Bot extends Composer {
     this.canUseWebhookReply = options.client?.canUseWebhookReply;
     this.botInfo = options.botInfo;
     this.offset = options.offset ?? 0;
+    this.offsetAt = Date.now();
     this.seen = new Set();
     this.processing = new Set();
     this.dispatchContext = taskContext();
@@ -232,7 +235,8 @@ export class Bot extends Composer {
     try {
       if (this.recovery) {
         this.offset =
-          (await this.recovery.lead((timeout + 30) * 1000)) ?? this.offset;
+          (await this.recovery.lead((timeout + 30) * 1000, this.offset)) ??
+          this.offset;
       }
       await this.init();
       await onStart?.(this.botInfo);
@@ -254,10 +258,15 @@ export class Bot extends Composer {
   }
   async #pollUpdates(maxPolls, timeout, allowed_updates) {
     for (let count = 0; this.running && count < maxPolls; count++) {
+      if (this.offset > 0 && stalePollOffset(Date.now() - this.offsetAt)) {
+        this.offset = 0;
+      }
       const updates = await this.poll(timeout, allowed_updates);
+      const received = Date.now();
       for (const update of updates) {
         await this.handleUpdate(update);
-        this.offset = Math.max(this.offset, update.update_id + 1);
+        this.offset = Math.max(this.offset, nextOffset(update.update_id));
+        this.offsetAt = received;
         if (!this.running) {
           break;
         }
@@ -269,7 +278,7 @@ export class Bot extends Composer {
     let attempts = 0;
     for (let count = 0; this.running && count < maxPolls; count++) {
       const ms = (timeout + 30) * 1000;
-      this.offset = (await runtime.lead(ms)) ?? this.offset;
+      this.offset = (await runtime.lead(ms, this.offset)) ?? this.offset;
       let batch;
       try {
         batch = await webhookDeadline(
@@ -290,7 +299,7 @@ export class Bot extends Composer {
         ) {
           throw error;
         }
-        await this.#waitForRetry(attempts);
+        await this.#waitForRetry(attempts, error);
         continue;
       }
       if (!this.running && !batch.length) {
@@ -308,15 +317,29 @@ export class Bot extends Composer {
       }
     }
   }
-  async #waitForRetry(attempts) {
+  async #waitForRetry(attempts, error) {
+    if (!this.running) {
+      return;
+    }
+    // Only a poll deadline needs a fresh signal. stop() aborts the run.
     if (this.controller.signal.aborted) {
       this.controller = new globalThis.AbortController();
     }
-    await sleep(
-      Math.min(60000, 500 * 2 ** attempts) * (1 + Math.random()),
-      undefined,
-      { signal: this.controller.signal }
-    );
+    const { signal } = this.controller;
+    const { config } = this.recovery;
+    const { delay } = retryDelay(attempts, error, config);
+    const wait =
+      config.sleep ?? ((ms, s) => sleep(ms, undefined, { signal: s }));
+    try {
+      await wait(Math.min(delay, 2147483647), signal);
+    } catch (cause) {
+      if (
+        !signal.aborted ||
+        (cause !== signal.reason && cause?.name !== 'AbortError')
+      ) {
+        throw cause;
+      }
+    }
   }
   launch(options) {
     return this.start(options);
@@ -549,7 +572,7 @@ export function webhookCallback(
         chunks.push(chunk);
       }
       const bytes = joinBytes(chunks, length);
-      update = JSON.parse(new globalThis.TextDecoder().decode(bytes));
+      update = parseBotJson(bytes);
       if (!Number.isSafeInteger(update?.update_id)) {
         throw new Error('Invalid update');
       }

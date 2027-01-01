@@ -49,6 +49,25 @@ function task(request) {
   });
 }
 
+function queue(run) {
+  const current = tail.then(run);
+  tail = current.then(
+    () => {},
+    () => {}
+  );
+  return current;
+}
+
+// Snapshot verification shares the transaction queue. Read the ordered
+// chunks in the worker without cloning the decoded state back to the caller.
+export function verifySection(directory, manifest, signal) {
+  return queue(async () => {
+    signal?.throwIfAborted();
+    await task({ directory, manifest });
+    signal?.throwIfAborted();
+  });
+}
+
 export class WorkerJournal {
   constructor(directory = join(homedir(), '.anygram')) {
     this.directory = resolve(directory);
@@ -75,11 +94,6 @@ export class WorkerJournal {
       }
       throw new Error('Journal transaction contention limit exceeded');
     };
-    const current = tail.then(run);
-    tail = current.then(
-      () => {},
-      () => {}
-    );
-    return current;
+    return queue(run);
   }
 }

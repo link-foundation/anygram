@@ -1,14 +1,21 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
-import { Anygram, createAdapter, InputFile } from '../src/index.js';
+import {
+  Anygram,
+  createAdapter,
+  InputFile,
+  WorkerJournal,
+} from '../src/index.js';
+import { setTimeout as delay } from 'node:timers/promises';
 import { CustomFile as GramFile } from 'telegram/client/uploads.js';
 import { CustomFile as TeleFile } from 'teleproto/client/methods/uploads.js';
 import { createHash } from 'node:crypto';
 import { IGE } from 'telegram/crypto/IGE.js';
 import { uploadEncryptedFile } from '../src/secret-files.js';
 
-function fixture(call) {
+function fixture(call, durability) {
   return new Anygram({
+    durability,
     adapters: [createAdapter('native', { call }, { kind: 'mtproto' })],
   });
 }
@@ -55,41 +62,61 @@ for (const workers of [0, -1, 1.5, 17, '2']) {
 }
 
 it('bounds upload workers and drains the current finite batch before propagating failure', async () => {
-  const pending = [],
-    calls = [];
+  // A loaded journal worker can deliver the second admission after the
+  // previous polling loop has already released the first part (macOS Deno).
+  const journal = new WorkerJournal();
+  let admissions = 0;
+  const store = {
+    async transaction(...args) {
+      const index = ++admissions;
+      const result = await journal.transaction(...args);
+      if (index === 2) {
+        await delay(100);
+      }
+      return result;
+    },
+  };
+  const calls = [];
   let active = 0,
-    maximum = 0;
-  const client = fixture((method, params) => {
-    calls.push(params.file_part);
-    active++;
-    maximum = Math.max(maximum, active);
-    return new Promise((resolve) =>
-      pending.push(() => {
+    maximum = 0,
+    release;
+  const bothStarted = new Promise((resolve) => {
+    release = resolve;
+  });
+  const client = fixture(
+    async (method, params) => {
+      calls.push(params.file_part);
+      active++;
+      maximum = Math.max(maximum, active);
+      if (active === 2) {
+        release();
+      }
+      try {
+        await bothStarted;
+        return params.file_part !== 1;
+      } finally {
         active--;
-        resolve(params.file_part !== 1);
-      })
+      }
+    },
+    { store }
+  );
+  // The deadline only fails a stalled batch. It never releases a part as
+  // successful before the other worker has entered the RPC.
+  const controller = new globalThis.AbortController();
+  const watchdog = globalThis.setTimeout(() => controller.abort(), 5000);
+  try {
+    await assert.rejects(
+      client.uploadFile(new Uint8Array(5 * 1024), {
+        partSize: 1024,
+        workers: 2,
+        signal: controller.signal,
+      }),
+      /save file part/
     );
-  });
-  const operation = client.uploadFile(new Uint8Array(5 * 1024), {
-    partSize: 1024,
-    workers: 2,
-  });
-  const rejected = assert.rejects(operation, /save file part/);
-  for (let attempt = 0; attempt < 30 && pending.length < 2; attempt++) {
-    await new Promise((resolve) => globalThis.setTimeout(resolve, 1));
+  } finally {
+    globalThis.clearTimeout(watchdog);
+    release();
   }
-  const batch = pending.splice(0);
-  for (const complete of batch) {
-    complete();
-  }
-  // This also terminates the pre-fix sequential implementation without leaving a pending RPC.
-  for (let attempt = 0; attempt < 30 && pending.length === 0; attempt++) {
-    await new Promise((resolve) => globalThis.setTimeout(resolve, 1));
-  }
-  for (const complete of pending.splice(0)) {
-    complete();
-  }
-  await rejected;
   assert.equal(maximum, 2);
   assert.equal(active, 0);
   assert.deepEqual(calls, [0, 1]);

@@ -137,13 +137,17 @@ jobs:
         if: needs.plan.outputs.checks == 'true'
         run: |
           python -m pip install --disable-pip-version-check ruff==0.17.8 mypy==2.5.0 zizmor==1.30.1
+          python -m pip install --only-binary=:all: -r python/requirements.lock -r python/aiogram.lock
+          python -m pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock -r python/telebot.lock
+          python -m pip check
           docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
           zizmor --offline --min-confidence medium .github/workflows
-          ruff check experiments
-          ruff format --check experiments
-          mypy --check-untyped-defs experiments/*.py
+          ruff check experiments scripts/build-cli.py
+          ruff format --check experiments scripts/build-cli.py
+          MYPYPATH=python mypy --check-untyped-defs experiments/*.py scripts/build-cli.py
           python experiments/test-bot-model-facts.py
           python experiments/test-bot-method-facts.py
+          python experiments/test-cli-archive.py
       - name: Check source, duplication, declarations and SDK types
         if: needs.plan.outputs.checks == 'true'
         run: |
@@ -181,18 +185,38 @@ jobs:
       - run: node scripts/ci-install.mjs
       - run: node --test experiments/ci.test.mjs
       - run: node experiments/test-changeset-scripts.mjs
+      - name: Verify application migrations with inert clients and terminals
+        run: |
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-concurrency=2 --test-reporter=tap tests/{follow-*,community-*,terminal-*}.test.js 2>&1 | tee migrations.tap
+          node experiments/migration-coverage.mjs apps migrations.tap
+          awk '/^# tests / {count=$3} END {exit count < 166}' migrations.tap
+          for mode in text visual; do
+            grep -q "^ok .*binds pinned $mode input and lifecycle" migrations.tap
+            grep -q "^ok .*does not repeat pinned $mode input" migrations.tap
+          done
+          grep -q '^ok .*redacts malformed invitation text' migrations.tap
+          grep -q '^# skipped 0$' migrations.tap
+          grep -q '^# todo 0$' migrations.tap
       - name: Require durable intake and adapter contracts
         run: |
-          node --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-migration.test.js | tee contracts.tap
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-reporter=tap tests/durable-adapters.test.js tests/durable-work.test.js tests/durable-reply.test.js tests/durable-migration.test.js tests/durable-hive.test.js 2>&1 | tee contracts.tap
+          node experiments/migration-coverage.mjs durable contracts.tap
           awk '/^# tests / {count=$3} END {exit count < 50}' contracts.tap
-          grep -q '^ok .*all ten backend paths' contracts.tap
+          grep -q '^ok .*original peer even when two MTProto messages' contracts.tap
+          grep -q '^ok .*both chat and message IDs in TDLib' contracts.tap
+          grep -q '^ok .*distinct local reply ID' contracts.tap
+          grep -q '^ok .*all twelve backend paths' contracts.tap
           grep -q '^ok .*recovers once on every transport' contracts.tap
-          grep -q '^ok .*versioned operation coverage across ten transports' contracts.tap
+          grep -q '^ok .*versioned operation coverage across twelve transports' contracts.tap
           grep -q '^ok .*correlates TDLib pending sends' contracts.tap
           grep -q '^ok .*grammY and Anygram inspect' contracts.tap
           grep -q '^ok .*checks authorization at the send boundary' contracts.tap
           grep -q '^ok .*imports partial work' contracts.tap
           grep -q '^ok .*wrong reply is held' contracts.tap
+          grep -q '^ok .*keeps Hive Mind argument offsets with Telegraf dispatch' contracts.tap
+          grep -q '^ok .*reconnects a Hive Mind job after both kinds of OOM with Bot' contracts.tap
           grep -q '^# skipped 0$' contracts.tap
           grep -q '^# todo 0$' contracts.tap
           node experiments/durable-crash.mjs
@@ -289,18 +313,18 @@ jobs:
         shell: bash
         run: |
           npm test 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 10 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
       - id: bun
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.x
+          bun-version: '1.5.0'
       - name: Run Bun suite
         if: "!cancelled() && steps.bun.outcome == 'success'"
         shell: bash
         run: |
           bun test ./tests/ 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 10 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
       - id: deno
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
@@ -311,7 +335,23 @@ jobs:
         shell: bash
         run: |
           deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 10 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Replay updates through npm upgrade and rollback on all three runtimes
+        if: runner.os == 'Linux'
+        run: node experiments/package-consumer.mjs --all-runtimes
+      - name: Build and exercise the extracted standalone CLI
+        run: python scripts/build-cli.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anygram-cli-${{ matrix.os }}
+          path: dist/anygram-*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
 
   terminal-integration:
     name: Terminal PTY and GIF integration
@@ -432,6 +472,13 @@ jobs:
           package-manager-cache: false
       - run: node scripts/ci-install.mjs
       - run: node scripts/setup-npm.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: anygram-cli-*
+          path: ${{ runner.temp }}/cli
+          merge-multiple: true
+      - name: Verify standalone archives against the tested commit
+        run: python3 scripts/build-cli.py --verify "$RUNNER_TEMP/cli"
       - name: Version the tested commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -443,7 +490,10 @@ jobs:
         run: node scripts/publish-to-npm.mjs
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/create-github-release.mjs
+        run: |
+          node scripts/create-github-release.mjs
+          tag=$(node --input-type=module -e "import {buildReleaseTag} from './scripts/release-naming.mjs'; import {version} from './scripts/format-release-notes.mjs'; console.log(buildReleaseTag(version))")
+          gh release upload "$tag" "$RUNNER_TEMP"/cli/anygram-*.zip{,.sha256}
 
   changeset-pr:
     name: Create manual changeset PR

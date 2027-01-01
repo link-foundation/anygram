@@ -48,18 +48,35 @@ export async function communityFixture({
         return { id: 99, username: 'community_fixture_bot', is_bot: true };
       }
       if (method === 'getChat') {
-        return { id: -1007, type: 'channel', username: 'community_posts' };
+        return {
+          id: -1000000000007,
+          type: 'channel',
+          username: 'community_posts',
+        };
       }
       if (method === 'getChatMember') {
         return { status: 'administrator', can_post_messages: true };
       }
-      return method === 'sendMessage' ? { message_id: ++message } : true;
+      return method === 'sendMessage'
+        ? {
+            message_id: ++message,
+            chat: {
+              id: -1000000000007,
+              type: 'channel',
+              username: 'community_posts',
+            },
+            text: params.text,
+          }
+        : true;
     },
   };
   const account = {
     async searchMessages(...args) {
       searches.push(args);
-      return search(...args);
+      return (await search(...args)).map((row) => ({
+        peer_id: { _: 'peerChannel', channel_id: 7n },
+        ...row,
+      }));
     },
   };
   let bot, app;
@@ -75,6 +92,7 @@ export async function communityFixture({
       account,
       store,
       now: () => clock,
+      ownerOf: legacyOwner,
       ...options,
     });
   } else {
@@ -115,7 +133,12 @@ export async function communityFixture({
     options,
     now: () => clock,
     advance: (ms) => (clock += ms),
-    posts: () => calls.filter((c) => c.params.chat_id === '@community_posts'),
+    posts: () =>
+      calls.filter(
+        (c) =>
+          ['sendMessage', 'deleteMessage'].includes(c.method) &&
+          c.params.chat_id === (migrated ? -1000000000007 : '@community_posts')
+      ),
     update: (value) => bot.processUpdate({ update_id: ++update, ...value }),
     callback: (id, action = 'post_message') =>
       bot.processUpdate({
@@ -138,4 +161,11 @@ export async function communityFixture({
         },
       }),
   };
+}
+
+// Fixture for the operator's verified pre-migration posting receipts.
+export function legacyOwner(channel, id) {
+  if (channel === '@community_posts' && [5, 100].includes(id)) {
+    return 1;
+  }
 }

@@ -115,6 +115,10 @@ export async function uploadBody(params, settings) {
       headers: { 'content-type': 'application/json' },
     };
   }
+  return { body: await multipartBody(fields, files, settings) };
+}
+
+export async function multipartBody(fields, files, settings) {
   const body = new globalThis.FormData();
   for (const [key, value] of Object.entries(fields)) {
     if (value !== undefined && value !== null) {
@@ -134,5 +138,5 @@ export async function uploadBody(params, settings) {
       input.filename ?? 'file'
     );
   }
-  return { body };
+  return body;
 }

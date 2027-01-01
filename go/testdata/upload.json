@@ -1,0 +1,36 @@
+[
+  ["setChatPhoto", { "chat_id": -1001234567890 }, "photo", "chat.jpg", true],
+  [
+    "uploadStickerFile",
+    { "user_id": 123, "sticker_format": "static" },
+    "sticker",
+    "sticker.png",
+    { "file_id": "opaque", "file_unique_id": "unique" }
+  ],
+  [
+    "sendMediaGroup",
+    {
+      "chat_id": -1001234567890,
+      "media": [
+        { "type": "photo", "media": "attach://file0", "caption": "🙂" },
+        { "type": "photo", "media": "existing" }
+      ],
+      "disable_notification": false
+    },
+    "file0",
+    "new.jpg",
+    [
+      {
+        "chat": { "id": -1001234567890 },
+        "media_group_id": "a",
+        "message_id": 1,
+        "caption": "🙂"
+      },
+      {
+        "chat": { "id": -1001234567890 },
+        "media_group_id": "a",
+        "message_id": 2
+      }
+    ]
+  ]
+]

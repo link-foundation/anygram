@@ -37,3 +37,4 @@ export declare class TlReader {
   offset: number;
   read<T = unknown>(type?: string, depth?: number): T;
 }
+export declare const layer239: TlRegistry;

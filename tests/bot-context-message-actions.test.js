@@ -12,7 +12,11 @@ import {
 } from '../src/index.js';
 import { recordingBot, contextOracle } from './fixtures/context-oracle.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 import {
   grammyActionCases,
   telegrafActionCases,
@@ -137,12 +141,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
     assert.equal(requests, 0);
   });
 
-  for (const backend of [
-    'native',
-    'grammy',
-    'telegraf',
-    'node-telegram-bot-api',
-  ]) {
+  for (const backend of botBackends) {
     it(`dispatches ${style} message actions through actual selected ${backend} HTTP`, async () => {
       const server = await uploadServer();
       try {

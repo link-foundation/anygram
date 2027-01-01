@@ -121,12 +121,16 @@ export function agentFetch(agent, fallback = globalThis.fetch) {
       init.signal?.throwIfAborted();
       const response = await requestOnce(url, init, agent);
       if (
+        init.redirect === 'manual' ||
         !redirects.has(response.status) ||
         !response.headers.has('location')
       ) {
         return response;
       }
       await response.body?.cancel();
+      if (init.redirect === 'error') {
+        throw new TypeError('Agent transport refused a redirect');
+      }
       if (count === 20) {
         throw new TypeError('Agent transport exceeds redirect limit');
       }

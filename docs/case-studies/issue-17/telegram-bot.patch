@@ -1,0 +1,27 @@
+diff --git a/anygram-command.mjs b/anygram-command.mjs
+new file mode 100644
+--- /dev/null
++++ b/anygram-command.mjs
+@@ -0,0 +1,22 @@
++// The only public argument is the operation name.
++import { commands, runTelegramCommand } from './anygram/examples/telegram-command.mjs';
++
++try {
++  const [command, ...extra] = process.argv.slice(2);
++  if (extra.length || !commands.includes(command)) {
++    throw new Error('Invalid command');
++  }
++  const { withHost } = await import('./anygram-host.mjs');
++  process.exitCode = 1;
++  await withHost(command, async (host) => {
++    const result = await runTelegramCommand(command, host);
++    await host.report(result);
++    const incomplete = result.status === 'uncertain' || result.mediaFailures ||
++      result.boundary === 'limit' || ['hidden', 'limit', 'partial'].includes(result.visibility) ||
++      ['cancelled', 'failed', 'limited'].includes(result.phase);
++    process.exitCode = incomplete ? 2 : 0;
++  });
++} catch {
++  process.stderr.write('Telegram command stopped\n');
++  process.exitCode = 1;
++}

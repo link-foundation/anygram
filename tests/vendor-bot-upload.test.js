@@ -1,9 +1,13 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Api as GrammyApi, InputFile as GrammyFile } from 'grammy';
+import { Bot as Gramio } from 'gramio';
+import { Telegram as Wrappergram } from 'wrappergram';
 import { Telegram } from 'telegraf';
 import { Api as NodeApi, InputFile as NodeFile } from 'node-telegram-bot-api';
 import {
+  gramioOptions,
+  wrappergramUploads,
   Anygram,
   createAdapter,
   createClient,
@@ -19,6 +23,13 @@ const fixture = () =>
 function backend(style, root, options = {}) {
   const token = 'vendor:fixture';
   const vendor = {
+    gramio: () =>
+      new Gramio(token, gramioOptions({ api: { baseURL: `${root}/bot` } })),
+    wrappergram: () =>
+      new Wrappergram(token, {
+        baseURL: `${root}/bot`,
+        middlewares: [wrappergramUploads],
+      }),
     grammy: () => ({ api: new GrammyApi(token, { apiRoot: root }) }),
     telegraf: () => ({ telegram: new Telegram(token, { apiRoot: root }) }),
     'node-telegram-bot-api': () => ({
@@ -164,7 +175,13 @@ it('preserves Telegraf source wrappers, remote IDs and exact large chat IDs', as
   assert.equal(calls[1].document, 'remote-file-id');
 });
 
-for (const style of ['grammy', 'telegraf', 'node-telegram-bot-api']) {
+for (const style of [
+  'gramio',
+  'wrappergram',
+  'grammy',
+  'telegraf',
+  'node-telegram-bot-api',
+]) {
   it(`rejects aggregate overflow and excessive structure before dispatching to ${style}`, async () => {
     const server = await fixture();
     let closed = 0,
@@ -341,4 +358,97 @@ it('keeps a request deadline active through a noncooperating selected vendor req
       release(true);
     }
   }
+});
+
+it('requires wrappergram upload support before consuming a supplier', async () => {
+  const vendor = new Wrappergram('vendor:fixture', {
+    baseURL: 'http://127.0.0.1:1/bot',
+  });
+  const api = new Anygram({ adapters: [createAdapter('wrappergram', vendor)] });
+  let opened = false;
+  const document = new InputFile(() => {
+    opened = true;
+    return bytes;
+  });
+  await assert.rejects(
+    api.callBotApi('sendDocument', { document }),
+    /wrappergramUploads/
+  );
+  assert.equal(opened, false);
+});
+
+it('rejects unconfigured GramIO and multipart webhook credentials before reading', async () => {
+  const api = { baseURL: 'http://127.0.0.1:1/bot' };
+  const bare = new Gramio('vendor:fixture', { api });
+  const configured = new Gramio('vendor:fixture', gramioOptions({ api }));
+  let opened = false;
+  const file = new InputFile(() => {
+    opened = true;
+    return bytes;
+  });
+  await assert.rejects(
+    createAdapter('gramio', bare).bot('sendDocument', { document: file }),
+    /gramioOptions/
+  );
+  for (const params of [{}, { secret_token: 'fixture' }]) {
+    await assert.rejects(
+      createAdapter('gramio', configured).bot('setWebhook', {
+        url: 'https://example.invalid/private-path',
+        certificate: file,
+        ...params,
+      }),
+      /multipart webhook/
+    );
+  }
+  assert.equal(opened, false);
+});
+
+it('isolates concurrent GramIO cancellation and preserves the client signal', async () => {
+  const shared = new globalThis.AbortController();
+  const caller = new globalThis.AbortController();
+  const options = gramioOptions({
+    api: { fetchOptions: { signal: shared.signal } },
+  });
+  const current = () => options.api.fetchOptions.signal;
+  const entered = [];
+  let resume;
+  const pending = new Promise((resolve) => {
+    resume = resolve;
+  });
+  let ready;
+  const both = new Promise((resolve) => {
+    ready = resolve;
+  });
+  const api = {
+    async getChat({ chat_id: id }) {
+      await Promise.resolve();
+      entered[id] = current();
+      if (entered[0] && entered[1]) {
+        ready();
+      }
+      await pending;
+      return current().aborted;
+    },
+  };
+  const adapter = createAdapter('gramio', { api, options });
+  const first = adapter.bot(
+    'getChat',
+    { chat_id: 0 },
+    { signal: caller.signal, timeout: 2000 }
+  );
+  const second = adapter.bot('getChat', { chat_id: 1 }, { timeout: 2000 });
+  try {
+    await Promise.race([both, first, second]);
+    assert.equal(current(), shared.signal);
+    caller.abort(new Error('first only'));
+    await assert.rejects(first, /first only/);
+    assert.equal(entered[0].aborted, true);
+    assert.equal(entered[1].aborted, false);
+    shared.abort();
+    assert.equal(entered[1].aborted, true);
+  } finally {
+    resume();
+    await Promise.allSettled([first, second]);
+  }
+  assert.equal(current(), shared.signal);
 });

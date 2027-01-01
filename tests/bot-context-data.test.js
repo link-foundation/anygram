@@ -4,7 +4,11 @@ import { Context as GrammyContext } from 'grammy';
 import { Context as OriginalTelegrafContext } from 'telegraf';
 import { Context, TelegrafContext, Bot, Telegraf } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const chat = { id: -1007, type: 'supergroup' };
 const from = { id: 8, first_name: 'sender' };
@@ -184,12 +188,7 @@ it('retains Telegraf message helpers without changing the incoming object', () =
   }
 });
 
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(`routes business and reaction contexts through actual ${backend} HTTP`, async () => {
     const server = await uploadServer({ maxRequests: 3 });
     const token = 'context-data:fixture';

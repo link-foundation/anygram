@@ -1,20 +1,15 @@
+import {
+  serverMessageId,
+  validAlbumSize,
+  validMessageBatchSize,
+} from './portable.js';
 import { digest, pack } from './journal.js';
 import { outgoing } from './pacing.js';
 import { HTMLParser } from './account-html.js';
 import { MarkdownV2Parser } from './account-markdown.js';
 
-export function peerId(peer) {
-  return (
-    peer?.user_id ??
-    peer?.userId ??
-    peer?.chat_id ??
-    peer?.chatId ??
-    peer?.channel_id ??
-    peer?.channelId ??
-    peer?.id ??
-    peer
-  );
-}
+import { samePeer } from './account-message-id.js';
+export { peerId } from './account-message-id.js';
 
 function exact(id) {
   return (
@@ -135,7 +130,7 @@ function original(m, p) {
   if (reply === undefined) {
     return true;
   }
-  const target = m.reply_to_message;
+  const target = m.reply_to_message ?? m.external_reply;
   if (
     p.originalSender !== undefined &&
     target?.from &&
@@ -143,11 +138,18 @@ function original(m, p) {
   ) {
     return false;
   }
-  return (
-    same(target?.message_id, reply) &&
-    (!target?.chat ||
-      same(target.chat.id, p.reply_parameters?.chat_id ?? p.chat_id))
-  );
+  return same(target?.message_id, reply) && originalChat(m, p, target, reply);
+}
+function originalChat(m, p, target, reply) {
+  const chat = p.reply_parameters?.chat_id ?? m.chat.id;
+  if (
+    (p.reply_parameters?.chat_id !== undefined && !target?.chat) ||
+    (m.external_reply && (!target?.chat || m.reply_to_message)) ||
+    (same(chat, m.chat.id) && same(m.message_id, reply))
+  ) {
+    return false;
+  }
+  return !target?.chat || same(target.chat.id, chat);
 }
 const randomId = (p) => p.random_id ?? p.randomId;
 function mapped(updates, p, edit) {
@@ -181,45 +183,48 @@ function mapped(updates, p, edit) {
     return bodies.length > 1 ? undefined : (bodies[0] ?? mapping);
   });
 }
+const messagePeer = (m) => m.peer_id ?? m.peerId ?? m.chat_id;
+const sendPeer = (p) => p.to_peer ?? p.toPeer ?? p.peer ?? p.chat_id;
 function nativeRoute(m, p, sender) {
-  const peer = m.peer_id ?? m.peerId ?? m.chat_id;
-  const to = p.to_peer ?? p.toPeer ?? p.peer ?? p.chat_id;
+  const peer = messagePeer(m);
+  const to = sendPeer(p);
   if (
     !peer ||
-    !same(peerId(peer), peerId(to)) ||
+    !samePeer(peer, to) ||
     m.out === false ||
     m.is_outgoing === false
   ) {
     return false;
   }
-  const kind = (v) =>
-    (v?._ ?? v?.className)?.replace(/^input/i, '').toLowerCase();
-  if (kind(peer) && kind(to) && kind(peer) !== kind(to)) {
-    return false;
-  }
   return nativeSender(m, sender);
 }
 function nativeSender(m, sender) {
-  const from = peerId(m.from_id ?? m.fromId ?? m.sender_id);
+  const from = m.from_id ?? m.fromId ?? m.sender_id;
   return sender === undefined
     ? m.out === true || m.is_outgoing === true
-    : same(from, sender);
+    : samePeer(from, { _: 'peerUser', user_id: sender });
 }
 function nativeReply(m, p) {
   const expected = p.reply_to ?? p.replyTo ?? {};
   const reply = m.reply_to ?? m.replyTo ?? {};
+  const id = replyId(expected) ?? p.reply_to_message_id;
   return (
-    same(
-      expected.reply_to_msg_id ??
-        expected.replyToMsgId ??
-        expected.message_id ??
-        p.reply_to_message_id,
-      reply.reply_to_msg_id ?? reply.replyToMsgId ?? reply.message_id
-    ) &&
+    same(id, replyId(reply)) &&
+    nativeOriginal(m, p, expected, reply, id) &&
     same(
       expected.top_msg_id ?? expected.topMsgId ?? p.message_thread_id,
       reply.reply_to_top_id ?? reply.replyToTopId ?? m.message_thread_id
     )
+  );
+}
+const replyId = (r) => r.reply_to_msg_id ?? r.replyToMsgId ?? r.message_id;
+const replyPeer = (r) => r.reply_to_peer_id ?? r.replyToPeerId ?? r.chat_id;
+function nativeOriginal(m, p, expected, reply, id) {
+  const destination = sendPeer(p);
+  const original = replyPeer(expected) ?? destination;
+  return (
+    samePeer(original, replyPeer(reply) ?? messagePeer(m)) &&
+    !(same(id, m.id) && samePeer(original, destination))
   );
 }
 function validPart(m, p, ctx, index) {
@@ -238,7 +243,7 @@ function route(m, p, ctx, index) {
   if (ctx.bot) {
     if (
       !botRoute(m, p, ctx.sender) ||
-      ((!index || m.reply_to_message) && !original(m, p))
+      ((!index || m.reply_to_message || m.external_reply) && !original(m, p))
     ) {
       return false;
     }
@@ -271,10 +276,12 @@ function cardinality(ids, media, p, bot) {
     (Array.isArray(p.id) ? p.id.length : 1);
   if (
     !count ||
+    (bot && p.message_ids !== undefined && !validMessageBatchSize(count)) ||
     ids.length !== count ||
     !ids.every(
       (id) =>
-        (!bot || Number.isSafeInteger(Number(id))) &&
+        (!bot ||
+          (Number.isSafeInteger(Number(id)) && serverMessageId(Number(id)))) &&
         exact(id) &&
         /^[1-9]\d*$/.test(String(id))
     ) ||
@@ -284,7 +291,16 @@ function cardinality(ids, media, p, bot) {
   }
   return true;
 }
-function sameAlbum(parts) {
+function sameAlbum(parts, bot) {
+  if (bot) {
+    const id = parts[0]?.media_group_id;
+    return (
+      validAlbumSize(parts.length) &&
+      typeof id === 'string' &&
+      id !== '' &&
+      parts.every((m) => m.media_group_id === id)
+    );
+  }
   const group = (m) =>
     m.media_group_id ?? m.grouped_id ?? m.groupedId ?? m.media_album_id;
   const [first, ...rest] = parts;
@@ -303,7 +319,7 @@ function verify(method, value, p, protocol, sender) {
   if (!cardinality(ids, media, p, bot)) {
     return;
   }
-  if (media && !sameAlbum(parts)) {
+  if (media && !sameAlbum(parts, bot)) {
     return;
   }
   const ctx = { edit, limited, bot, sender, media };

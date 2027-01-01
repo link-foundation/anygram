@@ -1,0 +1,18 @@
+errors 1
+  status 401 revoked revoked
+  status 403 revoked revoked
+  status 409 conflict conflict
+  status 420 flood flood
+  status 429 flood flood
+  status 400 rejected rejected
+  status 502 server uncertain
+  type INVALID_RESPONSE invalid-response uncertain
+  type OPERATOR_CANCELLED cancelled uncertain
+  type SHUTDOWN shutdown uncertain
+  type LEASE_LOST lease-lost uncertain
+  type POLLING_CONFLICT conflict conflict
+  type QUEUE_FULL governor governor
+  type QUEUE_TIMEOUT governor governor
+  type HISTORY_UNAVAILABLE history history
+  type NOT_SENT transport transport
+  type UNSAFE_EFFECT uncertain uncertain

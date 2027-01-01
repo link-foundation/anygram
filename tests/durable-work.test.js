@@ -1,11 +1,14 @@
 import { message } from './durable-fixtures.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { Bot, FileJournal, webhookCallback, InputFile } from '../src/index.js';
 const hour = 3600000;
+// Keep simulated sent messages distinct from their original command IDs.
+const sentId = (sequence) => 100 + sequence;
 const update = (id, text = '/codex', chat = 7) => ({
   update_id: id,
   message: {
@@ -39,7 +42,7 @@ function scenario(title, run) {
             calls.push({ method, params, time });
             return invoke
               ? invoke(method, params)
-              : message(params, calls.length);
+              : message(params, sentId(calls.length));
           },
         },
       });
@@ -224,7 +227,7 @@ scenario(
         if (method === 'sendDocument') {
           throw { code: 429, message: 'retry after 8' };
         }
-        return message(p, 1);
+        return message(p, sentId(1));
       }
     );
     await worker.handleUpdate(source);
@@ -349,20 +352,21 @@ scenario(
       ctx.delivery.acknowledge({ interval: 1000, reminders: 1 });
     });
     await app.handleUpdate(update(1));
-    const callback = (id, sender) => ({
+    const callback = (id, sender, messageId = sentId(1)) => ({
       update_id: id,
       callback_query: {
         id: String(id),
         data: calls[0].params.reply_markup.inline_keyboard[0][0].callback_data,
         from: { id: sender },
-        message: { message_id: 1, chat: { id: 7 } },
+        message: { message_id: messageId, chat: { id: 7 } },
       },
     });
     await app.handleUpdate(callback(2, 99));
+    await app.handleUpdate(callback(3, 88, 1));
     advance(1000);
     await app.recovery.reconcile();
     assert.equal(calls.length, 2);
-    await app.handleUpdate(callback(3, 88));
+    await app.handleUpdate(callback(4, 88));
     advance(10000);
     await app.recovery.reconcile();
     assert.equal(calls.length, 2);
@@ -625,3 +629,235 @@ scenario('rejects inherited keys when replaying a receipt', async ({ bot }) => {
     /Unavailable receipt/
   );
 });
+
+scenario(
+  'expires the polling offset across empty polls and process restarts before a lower ID arrives',
+  async ({ bot, advance }) => {
+    const rows = (await readFile('contracts/polling.lino', 'utf8'))
+      .trim()
+      .split('\n')
+      .slice(1);
+    let previous = 0;
+    let client;
+    const offsets = [];
+    for (const row of rows) {
+      const [time, expected, ...ids] = row
+        .trim()
+        .split(/\s+/)
+        .slice(1)
+        .map(Number);
+      advance(time - previous);
+      previous = time;
+      client = bot(
+        undefined,
+        (method, { offset }) => {
+          assert.equal(method, 'getUpdates');
+          offsets.push(offset);
+          return offset === expected ? ids.map((id) => update(id)) : [];
+        },
+        { captureOnly: true }
+      );
+      await client.start({ maxPolls: 1, timeout: 1 });
+    }
+    assert.deepEqual(offsets, [0, 727334708, 0, 0, 117314200]);
+    const state = await client.recovery.health();
+    assert.equal(state.pending, 3);
+    assert.equal(state.offset, 117314201);
+    assert.equal(state.offsetAt, previous);
+  }
+);
+
+it('expires the polling offset during slow non-durable processing', async () => {
+  const offsets = [];
+  const client = new Bot('123:volatile', {
+    botInfo: { id: 123 },
+    durability: false,
+    offset: 40,
+    api: {
+      callApi(method, { offset }) {
+        offsets.push(offset);
+        return offsets.length === 1 ? [update(100)] : [update(7)];
+      },
+    },
+  });
+  await client.start({ maxPolls: 1 });
+  client.offsetAt -= 24 * hour;
+  await client.start({ maxPolls: 1 });
+  assert.deepEqual(offsets, [40, 0]);
+  assert.equal(client.offset, 8);
+});
+
+scenario(
+  'stopping while a poll failure is recorded keeps the original controller aborted',
+  async ({ bot, calls }) => {
+    let controller;
+    const client = bot(
+      undefined,
+      () => {
+        controller = client.controller;
+        throw new Error('TLS');
+      },
+      {
+        alert() {
+          client.stop();
+        },
+      }
+    );
+    await client.start({ maxPolls: 2 });
+    assert.equal(calls.length, 1);
+    assert.equal(client.controller, controller);
+    assert.equal(controller.signal.aborted, true);
+    assert.equal(client.isRunning(), false);
+  }
+);
+
+scenario(
+  'stopping during polling backoff ends the wait without a restart or rejection',
+  async ({ bot, calls }) => {
+    let waits = 0;
+    const client = bot(
+      undefined,
+      () => {
+        throw new Error('TLS');
+      },
+      {
+        sleep(ms, signal) {
+          waits++;
+          assert.equal(ms, 1000);
+          client.stop();
+          signal.throwIfAborted();
+        },
+      }
+    );
+    await client.start({ maxPolls: 2 });
+    assert.equal(waits, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(client.isRunning(), false);
+  }
+);
+
+scenario(
+  'polling waits for retry_after once and preserves the cooldown if stopped',
+  async ({ bot, calls, advance }) => {
+    let refused = true;
+    const poll = () => {
+      if (refused) {
+        refused = false;
+        throw Object.assign(new Error('busy'), {
+          code: 429,
+          parameters: { retry_after: 20 },
+        });
+      }
+      return [];
+    };
+    const waits = [];
+    const client = bot(undefined, poll, {
+      sleep(ms, signal) {
+        waits.push(ms);
+        advance(1000);
+        client.stop();
+        signal.throwIfAborted();
+      },
+    });
+    await client.start({ maxPolls: 2 });
+    assert.deepEqual(waits, [20000]);
+    assert.equal(calls.length, 1);
+    await bot(undefined, poll).start({ maxPolls: 1 });
+    assert.deepEqual(
+      calls.map(({ time }) => time),
+      [0, 20000]
+    );
+  }
+);
+
+scenario('polling propagates an unrelated sleep error', async ({ bot }) => {
+  const client = bot(
+    undefined,
+    () => {
+      throw new Error('TLS');
+    },
+    {
+      sleep() {
+        throw new Error('clock unavailable');
+      },
+    }
+  );
+  await assert.rejects(client.start({ maxPolls: 2 }), /clock unavailable/);
+});
+
+scenario(
+  'holds ambiguous effects across restarts unless lookup proves absence or supplies a result',
+  async ({ bot, advance }) => {
+    for (const [index, result] of [
+      { absent: 'false' },
+      { absent: true, value: 'queued' },
+      Object.create({ absent: true }),
+      { absent: true, accepted: true },
+      { absent: true },
+      { value: 'queued' },
+    ].entries()) {
+      let schedules = 0;
+      async function handler(ctx) {
+        await ctx.delivery.effect(
+          'job',
+          () => {
+            if (++schedules === 1) {
+              throw new Error('lost job result');
+            }
+            return 'queued';
+          },
+          () => result
+        );
+        ctx.delivery.disposition('no-reply');
+      }
+      const first = bot(handler);
+      first.catch(() => {});
+      await first.handleUpdate(update(index + 1));
+      advance(5000);
+      const resumed = bot(handler);
+      resumed.catch(() => {});
+      await resumed.recovery.reconcile();
+      const row = (await resumed.recovery.health()).receipts.find(
+        (r) => r.key === String(index + 1)
+      );
+      assert.equal(schedules, index === 4 ? 2 : 1);
+      assert.equal(row.status, index >= 4 ? 'done' : 'uncertain');
+    }
+  }
+);
+
+scenario(
+  'requires an unambiguous read result to confirm or repeat a missing Telegram write',
+  async ({ bot, advance, calls }) => {
+    for (const [index, lookup] of [
+      (value) => ({ accepted: 'no', value }),
+      (value) => ({ accepted: true, absent: true, value }),
+      (value) => ({ absent: true, value }),
+      () => Object.create({ absent: true }),
+      () => ({ absent: true }),
+      (value) => ({ accepted: true, value }),
+    ].entries()) {
+      const first = bot(
+        (ctx) => ctx.delivery.reply('answer'),
+        () => {
+          throw new Error('lost');
+        }
+      );
+      await first.handleUpdate(update(index + 1));
+      advance(5000);
+      const count = calls.length;
+      const resumed = bot(undefined, undefined, {
+        reconcileWrite: ({ params }) => lookup(message(params, 40)),
+      });
+      await resumed.recovery.reconcile();
+      const row = (await resumed.recovery.health()).receipts.find(
+        (r) => r.key === String(index + 1)
+      );
+      assert.equal(calls.length - count, index === 4 ? 1 : 0);
+      assert.equal(
+        row.intents[0].status,
+        index >= 4 ? 'accepted' : 'uncertain'
+      );
+    }
+  }
+);

@@ -97,20 +97,21 @@ export class Anygram {
       'invoke',
       'tdlib',
       'sendMessage',
-      'sendFile',
-      'sendAlbum',
-      'forwardMessages',
-      'editMessage',
-      'deleteMessages',
-      'getMessages',
+      'iterDownload',
+      'iterDialogs',
+      'iterDownloadEncryptedFile',
+      ...forwarded,
     ];
     return this.adapters.map((adapter) => ({
       name: adapter.name,
       protocol: adapter.protocol,
       version: 1,
-      operations: Object.fromEntries(
-        operations.map((op) => [op, !!adapter.supports(op)])
-      ),
+      operations: {
+        iterMessages: !!adapter.supports('getMessages'),
+        ...Object.fromEntries(
+          operations.map((op) => [op, !!adapter.supports(op)])
+        ),
+      },
     }));
   }
 
@@ -237,7 +238,7 @@ export class Anygram {
   }
 }
 
-for (const operation of [
+const forwarded = [
   'connect',
   'disconnect',
   'start',
@@ -259,6 +260,7 @@ for (const operation of [
   'uploadEncryptedFile',
   'downloadEncryptedFile',
   'downloadMedia',
+  'downloadTo',
   'editMessage',
   'deleteMessages',
   'forwardMessages',
@@ -278,7 +280,8 @@ for (const operation of [
   'stopUpdates',
   'watchChannel',
   'unwatchChannel',
-]) {
+];
+for (const operation of forwarded) {
   Anygram.prototype[operation] = function (...args) {
     return this.execute(operation, ...args);
   };

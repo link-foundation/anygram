@@ -1,3 +1,4 @@
+import { inWindow, retryMilliseconds } from './portable.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { TelegramError, waitSeconds } from './errors.js';
@@ -81,7 +82,7 @@ function model(state, key, now) {
     penalty: 0,
     until: 0,
   });
-  scope.samples = scope.samples.filter(([t]) => t > now - 60000);
+  scope.samples = scope.samples.filter(([t]) => inWindow(t, now, 60000));
   if (now - scope.measured > 3600000) {
     scope.penalty = 0;
   }
@@ -91,7 +92,7 @@ function windowEnd(scope, now, window, limit, cost) {
   let available = limit - cost;
   for (let i = scope.samples.length - 1; i >= 0; i--) {
     const [t, n] = scope.samples[i];
-    if (t <= now - window) {
+    if (!inWindow(t, now, window)) {
       break;
     }
     available -= n;
@@ -105,7 +106,7 @@ function totals(scope, now, windowMs) {
   let requests = 0,
     messages = 0;
   for (const [t, cost] of scope.samples) {
-    if (t > now - windowMs) {
+    if (inWindow(t, now, windowMs)) {
       requests++;
       messages += cost;
     }
@@ -345,10 +346,13 @@ export class Pacing {
       affected.measured = now;
       affected.retryReason = remote ? '429' : slow ? 'slow-mode' : 'flood-wait';
       affected.serverWaitMs =
-        seconds > 0 ? Math.ceil(1000 * seconds) : undefined;
+        seconds > 0 ? Math.ceil(retryMilliseconds(seconds)) : undefined;
       const backoff =
         affected.penalty * (1 + (this.journal.config.random ?? Math.random)());
-      const wait = seconds > 0 ? Math.ceil(seconds * 1000) : Math.ceil(backoff);
+      const wait =
+        seconds > 0
+          ? Math.ceil(retryMilliseconds(seconds))
+          : Math.ceil(backoff);
       affected.until = Math.max(affected.until, now + wait);
     });
   }

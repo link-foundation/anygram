@@ -38,7 +38,7 @@ function discardSource(source) {
   return source?.destroy?.() ?? source?.cancel?.() ?? source?.return?.();
 }
 
-function suppliedSource(factory, signal, discard = discardSource) {
+export function suppliedSource(factory, signal, discard = discardSource) {
   const pending = Promise.resolve(factory());
   pending
     .then((source) => {
@@ -123,6 +123,16 @@ async function closeIterator(input, iterator, signal, failure) {
 }
 
 async function readIterator(input, maxBytes, signal) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of byteChunks(input, maxBytes, signal)) {
+    chunks.push(chunk);
+    size += chunk.length;
+  }
+  return joinBytes(chunks, size);
+}
+
+export async function* byteChunks(input, maxBytes, signal) {
   const iterator =
     input?.[Symbol.asyncIterator]?.() ?? input?.[Symbol.iterator]?.();
   if (!iterator) {
@@ -130,7 +140,6 @@ async function readIterator(input, maxBytes, signal) {
       'InputFile requires bytes, a Blob, path, URL or byte stream'
     );
   }
-  const chunks = [];
   let length = 0,
     done = false,
     failure;
@@ -140,7 +149,7 @@ async function readIterator(input, maxBytes, signal) {
       const item = await abortable(iterator.next(), signal);
       if (item.done) {
         done = true;
-        return joinBytes(chunks, length);
+        return;
       }
       if (!(item.value instanceof Uint8Array)) {
         throw new TypeError('InputFile stream must yield bytes');
@@ -148,7 +157,7 @@ async function readIterator(input, maxBytes, signal) {
       length += item.value.byteLength;
       checkSize(length, maxBytes);
       if (item.value.byteLength) {
-        chunks.push(item.value.slice());
+        yield new Uint8Array(item.value);
       }
     }
     throw new RangeError('InputFile stream chunk limit exceeded');

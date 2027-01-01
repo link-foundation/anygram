@@ -1,3 +1,4 @@
+import { parseStoredJson } from './json.js';
 import { accountRecovery } from './recovery.js';
 import { journal } from './journal.js';
 import { Pacing } from './pacing.js';
@@ -79,6 +80,7 @@ export class HttpTransport {
       combined.throwIfAborted();
       const response = await this.fetch(this.url, {
         method: 'POST',
+        redirect: 'error',
         headers: { 'content-type': 'application/octet-stream' },
         body: packet,
         signal: combined,
@@ -821,7 +823,11 @@ async function readUpdateState(state, store) {
   if (state) {
     return state;
   }
-  return store ? JSON.parse((await store.load()) || 'null') : undefined;
+  if (!store) {
+    return;
+  }
+  const data = await store.load();
+  return data ? parseStoredJson(data, 'update state') : null;
 }
 
 function recordUpdateFailure(failures, error, signal) {

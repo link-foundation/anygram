@@ -107,6 +107,10 @@ function useCanonical(style, client, method, operation, args, fileOptions) {
   return (
     style !== 'gramjs' ||
     canonicalOperations.has(operation) ||
+    (['getEntity', 'getInputEntity', 'resolvePeer'].includes(operation) &&
+      args[1]?.verifyUsername === true) ||
+    (['getMessages', 'getInputEntity'].includes(operation) &&
+      args[1]?.untilEmpty === true) ||
     typeof client[method] !== 'function' ||
     hasFormattedEntities(operation, args) ||
     hasOwnedUpload(operation, args)
@@ -122,9 +126,14 @@ export function createAdapter(
     throw new TypeError('An initialized backend client is required');
   }
   const style = kind === 'teleproto' ? 'gramjs' : kind;
-  const bot = ['bot', 'grammy', 'telegraf', 'node-telegram-bot-api'].includes(
-    style
-  );
+  const bot = [
+    'bot',
+    'gramio',
+    'wrappergram',
+    'grammy',
+    'telegraf',
+    'node-telegram-bot-api',
+  ].includes(style);
   const methods = styles[style] ?? {};
   const raw = style === 'mtproto' ? 'call' : 'invoke';
   const adapter = {

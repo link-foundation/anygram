@@ -1,3 +1,4 @@
+import { botBackends, botOptions } from './fixtures/bot-client.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -12,6 +13,7 @@ import { secretRpcPeer } from '../experiments/secret-rpc-peer.mjs';
 import {
   communityFixture,
   communityStore,
+  legacyOwner,
 } from './fixtures/community-harness.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
 
@@ -116,36 +118,34 @@ function botResult(request) {
     return { id: 99, username: 'fixture_bot', is_bot: true };
   }
   if (method === 'getChat') {
-    return { id: -1007, type: 'channel' };
+    return { id: -1000000000007, type: 'channel', username: 'community_posts' };
   }
   if (method === 'getChatMember') {
     return { status: 'administrator', can_post_messages: true };
   }
   if (method === 'sendMessage') {
     return {
-      message_id: fields(request).chat_id === '@community_posts' ? 102 : 103,
+      chat: {
+        id: -1000000000007,
+        type: 'channel',
+        username: 'community_posts',
+      },
+      text: fields(request).text,
+      message_id:
+        Number(fields(request).chat_id) === -1000000000007 ? 102 : 103,
     };
   }
   return true;
 }
 
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(`combines actual ${backend} bot HTTP with encrypted native account search`, async () => {
     const calls = [];
     const peer = await secretRpcPeer((request) => response(request, calls));
     const server = await uploadServer({ result: botResult, maxRequests: 16 });
     let app;
     try {
-      const clientOptions = {
-        grammy: { client: { apiRoot: server.root } },
-        telegraf: { telegram: { apiRoot: server.root } },
-        'node-telegram-bot-api': { apiRoot: server.root, maxRetries: 0 },
-      }[backend];
+      const clientOptions = botOptions(backend, server.root);
       const bot = await createCommunityBot({
         durability: isolatedJournal(),
         token: '12345:abcdefghijklmnopqrstuvwxyz_123456',
@@ -160,6 +160,7 @@ for (const backend of [
         bot,
         account,
         store: communityStore(),
+        ownerOf: legacyOwner,
       });
       await bot.processUpdate({
         update_id: 1,
@@ -196,12 +197,25 @@ for (const backend of [
         method: request.url.split('/').at(-1),
         params: fields(request),
       }));
-      assert.equal(operations.length, 9);
+      assert.equal(operations.length, 15);
       assert.deepEqual(
         operations
-          .filter((r) => r.params.chat_id === '@community_posts')
+          .filter(
+            (r) =>
+              r.params.chat_id === '@community_posts' ||
+              Number(r.params.chat_id) === -1000000000007
+          )
           .map((r) => r.method),
-        ['getChat', 'getChatMember', 'sendMessage', 'deleteMessage']
+        [
+          'getChat',
+          'getChatMember',
+          'getChat',
+          'getChatMember',
+          'getChat',
+          'getChatMember',
+          'sendMessage',
+          'deleteMessage',
+        ]
       );
       assert.equal(
         Number(

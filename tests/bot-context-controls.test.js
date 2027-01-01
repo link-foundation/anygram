@@ -1,3 +1,4 @@
+import { botBackends } from './fixtures/bot-client.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -312,12 +313,7 @@ it('cancels native positional helpers before dispatching any request', async () 
   assert.equal(requests, 0);
 });
 
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(`bounds a blocked context upload before the selected ${backend} dispatch`, async () => {
     const api = await createClient({
       durability: isolatedJournal(),

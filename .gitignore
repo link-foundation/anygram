@@ -148,3 +148,8 @@ ci-logs/
 /.community-account.session
 /.community-posts.json.*.tmp
 /.community-account.session.*.tmp
+
+/rust/target/
+__pycache__/
+*.egg-info/
+/python/build/

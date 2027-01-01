@@ -142,3 +142,33 @@ it('supports explicit file metadata on initialized bot adapters without exposing
     );
   }
 });
+
+it('rejects invalid relative file links and detects incomplete buffered files', async () => {
+  const calls = [];
+  const client = new BotApi({
+    token,
+    durability: false,
+    fetch: async (url) => {
+      calls.push(url);
+      return url.endsWith('/getFile')
+        ? new Response(
+            JSON.stringify({
+              ok: true,
+              result: { file_path: 'a/b', file_size: 4 },
+            })
+          )
+        : new Response(Uint8Array.of(1, 2));
+    },
+  });
+  await assert.rejects(client.downloadMedia('x'), /incomplete/i);
+  assert.equal(calls.length, 2);
+  for (const file_path of [
+    'docs/%2E%2E/file',
+    'docs/../file',
+    'x?y',
+    'x\\y',
+    'x#y',
+  ]) {
+    await assert.rejects(client.getFileLink({ file_path }), /file path/i);
+  }
+});

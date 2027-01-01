@@ -1,5 +1,6 @@
 import { TelegramError } from './errors.js';
 import { canonicalValue, objectRequest, requestOf } from './requests.js';
+import { usernameEntity } from './account-target.js';
 import { MediaOperations } from './media.js';
 import { randomId } from './random.js';
 import { mtprotoTextParams } from './formatting.js';
@@ -55,11 +56,70 @@ function messageOrigin(operations, message, origin) {
   }
 }
 
-export async function* iterateHistory(
-  getPage,
-  { limit = Infinity, pageSize = 100, offsetId = 0, ...options } = {}
-) {
+export function historyRows(result, options) {
+  if (
+    !Array.isArray(result?.messages) &&
+    !(
+      result?._ === 'messages.messagesNotModified' &&
+      options.hash &&
+      BigInt(options.hash) !== 0n
+    )
+  ) {
+    throw new TelegramError('Invalid history response');
+  }
+  return result.messages ?? [];
+}
+
+// An archive must probe beyond short pages. Validate the cursor before
+// exposing any row so a stale page cannot be mistaken for a visible end.
+function checkHistoryPage(messages, offset, requested, seen) {
+  if (!Array.isArray(messages) || messages.length > requested) {
+    throw new TelegramError('Invalid history page');
+  }
+  let previous = offset || Infinity;
+  for (const row of messages) {
+    if (seen.has(row.id)) {
+      continue;
+    }
+    if (
+      !Number.isInteger(row.id) ||
+      row.id < 1 ||
+      row.id > 0x7fffffff ||
+      row.id >= previous
+    ) {
+      throw new TelegramError('Invalid history order');
+    }
+    previous = row.id;
+  }
+  if (
+    messages.length &&
+    (previous === (offset || Infinity) || previous !== messages.at(-1).id)
+  ) {
+    throw new TelegramError('History cursor did not advance');
+  }
+}
+
+function historyOptions({
+  limit = Infinity,
+  pageSize = 100,
+  offsetId = 0,
+  untilEmpty = false,
+  ...options
+}) {
   validateHistoryOptions(limit, pageSize);
+  if (typeof untilEmpty !== 'boolean') {
+    throw new TypeError('Invalid history pagination mode');
+  }
+  if (untilEmpty) {
+    options.untilEmpty = true;
+  }
+  return { limit, pageSize, offsetId, untilEmpty, options };
+}
+
+export async function* iterateHistory(getPage, input = {}) {
+  const { limit, pageSize, offsetId, untilEmpty, options } =
+    historyOptions(input);
+  let cursor = offsetId;
   let remaining = limit;
   let seen = new Set();
   while (remaining > 0) {
@@ -68,13 +128,19 @@ export async function* iterateHistory(
     const messages = await getPage({
       ...options,
       limit: requested,
-      offsetId,
+      offsetId: cursor,
     });
+    options.signal?.throwIfAborted();
+    if (untilEmpty) {
+      checkHistoryPage(messages, cursor, requested, seen);
+    }
+    const last = messages.at(-1)?.id;
     let advanced = false;
     for (const message of messages) {
       if (seen.has(message.id)) {
         continue;
       }
+      options.signal?.throwIfAborted();
       seen.add(message.id);
       advanced = true;
       yield message;
@@ -82,10 +148,10 @@ export async function* iterateHistory(
         return;
       }
     }
-    if (!advanced || messages.length < requested) {
+    if (!advanced || (!untilEmpty && messages.length < requested)) {
       return;
     }
-    offsetId = messages.at(-1).id;
+    cursor = last;
     // Only adjacent pages can overlap in an ordered history; bound retained IDs.
     if (seen.size > pageSize * 2) {
       seen = new Set(messages.map((message) => message.id));
@@ -248,10 +314,11 @@ export class RpcOperations extends MediaOperations {
       throw new RangeError('Peer IDs require exact bigint or decimal strings');
     }
     const id = BigInt(peer);
-    if (id < 0n && !text.startsWith('-100')) {
+    const channel = /^-100\d+$/.test(text);
+    if (id < 0n && !channel) {
       return { _: 'inputPeerChat', chat_id: -id };
     }
-    const type = text.startsWith('-100') ? 'channel' : 'user';
+    const type = channel ? 'channel' : 'user';
     const actual = type === 'channel' ? BigInt(text.slice(4)) : id;
     const cached = this.peers.get(`${type}:${actual}`);
     if (cached) {
@@ -283,6 +350,18 @@ export class RpcOperations extends MediaOperations {
 
   async resolveUsername(username, options) {
     username = username.toLowerCase();
+    if (options?.verifyUsername === true) {
+      options.signal?.throwIfAborted();
+      const request = requestOf('contacts.resolveUsername', { username });
+      const result = normalize(await this.invoke(request, options));
+      options.signal?.throwIfAborted();
+      const entity = usernameEntity(result, username);
+      const input = this.inputPeer(entity);
+      // The matched name may be an active secondary alias of its new owner.
+      this.peers.delete(`@${username}`);
+      this.remember([entity]);
+      return input;
+    }
     const cached = this.peers.get(`@${username}`);
     if (cached && !hasMinAccessHash(cached)) {
       return this.inputPeer(cached);
@@ -398,12 +477,14 @@ export class RpcOperations extends MediaOperations {
 
   async getMessages(peer, options = {}) {
     const result = await this.getMessagePage(peer, options);
-    return result.messages ?? [];
+    return historyRows(result, options);
   }
 
   async getMessagePage(peer, options = {}) {
     const input = await this.resolvePeer(peer, options);
     const params = objectRequest(requestOf('messages.getHistory', options));
+    delete params.until_empty;
+    delete params.include_empty;
     if (options.ids) {
       const id = [].concat(options.ids).map((id) => {
         if (id && typeof id === 'object') {

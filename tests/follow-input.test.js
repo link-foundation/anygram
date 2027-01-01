@@ -162,3 +162,22 @@ it('destroys a pending Node input stream on cancellation without waiting for ano
   await assert.rejects(pending, /cancel pending pipe/);
   assert.equal(destroyed, true);
 });
+
+it('redacts malformed invitation text before reporting a follow parse error', async () => {
+  const { runFollowCli } = await import('../examples/follow-cli.mjs');
+  const invite = 't.me/+private-invitation';
+  for (const args of [[], [`(${invite}`]]) {
+    await assert.rejects(
+      runFollowCli(args, {
+        stdin: [`(${invite}`],
+        createAccount: () => assert.fail('Must reject before login'),
+      }),
+      (error) => {
+        assert.match(error.message, /Parse error/);
+        assert.doesNotMatch(error.stack, /private-invitation/);
+        assert.equal(error.cause, undefined);
+        return true;
+      }
+    );
+  }
+});

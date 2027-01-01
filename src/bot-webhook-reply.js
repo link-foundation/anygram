@@ -1,6 +1,5 @@
 import { outgoing } from './pacing.js';
 import { botApi } from './bot-context.js';
-import { inheritTelegramMetadata } from './telegraf-api.js';
 import { collectUploads, stringify } from './bot-api-upload.js';
 
 const telegrafReplies = new Set([
@@ -12,7 +11,8 @@ const telegrafReplies = new Set([
 ]);
 
 /** A response belongs to one update and can accept at most one JSON operation. */
-export function webhookReplyScope(
+export function createReplyScope(
+  inheritTelegramMetadata,
   api,
   telegram,
   response,

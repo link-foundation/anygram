@@ -163,6 +163,7 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
   assert.ok(verify({}));
   for (const patch of [
     { message_id: 1e16 },
+    { message_id: 2147483648 },
     { message_id: '9007199254740993' },
     { chat: { id: 6 } },
     { from: { id: 1 } },
@@ -200,7 +201,7 @@ it('checks actual sender, topic, original, rendered content, edit and album iden
   const album = (...ids) =>
     evidence(
       'sendMediaGroup',
-      ids.map((message_id) => ({ ...ok, message_id })),
+      ids.map((message_id) => ({ ...ok, message_id, media_group_id: 'a' })),
       { ...p, media: [p, p] }
     );
   assert.ok(album(2, 3));
@@ -749,6 +750,22 @@ it('rejects conflicting album targets and mixed media groups', () => {
   assert.ok(verify({ reply_to_message: undefined }));
   assert.equal(verify({ reply_to_message: { message_id: 10 } }), undefined);
   assert.equal(verify({ media_group_id: 'b' }), undefined);
+  for (const media_group_id of [undefined, null, '', 1]) {
+    const parts = [first, second].map((m) => ({ ...m, media_group_id }));
+    assert.equal(evidence('sendMediaGroup', parts, p, 'bot', 123), undefined);
+  }
+  assert.equal(
+    evidence('sendMediaGroup', [first], { ...p, media: [{}] }),
+    undefined
+  );
+  const ids = { message_ids: [1, 2] };
+  for (const operation of ['copyMessages', 'forwardMessages']) {
+    const receipt = (id) =>
+      evidence(operation, [{ message_id: 3 }, { message_id: id }], ids);
+    assert.equal(receipt(4).kind, 'limited');
+    assert.equal(receipt(2147483648), undefined);
+    assert.equal(receipt(3), undefined);
+  }
 });
 check(
   'keeps limited acceptances separate from independently verified results',
@@ -881,5 +898,116 @@ check(
     assert.equal(events[0].stage, 'handler');
     assert.equal(events[0].receipt, '1');
     assert.doesNotMatch(JSON.stringify(events), /private|limits|123:test/);
+  }
+);
+
+check(
+  'Hive Mind dispatches only owned commands, preserving arguments and durable jobs',
+  async ({ make, calls }) => {
+    const { installCommands, reportJob } =
+      await import('../examples/hive-mind.mjs');
+    const jobs = [];
+    const bot = make();
+    bot.botInfo = { id: 123, username: 'HelperBot' };
+    const cancelled = [];
+    await installCommands(bot, {
+      receipts: [],
+      tools: ['claude'],
+      authorized: (ctx) => ctx.from?.id === 20,
+      jobs: {
+        enqueueOnce(key, msg, updateKey, args) {
+          jobs.push({ key, msg, updateKey, ...args });
+          return { id: updateKey };
+        },
+      },
+      queue: {
+        list: () => ({
+          summary: 'Queued',
+          buttons: [[{ text: 'Cancel', callback_data: 'cancel:1' }]],
+        }),
+        cancelOnce(key, id) {
+          cancelled.push(id);
+          return { summary: 'Cancelled' };
+        },
+      },
+    });
+    const update = (id, word) => {
+      const u = command(id + 8);
+      u.message.text = `${word}  —tool 🙂`;
+      u.message.entities = [
+        { type: 'bot_command', offset: 0, length: word.length },
+      ];
+      return u;
+    };
+    for (const [i, word] of [
+      '/solve',
+      '/solve',
+      '/fix@helperbot',
+      '/resume',
+      '/claude',
+      '/codex',
+      '/queue',
+      '/cancel',
+      '/solve@other',
+    ].entries()) {
+      const u = update(i + 1, word);
+      await bot.handleUpdate(u);
+      await bot.handleUpdate(u);
+    }
+    assert.equal(jobs.length, 6);
+    assert.equal(new Set(jobs.map((j) => j.key)).size, 6);
+    for (const j of jobs) {
+      assert.equal(j.args, '—tool 🙂');
+      assert.equal(j.msg.text.slice(j.offset), j.args);
+    }
+    assert.equal(
+      calls[6][1].reply_markup.inline_keyboard[0][0].callback_data,
+      'cancel:1'
+    );
+    const cb = {
+      update_id: 10,
+      callback_query: {
+        id: 'abc',
+        from: { id: 20 },
+        data: 'cancel:1',
+        message: command().message,
+      },
+    };
+    await bot.handleUpdate(cb);
+    await bot.handleUpdate(cb);
+    assert.deepEqual(cancelled, ['—tool 🙂', '1']);
+    assert.equal(calls.at(-1)[0], 'answerCallbackQuery');
+    await reportJob(make(), {
+      updateKey: '1',
+      revision: 2,
+      report: 'x'.repeat(3932) + 'y'.repeat(774),
+      summary: 'Resume 1',
+      url: 'https://example.org/issue',
+      done: true,
+    });
+    assert.equal(calls.at(-1)[1].text, 'Resume 1\nhttps://example.org/issue');
+    assert.equal(calls.at(-1)[1].message_id, 31);
+  }
+);
+
+check(
+  'preserves polling age across handoff and rejects a stale high cursor',
+  async ({ make, tick }) => {
+    const runtime = make().recovery;
+    const snapshot = { version: 1, offset: 90, offsetAt: 0, records: [] };
+    await runtime.importWork(snapshot);
+    tick(86399999);
+    await runtime.importWork(snapshot);
+    assert.equal(await runtime.lead(5000), 90);
+    tick(1);
+    assert.equal(await runtime.lead(5000), 0);
+    await runtime.capture([command()], { poll: true });
+    await runtime.importWork(snapshot);
+    assert.equal(await runtime.lead(5000), 2);
+    await assert.rejects(
+      runtime.importWork({ ...snapshot, offsetAt: 86400001 }),
+      RangeError
+    );
+    await runtime.release();
   }
 );

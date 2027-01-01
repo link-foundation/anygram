@@ -242,3 +242,73 @@ it('converts uploaded photos to persistent media before sending an album (mtprot
     ]
   );
 });
+
+it('rejects unknown-size downloads that cross the limit in the last short part', async () => {
+  const location = { _: 'inputDocumentFileLocation' };
+  const client = clientFor(async () => ({
+    _: 'upload.file',
+    bytes: new Uint8Array([1, 2, 3]),
+  }));
+  await assert.rejects(
+    client.downloadMedia(location, { maxBytes: 2 }),
+    /byte limit/
+  );
+  assert.deepEqual(
+    [...(await client.downloadMedia(location, { maxBytes: 3 }))],
+    [1, 2, 3]
+  );
+});
+
+it('checks for EOF at an exact unknown-size part boundary', async () => {
+  const maxBytes = 512 * 1024;
+  for (const extra of [0, 1]) {
+    const calls = [];
+    const client = clientFor(async (_, { offset, limit }) => {
+      calls.push([offset, limit]);
+      return {
+        _: 'upload.file',
+        bytes: new Uint8Array(offset ? extra : maxBytes),
+      };
+    });
+    const result = client.downloadMedia(
+      { _: 'inputDocumentFileLocation' },
+      { maxBytes }
+    );
+    if (extra) {
+      await assert.rejects(result, /byte limit/);
+    } else {
+      assert.equal((await result).length, maxBytes);
+    }
+    assert.deepEqual(calls, [
+      [0n, maxBytes],
+      [BigInt(maxBytes), 4096],
+    ]);
+  }
+});
+
+it('does not refresh a file from another peer with the same message and document IDs', async () => {
+  const document = { _: 'document', id: 8n, size: 3n };
+  const origin = {
+    _: 'message',
+    id: 12,
+    peer_id: { _: 'peerChat', chat_id: 7n },
+    media: { _: 'messageMediaDocument', document },
+  };
+  let fetches = 0;
+  const client = clientFor(async (method) => {
+    if (method === 'messages.getMessages') {
+      return {
+        messages: [{ ...origin, peer_id: { _: 'peerUser', user_id: 7n } }],
+      };
+    }
+    fetches++;
+    if (fetches === 1) {
+      throw new Error('FILE_REFERENCE_EXPIRED');
+    }
+    return { _: 'upload.file', bytes: new Uint8Array(3) };
+  });
+  await assert.rejects(client.downloadMedia(origin), {
+    type: 'FILE_REFERENCE_CHANGED',
+  });
+  assert.equal(fetches, 1);
+});

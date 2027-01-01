@@ -2,7 +2,7 @@
 
 A public-domain Telegram client with selectable backends, a shared operation
 pipeline, a native Bot API transport, and an independent MTProto implementation.
-This is active development toward [issue #1](https://github.com/link-foundation/anygram/issues/1).
+Track the current scope in [issue #17](https://github.com/link-foundation/anygram/issues/17) and the [requirement and evidence map](docs/case-studies/issue-17/README.md).
 Full ecosystem compatibility, secret chats, calls, and all downstream application
 requirements are **not yet implemented or verified**. See the
 [acceptance ledger](docs/case-studies/issue-1/requirements.md).
@@ -13,6 +13,11 @@ backend capabilities, authenticated webhooks, receipt inspection and the explici
 `durability: false` compatibility option.
 
 Install with `npm install @link-foundation/anygram`.
+
+The [candidate packages and CLI guide](docs/portable.md) covers local installation,
+private profiles, dry runs, cancellation and the explicit Browser Commander route.
+The published 0.6.1 package predates these additions. For the six applications
+see [cutover and rollback](docs/case-studies/issue-17/migration.md).
 
 ## Native Bot API
 
@@ -119,7 +124,7 @@ Bot API servers and custom networking can be selected with `baseUrl` and `fetch`
 
 The unified `getMe`, `sendMessage`, `editMessage`, `deleteMessages`,
 `forwardMessages` and `sendFile` methods share their translation across native,
-grammY, Telegraf and node-telegram-bot-api transports. Request options `signal`
+grammY, Telegraf, GramIO, Wrappergram and node-telegram-bot-api transports. Request options `signal`
 and `timeout` control preparation and dispatch without entering Telegram payloads.
 For object-form `sendMessage` text, explicit third-argument options override
 embedded options. Raw and extended vendor APIs remain available. See the
@@ -138,10 +143,14 @@ up to 1000 files. Preparation uses the shared depth/vector guards and validates
 the complete shape before opening sources. Deadlines and cancellation cover
 preparation too. Suppliers unwrap at most sixteen steps and stream/body reading
 permits at most 100000 reads. These inputs are buffered within the configured byte
-limit before multipart fetch. Selected grammY, Telegraf and
+limit before multipart fetch. Selected grammY, Telegraf, GramIO and
 node-telegram-bot-api adapters convert owned files to their vendor input types;
 `createAdapter` accepts `maxUploadBytes`, `timeout` and source-download `fetch`.
-The automatic factory forwards these options and can construct all three clients.
+The automatic factory forwards these options and can construct all five clients.
+[GramIO](docs/portable.md#selecting-the-javascript-transport) may send upload
+metadata in the query string and rejects multipart webhook configuration.
+[Wrappergram](docs/portable.md#selecting-the-javascript-transport) uses a
+request-scoped multipart middleware.
 Existing vendor InputFile instances retain vendor ownership and limits.
 
 Account `uploadFile`, `sendFile`, albums and encrypted uploads also accept owned
@@ -369,6 +378,12 @@ retain completed settings if a later operation fails. Flood waits stop the batch
 by default; `continueOnFloodWait` processes later links without replaying or
 waiting on the failed operation. Capacity errors always stop. The application
 owns durable progress, deliberate retries and user interaction for verification.
+An optional `onProgress` callback receives completed and total counts, membership
+status and an optional failure flag before the next link. The CLI reports this
+progress on interactive stderr. A failed settings change preserves the membership
+result and makes the command exit unsuccessfully. Missing join or archive evidence
+triggers a read-only dialog lookup. A leave needs a matching group marked left.
+Check membership manually if the command reports an unconfirmed leave.
 
 The [follow command example](examples/follow-cli.mjs) runs after `npm install`
 in this repository:
@@ -791,6 +806,13 @@ media and file metadata getters. Helpers extract correlated sent/edit responses;
 the general `invoke` and `sendMessage` facades retain detached response containers.
 The GramJS message deletion default is `revoke: false`; teleproto uses `true`.
 Their separate contexts share the same canonical operation implementation.
+
+Both styles expose the [dialog draft and teleproto draft helpers](examples/typed-account-collections.ts).
+Calling `saveDraft(peer)` without content or `clearDraft(peer)` clears that
+draft. `clearAllDrafts()` affects the entire signed-in account. Check the
+returned boolean and read back the affected state before discarding local
+changes. A lost response leaves the outcome unknown. Older GramJS layers
+reject unsupported draft fields such as suggested posts before submission.
 See [typed message examples](examples/typed-account-messages.ts) and the
 [message compatibility evidence](docs/case-studies/issue-1/account-messages.md).
 Messages expose `buttons`, `buttonCount`, `getButtons` and `click` for callback,
@@ -841,8 +863,10 @@ and [SDK comparisons and limits](docs/case-studies/issue-1/account-media-options
 Shared account views support `instanceof Api.*` guards and schema serialization
 without changing their enumerable fields or bound helpers. See [the checked example](examples/typed-account-class-identity.ts)
 and [class-identity comparisons and limits](docs/case-studies/issue-1/account-class-identity.md).
-Complete upload signatures, old-schema bridges, rich formatting/model parity,
-drafts and legacy big-integer methods remain open.
+Both dialog paths expose existing drafts with raw and formatted text, reply ID,
+preview setting, timestamp and the original peer. Missing and empty drafts remain
+undefined. Complete upload signatures, old-schema bridges, rich formatting/model
+parity, draft mutation helpers and legacy big-integer methods remain open.
 Account message/dialog arrays retain `.total`, and zero-limit collections return
 only a server count through one bounded request. See [the checked example](examples/typed-account-collections.ts)
 and [collection comparisons and limits](docs/case-studies/issue-1/account-collections.md).

@@ -1,3 +1,4 @@
+import { checkedBotMethods } from './bot-checked.js';
 import { methodProxy } from './requests.js';
 import { botTextParams } from './formatting.js';
 import { positionalBotMethods } from './bot-positional.js';
@@ -38,6 +39,7 @@ export function botApi(transport, style = 'grammy') {
   const positional = {
     ...(style === 'telegraf' && { webhookReply: true }),
     raw,
+    methods: checkedBotMethods(call),
     callApi: call,
     getFileLink: (...args) => transport.getFileLink(...args),
     sendMessage: (chat_id, text, options, signal) =>

@@ -17,6 +17,8 @@ await bot.start();
 
 Polling, authenticated webhooks and manual `handleUpdate` journal updates before dispatch. Polling commits a whole batch with its next offset and fences stale owners. A failed commit prevents the next offset or successful HTTP response. Polling and webhook startup scan outstanding work and schedule periodic recovery. When embedding manual dispatch in an event loop, also call `await bot.recovery.start()` after registering handlers and `bot.stop()` on shutdown. A custom receiver must authenticate before calling Anygram and await capture before confirming its own cursor. Telegram can forget even recent updates once confirmed.
 
+Telegram [retains updates for at most 24 hours](https://core.telegram.org/bots/api#getting-updates) and [can choose a random next ID after a week of inactivity](https://core.telegram.org/bots/api#update). A stale high [getUpdates offset](https://core.telegram.org/bots/api#getupdates) can acknowledge a lower ID before the handler sees it. Pollers return to offset zero after 24 hours without a nonempty poll. Empty polls and webhook intake never refresh the cursor. The journal saves `offsetAt` with the batch and uses journal creation time for older records. An expiry retains all receipts and gaps. It cannot recover updates already removed at the server.
+
 ### Storage and identity
 
 The default is a local transactional file journal in `~/.anygram`. Each write stages a new generation, flushes it and publishes it by directory rename. Use a local filesystem with atomic rename and a private, persistent parent. POSIX requires an owner-only directory (0700). Windows requires a user-only ACL and lacks directory fsync here. Protect the host, volume, backups and replay tools as credentials. Message bodies, operation results, upload snapshots and acknowledgement secrets are stored in cleartext inside this boundary. Use encrypted storage and plan capacity. The default `WorkerJournal` moves filesystem operations, JSON parsing and serialization to a reusable [worker thread](https://nodejs.org/api/worker_threads.html). This preserves the same generation fence for the explicit synchronous `FileJournal` API. Transaction callbacks and structured cloning still consume time on the caller. A process queues transactions through one worker. A large section can delay other transactions. Keep drafts small and use short synchronous callbacks without side effects, since conflicts can run them again.
@@ -28,6 +30,23 @@ Pass `durability: { directory, account, backend }` on Bot and client options to 
 Replicas on separate hosts need the same `durability.store` implementing [JournalStore](../src/durability.d.ts). Serialize each key in a database transaction. Pass an isolated mutable JSON draft (initially an empty object) to the synchronous change function, commit the whole draft atomically and return its detached result after durable commit. Discard the draft on exceptions. A store may return a promise and retry optimistic conflicts. Use synchronized clocks, access controls per tenant, and durable backups. Never share mutable draft references. Directory or transaction failures propagate. Schema v1 is upgraded on write to v2 with the journal creation timestamp. Unknown versions fail closed. Test restores with workers stopped. Completed payloads are retained for 30 days by default (`retentionMs`), then compacted to deduplication keys. Open receipts, gaps and pending steps have no age limit.
 
 For intentional compatibility with process-local behavior set `durability: false` consistently on all layers. This also disables shared admission. Deno needs read/write permission to the journal and system permission for uid and homedir. Supply an explicit directory to avoid default home lookup.
+
+### Offline backup and rollback
+
+Stop **all writers** to the directory, including workers on other hosts. Keep exclusive control of the source and destination parent through the copy. Use private directories with owner-only permissions or equivalent Windows ACLs. The following commands operate on **every account** using the file journal. They reject account and backend options and never load a Telegram profile. Choose new sibling directories under a private parent.
+
+```sh
+anygram journal backup --directory ./journal --output ./backup --write --confirm
+# Save the returned checksum separately as CHECKSUM in a trusted location.
+anygram journal verify --directory ./backup --checksum "$CHECKSUM"
+anygram journal restore --directory ./backup --output ./trial --checksum "$CHECKSUM" --write --confirm
+```
+
+The JS equivalent is `await snapshotJournal(source, { output, signal })` followed by `await snapshotJournal(output, { checksum, signal })`. To restore, add a fresh `output` path to the verification options. A backup or restore stages a separate copy, verifies the bytes and publishes it by rename. The receipt contains the format version, committed section count and SHA-256 checksum. Retain that checksum separately to detect changes. The checksum does not authenticate an untrusted source.
+
+Only the latest committed generation per section is included. The digest covers sorted section keys, revision numbers and state hashes. For chunked sections the state binds the ordered chunk hashes. Copies check each chunk and preserve repeated references. Staging directories, credentials stored next to the journal and session files are excluded. Protect the backup like the original because application state and media can contain private data. The copy uses the existing layout and supports up to 128 MiB per chunked section and 16 MiB per legacy single file. It fails on empty stores, inaccessible generations, changed generation lists or a checksum mismatch. This is a byte integrity check. Also test the restored data with the intended reader.
+
+For an offline upgrade rehearsal, open only the trial directory with the new reader. Version 1 sections upgrade on their first transaction. Verify pending effects, offsets and receipt identities before allowing any network access. To roll back the rehearsal, point the old reader at the untouched original and discard the trial. After a live cutover, first reconcile all later receipts and respect the [ownership transfer procedure](#import-inspect-and-reverse-a-cutover). Replaying a stale snapshot could repeat external effects. The [snapshot tests](../tests/journal-snapshot.test.js) cover interrupted staging, tampering and independent upgrades.
 
 ### Handlers and outcomes
 
@@ -56,18 +75,20 @@ If all receivers were offline, a gap of 24 hours or more is recorded on resumed 
 
 For Bot API transports use `new Bot(token, { api: client, durability })` with a client from `createClient({ token, backend, libraries, durability })`. Omit the api option for native. For account adapters use `createAdapter` with the initialized client and `new Anygram({ adapters, backend, durability })`. Set `durability.onUpdate(update, work)` and await `client.recovery.receive(update)` at the subscription boundary. Pass normalized TL updates with stable peer and message IDs. A subscription that acknowledges before calling Anygram cannot provide durable intake. For account replies use `work.intent('messages.sendMessage', { peer, message, random_id })` with a resolved authorized peer and persistent native random ID.
 
-| Backend               | Anygram admission and recovery boundary         | Limit of evidence or control                               |
-| --------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| Native Bot API        | Bot polling, webhook, direct BotApi calls       | No lost-response lookup                                    |
-| grammY                | Bot with grammy adapter, raw Bot API            | External plugins and runner outside boundary               |
-| Telegraf              | Telegraf facade or Bot with telegraf adapter    | SDK launch outside boundary                                |
-| node-telegram-bot-api | TelegramBot facade or Bot with selected adapter | Factory disables transport retries by default              |
-| Native MTProto        | call, callWithReceipt, runUpdates and cursor    | RPC receipt alone does not prove delivery                  |
-| @mtproto/core         | mtproto adapter RPC, subscribed updates         | SDK connection retries opaque                              |
-| GramJS                | gramjs raw and shared calls                     | Factory requests one attempt and zero flood sleep          |
-| teleproto             | teleproto raw and shared calls                  | Same factory settings as GramJS                            |
-| mtcute                | mtcute RPC and shared calls                     | SDK internals opaque                                       |
-| TDLib/tdl             | callTdlib and normalized events                 | No raw TL RPC, pending send state needs later confirmation |
+| Backend               | Anygram admission and recovery boundary               | Limit of evidence or control                               |
+| --------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| Native Bot API        | Bot polling, webhook, direct BotApi calls             | No lost-response lookup                                    |
+| grammY                | Bot with grammy adapter, raw Bot API                  | External plugins and runner outside boundary               |
+| Telegraf              | Telegraf facade or Bot with telegraf adapter          | SDK launch outside boundary                                |
+| node-telegram-bot-api | TelegramBot facade or Bot with selected adapter       | Factory disables transport retries by default              |
+| GramIO                | Bot with gramio adapter, named calls and uploads      | SDK upload metadata may appear in the URL                  |
+| Wrappergram           | Bot with wrappergram adapter, named calls and uploads | No SDK retry or error suppression                          |
+| Native MTProto        | call, callWithReceipt, runUpdates and cursor          | RPC receipt alone does not prove delivery                  |
+| @mtproto/core         | mtproto adapter RPC, subscribed updates               | SDK connection retries opaque                              |
+| GramJS                | gramjs raw and shared calls                           | Factory requests one attempt and zero flood sleep          |
+| teleproto             | teleproto raw and shared calls                        | Same factory settings as GramJS                            |
+| mtcute                | mtcute RPC and shared calls                           | SDK internals opaque                                       |
+| TDLib/tdl             | callTdlib and normalized events                       | No raw TL RPC, pending send state needs later confirmation |
 
 All managed requests share asynchronous admission. Pagination charges managed page requests. Arrays of media count as several messages. The initial estimates smooth writes per peer, budget 20 group messages per minute and reserve four of 30 broadcast slots per second for replies. No paid broadcasts are enabled. Server waits are persisted in milliseconds. Slow mode applies to the peer, other waits to method and destination. Health via `await client.pacing.health()` separates estimates, learned penalties, age, peak, cooldown, local throttles, observed 429s and skipped work. Recovery counters separate transient transport, server and flood failures, deferred writes and verified receipts. These are local observations. Internal SDK attempts are unknown. Disable SDK retry plugins and hidden sleeps where possible. Direct SDK objects, extended clients, SDK-managed pagination, background traffic and direct HTTP bypass Anygram controls.
 
@@ -80,6 +101,12 @@ Start with [the integration example](../examples/hive-mind.mjs). Keep command se
 1. Check membership and topic permissions before calling `await ctx.delivery.claim(peerGroup)`. All cooperating bots must use the same private store and group name. Return on false. A logical claim includes the chat, topic, business connection, original message ID and edit revision. Different update IDs across bots are expected. Identical text in a new message is independent. An edit needs a stable edit timestamp on every peer.
 2. Throw a transient error on inconclusive membership reads. An `AbortError` on a lookup is retryable. Use the error type `OPERATOR_CANCELLED` for an explicit stop. Shutdown, lease loss, queue refusal, unavailable history and failed setup have distinct recovery reasons. A permanent refusal stays visible. A peer can take over an expired reservation until the first effect or outbox commit pins ownership. A replacement replica then needs that same bot identity.
 3. Schedule with `effect('schedule', enqueueOnce, lookup)`. Store the external idempotency key and original update key in the scheduler. Require a unique constraint on the former. Use `durability.authorizeDelivery(update, method)` to recheck current permissions before dispatch, including retries. A false result revokes delivery.
+   After a restart, return `{ value }` from the scheduler lookup or
+   `{ accepted: true, value }` from `reconcileWrite` with the server receipt.
+   Only return `{ absent: true }` for proven absence. A string flag, an inherited
+   property or both outcomes together leaves work uncertain. At e1b2942 the
+   [restart probes](../tests/durable-work.test.js) demonstrated a second enqueue
+   on `{ absent: 'false' }` and false acceptance on `{ accepted: 'no', value }`.
 4. Open one status with `ctx.delivery.status('Scheduled')`. Save the returned key, equivalent to `String(ctx.update.update_id)`. If completion races the handler commit, retain the completion in the scheduler until the card is visible. After restart, call the same bot account's recovery API.
 
 ```js
@@ -111,6 +138,7 @@ Freeze legacy dispatch, drain in-flight writes and preserve an immutable backup.
 const snapshot = {
   version: 1,
   offset: nextConfirmedOffset,
+  offsetAt: lastNonemptyBatchTime,
   records: [
     {
       update,
@@ -132,7 +160,7 @@ if (!(await recovery.transfer('legacy', 'anygram')))
 ```
 
 - Import unhandled updates as `pending`, skipped work as `filtered` and deduplication tombstones as `retired`. Use `processed` for committed handlers. Keep original edits and structured attachments. Save uncertain replies as `uncertain` and unknown external effects as `started` with their original keys. Only provide a verified original status send for `card`, with part index, revision and closed state. Restore `ack` with the matching part, token, status, due time and remaining reminder count.
-- Use absolute milliseconds for `created`, gaps and cooldown deadlines. Only advance the offset through an entirely accounted-for batch. Cooldowns merge conservatively before the work transaction. If interrupted, repeat the identical snapshot in the same field order. Existing rows retain newer delivery state. Resolve conflicts against the authoritative ledger. The smaller `importReceipt` API still accepts completed work.
+- Use absolute milliseconds for `offsetAt`, `created`, gaps and cooldown deadlines. Only advance the offset through an entirely accounted-for batch. Preserve the original observation time across imports. Without `offsetAt`, a legacy snapshot uses `created` or assumes a fresh handoff if both timestamps are missing. Omit old or unverified offsets. Cooldowns merge conservatively before the work transaction. If interrupted, repeat the identical snapshot in the same field order. Existing rows retain newer delivery state. Resolve conflicts against the authoritative ledger. The smaller `importReceipt` API still accepts completed work.
 - Compare `seen`, `processed`, holes, accepted sends, verified replies and acknowledgements independently. Report blind intervals even after successful polling. Bot API retention is at most 24 hours. Verified archive backfill needs separately authorized, attested coverage of each gap. Missing callbacks or unavailable historical data may be irrecoverable.
 - For rollback drain the new worker, call `transfer('anygram', 'legacy')` and check for true before restarting the old consumer. Keep the shared journal, external uniqueness index and all newer receipts. Never restore a stale offset over a live deployment.
 
@@ -144,7 +172,7 @@ Use `client.capabilities()` version 1 to check the selected adapter's raw and hi
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Verification, cancellation, exhaustion, status revisions, peer claims, saturation, imports and rollback    | `tests/durable-migration.test.js`                                                                     |
 | Polling, webhook, delayed membership, partial attachments, verified backfill, outages and acknowledgements | `tests/durable-work.test.js` and `node examples/outage-recovery.mjs`                                  |
-| All ten transports, lost confirmations, supported operations and explicit unsupported paths                | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
+| All twelve transports, lost confirmations, supported operations and explicit unsupported paths             | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
 | Crash boundaries, interruption, disk-full faults, contention, timer, poll and reply latency                | `node experiments/durable-crash.mjs` and `node --max-old-space-size=192 experiments/durable-load.mjs` |
 
-These use simulated transports. Verify the scoped release before removing consumer safeguards. An npm maintainer must authenticate for the first public scoped publication and configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for GitHub repository `link-foundation/anygram`, workflow `release.yml`, allowing npm publish. Use the reviewed initial artifact, with scripts disabled, and verify its registry identity and integrity before proceeding. Rerun the failed main release only if its commit is still current. Confirm the Changesets version, registry integrity, public install and provenance via the release workflow and [npm signature verification](https://docs.npmjs.com/verifying-registry-signatures/). Never use the unrelated unscoped package.
+These use simulated transports. [PR #11](https://github.com/link-foundation/anygram/pull/11) resolved the first-publication blocker. The scoped @link-foundation/anygram 0.6.1 artifact corresponds to commit 1302785ac9ce4f880ac8deefe9af1a87f2b288fa. For each upgrade verify the Changesets version, registry integrity, public installation and provenance through the release workflow and [npm signature verification](https://docs.npmjs.com/verifying-registry-signatures/). Never use the unrelated unscoped package.

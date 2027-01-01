@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createCanvas, loadImage } from 'canvas';
 import { terminalHarness } from '../terminal-harness.mjs';
 import {
+  botBackends,
   selectedBotClient,
   botRequestFields,
 } from '../../tests/fixtures/bot-client.js';
@@ -12,12 +13,7 @@ import {
 } from '../../tests/fixtures/bot-upload-server.js';
 
 // Run on Node 20 with the original Telegraf multipart encoder, as in vendor-bot-wire.
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(
     `executes terminal PNG and keyboard requests over actual selected ${backend} HTTP`,
     { timeout: 15000 },

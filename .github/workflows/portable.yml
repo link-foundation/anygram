@@ -1,0 +1,165 @@
+name: Portable contracts
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '47 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  telegraf-upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '26.x'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.5.0'
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - run: bash experiments/telegraf-upload.sh
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ANYGRAM_TEST_HELPER: ${{ github.workspace }}/experiments/web-helper.mjs
+      ANYGRAM_TEST_SECRET: fixture
+      ANYGRAM_TEST_BROWSER: ${{ github.workspace }}/experiments/web-container.sh
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: |
+          node experiments/architecture-check.mjs
+          node experiments/bot-comparison.mjs
+          node experiments/telegraf-named.mjs
+          run_migration() {
+            node --no-experimental-webstorage --import ./experiments/migration-warnings.mjs "$1"
+          }
+          run_migration experiments/hive-queue.mjs
+          run_migration experiments/hive-limits.mjs
+          run_migration experiments/hive-fix.mjs
+          run_migration experiments/hive-solve.mjs
+          run_migration experiments/hive-controls.mjs
+          run_migration experiments/hive-routing.mjs
+          run_migration experiments/meta-routes.mjs
+          run_migration experiments/meta-handlers.mjs
+          run_migration experiments/meta-actions.mjs
+          run_migration experiments/meta-login.mjs
+          run_migration experiments/meta-export.mjs
+          run_migration experiments/meta-users.mjs
+          run_migration experiments/telegram-commands.mjs
+          run_migration experiments/follow-links.mjs
+          run_migration experiments/follow-cutover.mjs
+          run_migration experiments/community-cutover.mjs
+          node scripts/generate-bot-bindings.mjs --check
+          node scripts/translate-portable.mjs --check
+          node experiments/portable-probe.mjs
+          python3 experiments/test-go-discovery.py
+          node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
+          set -o pipefail
+          node --no-experimental-webstorage --test --test-reporter=tap tests/archive.test.js tests/account-participants.test.js tests/telegram-greetings.test.js tests/telegram-history.test.js tests/telegram-session.test.js tests/telegram-contacts.test.js 2>&1 | tee "$RUNNER_TEMP/account.tap"
+          node experiments/migration-coverage.mjs account "$RUNNER_TEMP/account.tap"
+          node --no-experimental-webstorage --test tests/account-message-boundaries.test.js tests/durable-reply.test.js tests/peer-cache.test.js
+          node --test tests/bot-smoke.test.js tests/bot-json.test.js tests/bot-methods.test.js tests/bot-sdk-methods.test.js tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/media.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/web-evidence.test.js tests/cli.test.js tests/cli-receipt.test.js tests/cli-webhook.test.js tests/cli-stream.test.js tests/cli-session.test.js tests/journal-snapshot.test.js tests/session.test.js
+          node experiments/package-consumer.mjs
+      - name: Detect source drift without Telegram credentials
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL https://core.telegram.org/bots/api -o "$RUNNER_TEMP/bot.html"
+          curl -fsSL https://raw.githubusercontent.com/tdlib/td/master/td/generate/scheme/td_api.tl -o "$RUNNER_TEMP/td2.tl"
+          curl -fsSL https://raw.githubusercontent.com/link-foundation/code-architecture-principles/main/README.md -o "$RUNNER_TEMP/code-architecture-principles-README.md"
+          curl -fsSL https://raw.githubusercontent.com/link-assistant/formal-ai/main/docs/associative-tech-stack.md -o "$RUNNER_TEMP/formal-ai-associative-tech-stack.md"
+          for schema in api mtproto; do
+            url="https://raw.githubusercontent.com/telegramdesktop/tdesktop/dev/Telegram/SourceFiles/mtproto/scheme/$schema.tl"
+            curl -fsSL "$url" -o "$RUNNER_TEMP/$schema.tl"
+          done
+          TL_DIRECTORY="$RUNNER_TEMP" node scripts/update-schema.mjs --snapshot
+          node experiments/architecture-inventory.mjs "$RUNNER_TEMP"
+          python3 experiments/operation-inventory.py "$RUNNER_TEMP"
+          node experiments/telegram-route-facts.mjs
+          node experiments/web-drift.mjs
+          git diff --exit-code --stat
+      - name: Probe pinned Browser Commander lifecycle
+        run: |
+          node scripts/ci-install.mjs experiments/web-runtime
+          runtime="$GITHUB_WORKSPACE/experiments/web-runtime/node_modules"
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts browser-commander@0.37.2
+          tar xzf browser-commander-0.37.2.tgz package/src/core/{page-trigger-manager,subscriptions}.js package/package.json
+          mv "$RUNNER_TEMP/package" "$runtime/browser-commander"
+          "$GITHUB_WORKSPACE/experiments/web-container.sh" lifecycle
+          node "$GITHUB_WORKSPACE/experiments/web-bridge.mjs"
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: link-foundation/universal-translator
+          ref: 9fd92c08d2b88882d49e3c09527e6947b8697655
+          persist-credentials: false
+          path: upstream-translator
+          sparse-checkout: |
+            js/src
+            rust/src
+            vendor/meta-language-grammar
+            scripts
+            common-library
+            data
+      - name: Compare source and release
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          (cd upstream-translator && npm ci --ignore-scripts --omit=dev && node scripts/update-meta-grammar.mjs)
+          export ANYGRAM_TRANSLATOR="$PWD/upstream-translator/js/src/index.js"
+          cargo build --locked -j 1 --manifest-path upstream-translator/Cargo.toml --bin universal-translator
+          node experiments/portable-probe.mjs "$ANYGRAM_TRANSLATOR" "$PWD/upstream-translator/target/debug/universal-translator"
+          node scripts/translate-portable.mjs --check
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          experiments/package-wheel.sh "$RUNNER_TEMP"
+          wheel="$RUNNER_TEMP/anygram-0.7.0-py3-none-any.whl"
+          pip install -r python/requirements.lock "$wheel"
+          python -I python/test_anygram.py
+          python -I python/test_download.py
+          python -I python/test_records.py
+          pip install -r python/requirements.lock -r python/aiogram.lock "${wheel}[aiogram]"
+          python -I python/test_aiogram.py
+          pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock -r python/telebot.lock
+          pip check
+          python -I python/test_ptb.py
+          python -I python/test_telebot.py
+          python -I python/test_sdk_methods.py
+          python -I experiments/python-bot-comparison.py
+      - run: |
+          set -o pipefail
+          go list ./... | grep -Fvx github.com/link-foundation/anygram/go/commander | xargs go test -count=1
+          go test -c -o "$RUNNER_TEMP/commander.test" ./commander
+          ../experiments/web-container.sh go
+          ../experiments/package-go.sh
+          GOMAXPROCS=1 go run -p 1 ../experiments/go-bot-comparison.go
+        working-directory: go
+      - name: Run the full Rust suite from the packaged crate
+        run: |
+          experiments/package-crate.sh "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/anygram-0.7.0"
+          cargo test --locked --all-features -j 1 -- --include-ignored --show-output
+        env:
+          CARGO_PROFILE_TEST_DEBUG: '0'
+          CARGO_INCREMENTAL: '0'

@@ -27,6 +27,8 @@ import type {
   AccountParseMode,
   AccountParseModeInput,
   AccountMessageOptions,
+  AccountDraftOptions,
+  DraftControls,
   AccountMessageEditOptions,
   AccountMediaMethods,
   AccountUploadOptions,
@@ -267,6 +269,8 @@ export {
   strikethrough as s,
 };
 export interface RequestOptions {
+  /** Resolve public peer names afresh and check the returned entity before use. */
+  verifyUsername?: boolean;
   signal?: AbortSignal;
   timeout?: number;
   dc?: number;
@@ -307,6 +311,16 @@ export interface ClientOptions {
     operation: string;
   }) => void;
 }
+export declare function gramioOptions<T extends object = object>(
+  options?: T
+): T & {
+  api: { fetchOptions: RequestInit };
+  plugins: { format: false };
+};
+export declare function wrappergramUploads(
+  context: { params: unknown; formData?: FormData },
+  next: () => Promise<unknown>
+): Promise<unknown>;
 export declare function createAdapter(
   name: string,
   client: object,
@@ -339,6 +353,7 @@ export interface BotApiFailure {
 }
 export declare class TelegramError extends Error {
   code?: number;
+  httpStatus?: number;
   type?: string;
   backend?: string;
   retryAfter?: number;
@@ -396,7 +411,19 @@ export interface GramStyleObject extends Parameters {
 export interface AccountCollection<T> extends Array<T> {
   total: number;
 }
+export interface GramStyleDraft {
+  readonly entity: GramStyleObject;
+  readonly inputEntity: GramStyleObject;
+  readonly date: number;
+  readonly linkPreview: boolean;
+  readonly replyToMsgId?: number;
+  readonly text: string;
+  readonly rawText: string;
+  readonly _text: string;
+  readonly _rawText: string;
+}
 export interface GramStyleDialog {
+  draft?: GramStyleDraft;
   dialog: GramStyleObject;
   entity: GramStyleObject;
   inputEntity: GramStyleObject;
@@ -414,6 +441,24 @@ export interface GramStyleDialog {
   isChannel: boolean;
   isGroup: boolean;
 }
+export interface HistoryOptions extends RequestOptions {
+  limit?: number;
+  pageSize?: number;
+  offsetId?: number;
+  /** Continue through short pages and reject stalled or out-of-order history. */
+  untilEmpty?: boolean;
+}
+export interface ParticipantOptions extends RequestOptions {
+  limit?: number;
+  offset?: number;
+  pageSize?: number;
+  maxPages?: number;
+  search?: string;
+  filter?: TlRequest;
+}
+export interface AccountParticipant extends GramStyleObject {
+  participant?: GramStyleObject;
+}
 export interface GramStyleClient
   extends
     AccountReactionMethods<GramStyleObject, AccountReactionList>,
@@ -423,6 +468,9 @@ export interface GramStyleClient
   get parseMode(): AccountParseMode | undefined;
   set parseMode(mode: AccountParseModeInput);
   setParseMode(mode: AccountParseModeInput): void;
+  saveDraft(peer: unknown, options?: AccountDraftOptions): Promise<boolean>;
+  clearDraft(peer: unknown, options?: DraftControls): Promise<boolean>;
+  clearAllDrafts(options?: DraftControls): Promise<boolean>;
   sendMessage(peer: unknown, options: AccountMessageOptions): Promise<unknown>;
   getMe(options?: RequestOptions): Promise<GramStyleObject>;
   getEntity(peer: unknown, options?: RequestOptions): Promise<GramStyleObject>;
@@ -436,12 +484,24 @@ export interface GramStyleClient
   ): Promise<AccountCollection<AccountMessage | undefined>>;
   iterMessages(
     peer: unknown,
-    options?: Parameters
+    options: HistoryOptions & { includeEmpty: true }
+  ): AsyncIterable<AccountMessage | undefined>;
+  iterMessages(
+    peer: unknown,
+    options?: HistoryOptions
   ): AsyncIterable<AccountMessage>;
   getDialogs(
     options?: DialogOptions
   ): Promise<AccountCollection<GramStyleDialog>>;
   iterDialogs(options?: DialogOptions): AsyncIterable<GramStyleDialog>;
+  iterParticipants(
+    peer: unknown,
+    options?: ParticipantOptions
+  ): AsyncIterable<AccountParticipant>;
+  getParticipants(
+    peer: unknown,
+    options?: ParticipantOptions
+  ): Promise<AccountCollection<AccountParticipant>>;
 }
 export type TelegramChatLink =
   | { type: 'public'; username: string; messageId?: number; threadId?: number }
@@ -563,6 +623,7 @@ export declare class Anygram {
     options?: EncryptedFileDownloadOptions
   ): Promise<Uint8Array>;
   iterDownload(media: unknown, options?: Parameters): AsyncIterable<Uint8Array>;
+  downloadTo: BotApi['downloadTo'];
   downloadMedia(media: unknown, options?: Parameters): Promise<unknown>;
   editMessage(
     peer: unknown,
@@ -574,7 +635,10 @@ export declare class Anygram {
     options?: RequestOptions
   ): Promise<unknown>;
   forwardMessages(peer: unknown, options: Parameters): Promise<unknown>;
-  iterMessages(peer: unknown, options?: Parameters): AsyncIterable<Parameters>;
+  iterMessages(
+    peer: unknown,
+    options?: HistoryOptions
+  ): AsyncIterable<Parameters>;
   searchMessages(
     peer: unknown,
     query: string,
@@ -645,11 +709,13 @@ export type BotFileLink = (
 ) => Promise<URL>;
 type BotSendMessageOptions = BotOther<'sendMessage', 'chat_id' | 'text'>;
 export declare class BotApi {
+  readonly methods: import('./bot-schema/index.js').CheckedBotMethods;
   readonly pacing: Admission;
   constructor(options: BotApiOptions);
   api: BotMethods;
   callApi: BotApiCall;
   getMe(options?: RequestOptions): Promise<Telegram.User>;
+  whoAmI(options?: RequestOptions): Promise<BotApiResult<'getMe'>>;
   getFileLink: BotFileLink;
   sendMessage(
     chat: string | number | bigint,
@@ -684,6 +750,11 @@ export declare class BotApi {
       file: BotArgument<'sendDocument', 'document'>;
     }
   ): Promise<BotApiResult<'sendDocument'>>;
+  downloadTo(
+    fileId: string,
+    consume: (bytes: Uint8Array, signal: AbortSignal) => void | Promise<void>,
+    options?: RequestOptions & { maxBytes?: number }
+  ): Promise<number>;
   downloadMedia(
     fileId: string,
     options?: RequestOptions & { maxBytes?: number }
@@ -834,6 +905,7 @@ export interface BotReactionUpdate extends BotChatUpdate {
   user?: Parameters;
 }
 export interface BotContextApi {
+  readonly methods: import('./bot-schema/index.js').CheckedBotMethods;
   getFileLink: BotFileLink;
   raw: RawBotApi<RequestOptions | AbortSignal>;
   callApi: BotApiCall<RequestOptions | AbortSignal>;

@@ -2,13 +2,28 @@ import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Bot, InputFile } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const token = 'positional:fixture';
-const styles = ['native', 'grammy', 'telegraf', 'node-telegram-bot-api'];
+const styles = botBackends;
 const permissions = Object.freeze({ can_send_messages: false });
+const independent = {
+  chat_id: 7,
+  permissions: { ...permissions, can_send_other_messages: true },
+  use_independent_chat_permissions: true,
+};
 const rich = Object.freeze({ rows: [{ text: 'rich' }] });
 const cases = [
+  ['setChatPermissions', [independent], independent],
+  [
+    'restrictChatMember',
+    [{ ...independent, user_id: 8 }],
+    { ...independent, user_id: 8 },
+  ],
   ['getChat', [7], { chat_id: 7 }],
   ['getChat', [{ chat_id: 7 }], { chat_id: 7 }],
   ['forwardMessage', [7, 8, 9], { chat_id: 7, from_chat_id: 8, message_id: 9 }],

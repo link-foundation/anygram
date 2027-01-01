@@ -1,8 +1,15 @@
+import { channelDialogId } from '../src/telegram-id.js';
 import { messageId } from './community-posts-state.js';
 
-function searchPage(messages) {
+function searchPage(messages, channelId) {
   if (!Array.isArray(messages) || messages.length > 100) {
     throw new RangeError('Invalid community search page');
+  }
+  if (
+    channelId !== undefined &&
+    messages.some((row) => channelDialogId(row.peer_id) !== channelId)
+  ) {
+    throw new TypeError('Unexpected community search channel');
   }
   return messages
     .map((message) => ({
@@ -13,6 +20,23 @@ function searchPage(messages) {
     .filter((message) => messageId(message.id));
 }
 
+function searchOffset(valid, offset) {
+  const next = Math.min(...valid.map((message) => message.id));
+  return Number.isFinite(next) && next < (offset || Infinity)
+    ? next
+    : undefined;
+}
+
+function uniqueMatch(candidate, matching) {
+  for (const message of matching) {
+    if (candidate && candidate.id !== message.id) {
+      return null;
+    }
+    candidate = message;
+  }
+  return candidate;
+}
+
 /** Finite account search; the Bot API has no public channel search method. */
 export async function findCommunityPost(
   account,
@@ -20,11 +44,18 @@ export async function findCommunityPost(
   username,
   options = {}
 ) {
-  const { maxPages = 10, matches = () => true, ...request } = options;
+  const {
+    channelId,
+    maxPages = 10,
+    unique = false,
+    matches = () => true,
+    ...request
+  } = options;
   if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 100) {
     throw new RangeError('Invalid community search page limit');
   }
-  let offset = 0;
+  let offset = 0,
+    candidate;
   const suffix = `\n\n@${username}`;
   for (let page = 0; page < maxPages; page++) {
     request.signal?.throwIfAborted();
@@ -33,7 +64,7 @@ export async function findCommunityPost(
       limit: 100,
       offset_id: offset,
     });
-    const valid = searchPage(messages);
+    const valid = searchPage(messages, channelId);
     const matching = valid
       .filter(
         (message) =>
@@ -42,15 +73,18 @@ export async function findCommunityPost(
           matches(message)
       )
       .sort((a, b) => b.id - a.id);
-    if (matching.length) {
+    if (!unique && matching.length) {
       return matching[0];
     }
-    const next = Math.min(...valid.map((message) => message.id));
-    if (
-      messages.length < 100 ||
-      !Number.isFinite(next) ||
-      next >= (offset || Infinity)
-    ) {
+    candidate = uniqueMatch(candidate, matching);
+    if (candidate === null) {
+      return;
+    }
+    if (messages.length < 100) {
+      return candidate;
+    }
+    const next = searchOffset(valid, offset);
+    if (next === undefined) {
       return;
     }
     offset = next;

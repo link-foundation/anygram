@@ -37,6 +37,8 @@ export {
 } from './account-markdown.js';
 export * as Rich from './rich-messages.js';
 export { parseTelegramLink } from './chat-links.js';
+export { gramioOptions } from './gramio.js';
+export { wrappergramUploads } from './wrappergram.js';
 export { createAdapter } from './adapters.js';
 export { TelegramError, UnsupportedError } from './errors.js';
 export { BotApi } from './bot-api.js';
@@ -87,5 +89,6 @@ export {
   blockquote,
 } from './formatting.js';
 export { FileJournal } from './journal.js';
+export { snapshotJournal } from './journal-snapshot.js';
 
 export { WorkerJournal } from './worker-journal.js';

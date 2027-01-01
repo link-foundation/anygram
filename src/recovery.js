@@ -1,3 +1,4 @@
+import { nextOffset, stalePollOffset } from './portable.js';
 import { importWork, prepareReply, transfer } from './cutover.js';
 import { queueStatus, stageStatus } from './status.js';
 import { randomUUID } from 'node:crypto';
@@ -57,7 +58,8 @@ function capture(state, info, update, now, history) {
     return;
   }
   const prior = logical && state.identities[logical];
-  const duplicate = prior && (history || prior.history);
+  const duplicate =
+    prior && (history || prior.history || info.kind === 'callback_query');
   const row = (state.rows[key] = {
     ...info,
     received: now,
@@ -133,7 +135,7 @@ export class Recovery {
       if (
         this.protocol === 'bot' &&
         (!Number.isSafeInteger(update?.update_id) ||
-          (poll && !Number.isSafeInteger(update.update_id + 1)))
+          (poll && !Number.isSafeInteger(nextOffset(update.update_id))))
       ) {
         throw new TypeError('Invalid Telegram update_id');
       }
@@ -142,6 +144,9 @@ export class Recovery {
     return await this.tx((state, now) => {
       if (poll) {
         this.fence(state, now);
+        if (batch.length) {
+          state.offsetAt = now;
+        }
       }
       if (!history) {
         const last = state.intake ?? state.created;
@@ -159,7 +164,7 @@ export class Recovery {
         if (poll) {
           state.offset = Math.max(
             state.offset ?? 0,
-            batch[index].update_id + 1
+            nextOffset(batch[index].update_id)
           );
         }
       }
@@ -173,7 +178,7 @@ export class Recovery {
       });
     }
   }
-  lead(ms) {
+  lead(ms, initial = 0) {
     return this.tx((s, t) => {
       if (
         !this.writable(s) ||
@@ -184,6 +189,15 @@ export class Recovery {
         });
       }
       s.poll = { owner: this.owner, until: t + ms };
+      // Empty polls and webhook deliveries keep intake alive but say
+      // nothing about the age of a positive polling cursor.
+      if (
+        (s.offset ?? initial) > 0 &&
+        stalePollOffset(t - (s.offsetAt ?? s.created))
+      ) {
+        s.offset = 0;
+        delete s.offsetAt;
+      }
       return s.offset;
     });
   }
@@ -586,6 +600,7 @@ export class Recovery {
         limits,
         writer: s.writer ?? 'anygram',
         offset: s.offset,
+        offsetAt: s.offsetAt,
         lastIntake: s.intake,
         connectionFailure: s.connectionFailure,
         stalled: !!s.poll && s.poll.until <= t,

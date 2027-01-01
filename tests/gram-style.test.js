@@ -66,6 +66,53 @@ for (const [label, Api, Dialog] of [
   ['GramJS', GramApi, GramDialog],
   ['teleproto', TeleApi, TeleDialog],
 ]) {
+  it(`preserves an existing ${label} draft on collected and streamed dialogs`, async () => {
+    const raw = page();
+    const draft = {
+      _: 'draftMessage',
+      message: '🙂 note',
+      date: 777,
+      no_webpage: true,
+      entities: [{ _: 'messageEntityBold', offset: 3, length: 4 }],
+      reply_to: { _: 'inputReplyToMessage', reply_to_msg_id: 35 },
+    };
+    raw.dialogs[0].draft = draft;
+    raw.dialogs[1].draft = { _: 'draftMessageEmpty' };
+    const reply = gramRequest(Api, requestOf(raw));
+    const client = routedClient(async () => reply);
+    const style = label === 'GramJS' ? client.gramjs : client.teleproto;
+    const expected = new Dialog(
+      style,
+      reply.dialogs[0],
+      new Map([['-1007', reply.chats[0]]]),
+      reply.messages[0]
+    );
+    const [first, second, third] = await style.getDialogs();
+    assert.ok(first.draft);
+    for (const field of [
+      '_text',
+      '_rawText',
+      'date',
+      'linkPreview',
+      'replyToMsgId',
+    ]) {
+      assert.equal(first.draft[field], expected.draft[field], field);
+    }
+    assert.equal(first.draft.text, '🙂 **note**');
+    assert.equal(first.draft.rawText, draft.message);
+    assert.equal(first.draft.entity, first.entity);
+    assert.equal(first.draft.inputEntity, first.inputEntity);
+    assert.equal(second.draft, undefined);
+    assert.equal(third.draft, undefined);
+    first.dialog.draft.message = 'changed';
+    assert.equal(reply.dialogs[0].draft.message, draft.message);
+    style.parseMode = false;
+    const iterator = style.iterDialogs({ limit: 1 });
+    const { value } = await iterator.next();
+    assert.equal(value.draft.text, draft.message);
+    assert.equal(first.draft.text, '🙂 **note**');
+    await iterator.return();
+  });
   it(`matches ${label} dialog fields using the shared paginated account path`, async () => {
     const input = page();
     const reply = gramRequest(Api, requestOf(input));

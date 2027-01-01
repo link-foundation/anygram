@@ -2,14 +2,13 @@ import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { Bot } from '../src/index.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
-for (const backend of [
-  'native',
-  'grammy',
-  'telegraf',
-  'node-telegram-bot-api',
-]) {
+for (const backend of botBackends) {
   it(`routes a scoped callback acknowledgement and edit through actual ${backend} HTTP`, async () => {
     const server = await uploadServer({ maxRequests: 2 });
     const token = 'queries:fixture';

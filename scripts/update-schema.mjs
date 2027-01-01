@@ -1,13 +1,16 @@
 // Rebuild the independent TL registry from Telegram's own desktop schema.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const directory = 'Telegram/SourceFiles/mtproto/scheme';
-const commit = execFileSync(
-  'gh',
-  ['api', 'repos/telegramdesktop/tdesktop/commits/dev', '--jq', '.sha'],
-  { encoding: 'utf8' }
-).trim();
+const snapshot = process.argv.includes('--snapshot');
+const commit = snapshot
+  ? '2955f0e9e3a079d3a89d0793d8c99cfd9746e921'
+  : execFileSync(
+      'gh',
+      ['api', 'repos/telegramdesktop/tdesktop/commits/dev', '--jq', '.sha'],
+      { encoding: 'utf8' }
+    ).trim();
 const registry = {
   layer: 0,
   source: `https://github.com/telegramdesktop/tdesktop/tree/${commit}/${directory}`,
@@ -15,17 +18,21 @@ const registry = {
   methods: [],
 };
 for (const fileName of ['api', 'mtproto']) {
-  const envelope = JSON.parse(
-    execFileSync(
-      'gh',
-      [
-        'api',
-        `repos/telegramdesktop/tdesktop/contents/${directory}/${fileName}.tl?ref=${commit}`,
-      ],
-      { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }
-    )
-  );
-  const source = Buffer.from(envelope.content, 'base64').toString();
+  const source = process.env.TL_DIRECTORY
+    ? readFileSync(`${process.env.TL_DIRECTORY}/${fileName}.tl`, 'utf8')
+    : Buffer.from(
+        JSON.parse(
+          execFileSync(
+            'gh',
+            [
+              'api',
+              `repos/telegramdesktop/tdesktop/contents/${directory}/${fileName}.tl?ref=${commit}`,
+            ],
+            { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }
+          )
+        ).content,
+        'base64'
+      ).toString();
   let section = 'constructors';
   for (const line of source.split('\n')) {
     if (line.includes('// LAYER ')) {
@@ -70,7 +77,10 @@ for (const fileName of ['api', 'mtproto']) {
   }
 }
 mkdirSync('src/schema', { recursive: true });
-writeFileSync('src/schema/telegram.json', `${JSON.stringify(registry)}\n`);
+writeFileSync(
+  snapshot ? 'src/schema/layer239.json' : 'src/schema/telegram.json',
+  `${JSON.stringify(registry)}\n`
+);
 console.log(
   `Layer ${registry.layer}: ${registry.constructors.length} constructors, ${registry.methods.length} methods; ${commit}`
 );

@@ -10,7 +10,11 @@ import {
 } from './fixtures/context-admin.js';
 import { recordingBot, contextOracle } from './fixtures/context-oracle.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const styles = [
   ['grammY', GrammyContext, Context, Bot, grammyAdminCases],
@@ -150,12 +154,7 @@ for (const [style, Reference, Owned, Constructor, cases] of styles) {
     }
   });
 
-  for (const backend of [
-    'native',
-    'grammy',
-    'telegraf',
-    'node-telegram-bot-api',
-  ]) {
+  for (const backend of botBackends) {
     it(`dispatches ${style} administration through selected ${backend} HTTP`, async () => {
       const server = await uploadServer();
       try {

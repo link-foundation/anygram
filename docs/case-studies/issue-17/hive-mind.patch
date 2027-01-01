@@ -1,0 +1,11 @@
+--- a/src/cli/telegram-bot.mjs
++++ b/src/cli/telegram-bot.mjs
+@@ -233,7 +233,7 @@
+ const { initI18n, t, preloadAllLocales, resolveLocaleFromTelegramCtx } = await import('../lib/i18n/i18n.mjs');
+ await initI18n();
+ await preloadAllLocales();
+-const telegrafModule = await use('telegraf');
++const telegrafModule = await import('../../anygram/src/index.js');
+ const { Telegraf } = telegrafModule;
+ // Handlers return quickly: slow command work runs in the background (see
+ // lib/telegram/background-task.mjs). The timeout only stops one stuck update

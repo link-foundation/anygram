@@ -48,20 +48,27 @@ export async function runFollowCli(args, io = {}) {
       : undefined,
   });
   const result = await account.run((client) =>
-    followAction(client, argv, links, io.signal)
+    followAction(client, argv, links, io.signal, io.onProgress)
   );
-  write(followOutput(result, argv));
+  write(followOutput(result, argv, io.legacyJson));
   return { exitCode: followExitCode(result), result };
 }
 
-async function main() {
+export async function followMain(run = runFollowCli) {
   const controller = new globalThis.AbortController();
   const interrupt = () => controller.abort(new Error('Interrupted'));
   process.once('SIGINT', interrupt);
   try {
-    const { exitCode } = await runFollowCli(process.argv.slice(2), {
+    const { exitCode } = await run(process.argv.slice(2), {
       stdin: process.stdin.isTTY ? undefined : process.stdin,
       signal: controller.signal,
+      onProgress: process.stderr.isTTY
+        ? ({ completed, total, status, failed }) => {
+            process.stderr.write(
+              `${completed}/${total} ${status}${failed ? ' failed' : ''}\n`
+            );
+          }
+        : undefined,
       prompt: terminalPrompt(process.stdin, process.stderr),
     });
     process.exitCode = exitCode;
@@ -77,5 +84,5 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  await main();
+  await followMain();
 }

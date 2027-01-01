@@ -1,0 +1,121 @@
+matrix 1 bot-api 10.5 bot
+named-suite: operations contracts/bot-methods.lino 194
+checked-pair: validation getMe sendMessage contracts/bot-wire.json
+checked-named: validation checked-pair editMessageText editMessageCaption editMessageMedia editMessageLiveLocation stopMessageLiveLocation editMessageReplyMarkup setGameScore contracts/edit.json forwardMessage sendPhoto sendLivePhoto sendAudio sendDocument sendVideo sendAnimation sendVoice sendVideoNote sendWidget sendSharedWidget sendPaidMedia sendLocation sendVenue sendContact sendPoll sendChecklist sendDice sendSticker sendRichMessage sendInvoice sendGame sendMediaGroup editMessageChecklist copyMessage copyMessages forwardMessages contracts/outgoing.json getChat getChatMember getBusinessConnection getFile contracts/lookup.json createChatInviteLink editChatInviteLink createChatSubscriptionInviteLink editChatSubscriptionInviteLink revokeChatInviteLink createForumTopic postStory repostStory editStory stopPoll savePreparedInlineMessage savePreparedKeyboardButton answerGuestQuery uploadStickerFile getUniqueGift getStickerSet getWebhookInfo getUserProfilePhotos getUserProfileAudios getChatShareThemeBackdrops getUserChatBoosts getManagedBotAccessSettings getMyName getMyDescription getMyShortDescription getChatMenuButton getMyDefaultAdministratorRights getAvailableGifts getBusinessAccountStarBalance getBusinessAccountGifts getUserGifts getChatGifts getMyStarBalance getStarTransactions exportChatInviteLink getManagedBotToken replaceManagedBotToken createInvoiceLink getChatMemberCount answerWebAppQuery getUpdates getChatAdministrators getUserPersonalChatMessages getForumTopicIconStickers getCustomEmojiStickers getMyCommands getGameHighScores contracts/mutations.json
+columns language repository evidence distinct inventory gap checked unchecked live applicability
+route javascript native native checkout named native simulated named-suite checked-named tests/bot-methods.test.js
+coverage javascript native simulated 194 194 0 87 107 0 partial
+route go native native checkout named native simulated named-suite checked-named go/methods_test.go
+coverage go native simulated 194 194 0 87 107 0 partial
+route python native native checkout named native simulated named-suite checked-named python/test_anygram.py
+coverage python native simulated 194 194 0 87 107 0 partial
+route rust native native checkout named native simulated named-suite checked-named rust/src/methods_test.rs
+coverage rust native simulated 194 194 0 87 107 0 partial
+route go paulsonoflars/gotgbot github.com/PaulSonOfLars/gotgbot/v2 v2.0.0-rc.37 context delegated simulated getMe sendMessage checked-pair go/gotgbot/adapter_test.go
+route go paulsonoflars/gotgbot github.com/PaulSonOfLars/gotgbot/v2 v2.0.0-rc.37 named delegated simulated named-suite checked-named go/methods_test.go
+coverage go paulsonoflars/gotgbot simulated 194 194 0 87 107 0 partial
+route go mymmrac/telego github.com/mymmrac/telego v1.14.0 context delegated simulated getMe sendMessage checked-pair go/telego/adapter_test.go
+route go mymmrac/telego github.com/mymmrac/telego v1.14.0 named delegated simulated named-suite checked-named go/methods_test.go
+coverage go mymmrac/telego simulated 194 194 0 87 107 0 partial
+route go go-telegram/bot github.com/go-telegram/bot v1.33.0 context delegated simulated getMe sendMessage checked-pair go/gotelegram/adapter_test.go
+route go go-telegram/bot github.com/go-telegram/bot v1.33.0 named delegated simulated named-suite checked-named go/gotelegram/methods_test.go
+coverage go go-telegram/bot simulated 194 194 0 87 107 0 partial
+coverage go enetx/tg unassessed 0 194 194 0 194 0 unknown
+coverage go meinside/telegram-bot-go unassessed 0 194 194 0 194 0 unknown
+coverage go zzisler/gogrammy unassessed 0 194 194 0 194 0 unknown
+coverage go kbgod/lumex unassessed 0 194 194 0 194 0 unknown
+coverage go TrixiS/goram unassessed 0 194 194 0 194 0 unknown
+route go mr-linch/go-tg github.com/mr-linch/go-tg v0.18.0 context delegated simulated getMe sendMessage checked-pair go/gotg/adapter_test.go
+route go mr-linch/go-tg github.com/mr-linch/go-tg v0.18.0 named delegated simulated named-suite checked-named go/methods_test.go
+coverage go mr-linch/go-tg simulated 194 194 0 87 107 0 partial
+coverage go temoon/telegram-bots-api unassessed 0 194 194 0 194 0 unknown
+coverage go NicoNex/echotron unassessed 0 194 194 0 194 0 unknown
+coverage go tucnak/telebot unassessed 0 194 194 0 194 0 unknown
+route go go-telegram-bot-api/telegram-bot-api github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1 context delegated simulated getMe sendMessage checked-pair go/tgbotapi/adapter_test.go
+route go go-telegram-bot-api/telegram-bot-api github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1 named delegated simulated named-suite checked-named go/methods_test.go
+coverage go go-telegram-bot-api/telegram-bot-api simulated 194 194 0 87 107 0 partial
+coverage go gotd/td unassessed 0 194 194 0 194 0 unknown
+coverage go xelaj/mtproto unassessed 0 194 194 0 194 0 unknown
+coverage go celestix/gotgproto unassessed 0 194 194 0 194 0 unknown
+coverage go KaoriEl/go-tdlib unassessed 0 194 194 0 194 0 unknown
+coverage go go-telegram/ui unassessed 0 194 194 0 194 0 unknown
+route python aiogram/aiogram aiogram 3.34.0 async delegated simulated getMe sendMessage checked-pair python/test_aiogram.py
+route python aiogram/aiogram aiogram 3.34.0 named delegated simulated named-suite checked-named python/test_sdk_methods.py
+coverage python aiogram/aiogram simulated 194 194 0 87 107 0 partial
+route python python-telegram-bot/python-telegram-bot python-telegram-bot 22.8 async delegated simulated getMe sendMessage checked-pair python/test_ptb.py
+route python python-telegram-bot/python-telegram-bot python-telegram-bot 22.8 named delegated simulated named-suite checked-named python/test_sdk_methods.py
+coverage python python-telegram-bot/python-telegram-bot simulated 194 194 0 87 107 0 partial
+route python eternnoir/pyTelegramBotAPI pyTelegramBotAPI 4.38.1 async delegated simulated getMe sendMessage checked-pair python/test_telebot.py
+route python eternnoir/pyTelegramBotAPI pyTelegramBotAPI 4.38.1 named delegated simulated named-suite checked-named python/test_sdk_methods.py
+coverage python eternnoir/pyTelegramBotAPI simulated 194 194 0 87 107 0 partial
+coverage python timoniq/telegrinder unassessed 0 194 194 0 194 0 unknown
+coverage python Romashkaa/telekit unassessed 0 194 194 0 194 0 unknown
+coverage python nouzumoto/shingram unassessed 0 194 194 0 194 0 unknown
+coverage python ferranb/telegram-easy unassessed 0 194 194 0 194 0 unknown
+coverage python AntonOvsyannikov/pure-teleapi unassessed 0 194 194 0 194 0 unknown
+coverage python ilovetocode2019/telegram.py unassessed 0 194 194 0 194 0 unknown
+coverage python antirez/micropython-telegram-bot unassessed 0 194 194 0 194 0 unknown
+coverage python SKY-ALIN/telegram-text unassessed 0 194 194 0 194 0 unknown
+coverage python cmd410/OrigamiBot unassessed 0 194 194 0 194 0 unknown
+coverage python LonamiWebs/Telethon unassessed 0 194 194 0 194 0 unknown
+coverage python pyrogram/pyrogram unassessed 0 194 194 0 194 0 unknown
+coverage python kurigram-org/kurigram unassessed 0 194 194 0 194 0 unknown
+coverage python TelegramPlayground/PyroTGFork unassessed 0 194 194 0 194 0 unknown
+coverage python alexander-akhmetov/python-telegram unassessed 0 194 194 0 194 0 unknown
+coverage python Tishka17/aiogram_dialog unassessed 0 194 194 0 194 0 unknown
+coverage python MarshalX/tgcalls unassessed 0 194 194 0 194 0 unknown
+route javascript grammyjs/grammY grammy 1.46.0 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
+route javascript grammyjs/grammY grammy 1.46.0 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript grammyjs/grammY simulated 194 194 0 87 107 0 partial
+route javascript yagop/node-telegram-bot-api node-telegram-bot-api 2.1.0 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
+route javascript yagop/node-telegram-bot-api node-telegram-bot-api 2.1.0 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript yagop/node-telegram-bot-api simulated 194 194 0 87 107 0 partial
+coverage javascript AyoFemi10/ayotbl unassessed 0 194 194 0 194 0 unknown
+coverage javascript kondaurovDev/tg-bot-sdk unassessed 0 194 194 0 194 0 unknown
+route javascript gramiojs/wrappergram wrappergram 2.1.0 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
+route javascript gramiojs/wrappergram wrappergram 2.1.0 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript gramiojs/wrappergram simulated 194 194 0 87 107 0 partial
+coverage javascript Borodin/typescript-telegram-bot-api unassessed 0 194 194 0 194 0 unknown
+route javascript gramiojs/gramio gramio 0.15.3 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
+route javascript gramiojs/gramio gramio 0.15.3 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript gramiojs/gramio simulated 194 194 0 87 107 0 partial
+coverage javascript puregram/puregram unassessed 0 194 194 0 194 0 unknown
+coverage javascript telegramsjs/TelegramsJS unassessed 0 194 194 0 194 0 unknown
+route javascript telegraf/telegraf telegraf 4.16.3 callBotApi delegated simulated getMe flood experiments/bot-comparison.mjs
+route javascript telegraf/telegraf telegraf 4.16.3 named delegated simulated named-suite checked-named tests/bot-sdk-methods.test.js
+coverage javascript telegraf/telegraf simulated 194 194 0 87 107 0 partial
+coverage javascript gram-js/gramjs unassessed 0 194 194 0 194 0 unknown
+coverage javascript sanyok12345/teleproto unassessed 0 194 194 0 194 0 unknown
+coverage javascript mtcute/mtcute unassessed 0 194 194 0 194 0 unknown
+coverage javascript alik0211/mtproto-core unassessed 0 194 194 0 194 0 unknown
+coverage javascript BANNERETS/tdl unassessed 0 194 194 0 194 0 unknown
+coverage javascript zerobias/telegram-mtproto unassessed 0 194 194 0 194 0 unknown
+coverage javascript codehz/deno-mtproto unassessed 0 194 194 0 194 0 unknown
+coverage javascript mullwar/telebot unassessed 0 194 194 0 194 0 unknown
+coverage javascript adityash4rma/flaregram unassessed 0 194 194 0 194 0 unknown
+coverage rust ayrat555/frankenstein unassessed 0 194 194 0 194 0 unknown
+coverage rust fmeef/botapi-rs unassessed 0 194 194 0 194 0 unknown
+coverage rust meh7an/rustigram unassessed 0 194 194 0 194 0 unknown
+coverage rust Desiders/telers unassessed 0 194 194 0 194 0 unknown
+coverage rust tg-rs/carapax unassessed 0 194 194 0 194 0 unknown
+route rust teloxide/teloxide teloxide-core 0.13.0 future delegated simulated getMe sendMessage checked-pair rust/tests/teloxide.rs
+route rust teloxide/teloxide teloxide-core 0.13.0 named delegated simulated named-suite checked-named rust/src/methods_test.rs
+coverage rust teloxide/teloxide simulated 194 194 0 87 107 0 partial
+coverage rust Syfaro/tgbotapi-rs unassessed 0 194 194 0 194 0 unknown
+coverage rust ferrisgram/ferrisgram unassessed 0 194 194 0 194 0 unknown
+coverage rust Lonami/grammers unassessed 0 194 194 0 194 0 unknown
+coverage rust tg-rs/tgbot unassessed 0 194 194 0 194 0 unknown
+coverage rust ark0f/tg-bot-api unassessed 0 194 194 0 194 0 unknown
+coverage rust tbot-rs/tbot unassessed 0 194 194 0 194 0 unknown
+coverage rust Timon2306/oxigram unassessed 0 194 194 0 194 0 unknown
+coverage rust ankit-chaubey/ferogram unassessed 0 194 194 0 194 0 unknown
+coverage rust EdJoPaTo/telegram-format unassessed 0 194 194 0 194 0 unknown
+coverage reference tdlib/td unassessed 0 194 194 0 194 0 unknown
+coverage reference tdlib/telegram-bot-api unassessed 0 194 194 0 194 0 unknown
+coverage reference danog/MadelineProto unassessed 0 194 194 0 194 0 unknown
+coverage reference DrKLO/Telegram unassessed 0 194 194 0 194 0 unknown
+coverage reference TelegramMessenger/Telegram-iOS unassessed 0 194 194 0 194 0 unknown
+coverage reference telegramdesktop/tdesktop unassessed 0 194 194 0 194 0 unknown
+coverage reference Ajaxy/telegram-tt unassessed 0 194 194 0 194 0 unknown
+coverage reference morethanwords/tweb unassessed 0 194 194 0 194 0 unknown
+union simulated 194 194 0 87 107 0 partial
