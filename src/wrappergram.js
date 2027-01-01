@@ -49,7 +49,10 @@ export function validateProxy(method, request) {
 export async function proxyRequest(client, method, request, settings, backend) {
   settings.signal.throwIfAborted();
   try {
-    return await client.api[method](request, { signal: settings.signal });
+    return await client.api[method](request, {
+      signal: settings.signal,
+      redirect: 'error',
+    });
   } catch (cause) {
     if (cause?.method !== method || !Number.isInteger(cause.code)) {
       throw cause;

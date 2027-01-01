@@ -11,6 +11,7 @@ export function gramioOptions(options = {}) {
   const initial = api.fetchOptions?.signal;
   const fetchOptions = {
     ...api.fetchOptions,
+    redirect: 'error',
     get signal() {
       const signal = signals.current()?.value;
       return signal && initial

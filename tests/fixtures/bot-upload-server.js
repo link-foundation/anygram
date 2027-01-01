@@ -5,6 +5,7 @@ export async function uploadServer({
   trace = () => {},
   result = () => true,
   envelope = (received) => ({ ok: true, result: result(received) }),
+  redirect,
   maxRequests = 8,
 } = {}) {
   if (!Number.isInteger(maxRequests) || maxRequests < 1 || maxRequests > 32) {
@@ -40,6 +41,11 @@ export async function uploadServer({
         body: Buffer.concat(chunks),
       };
       requests.push(received);
+      if (redirect && requests.length === 1) {
+        response.writeHead(redirect, { location: '/second' });
+        response.end();
+        return;
+      }
       response.setHeader('content-type', 'application/json');
       response.end(JSON.stringify(envelope(received)));
     });

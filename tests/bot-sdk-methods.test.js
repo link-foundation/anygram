@@ -1,10 +1,14 @@
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Bot } from '../src/index.js';
+import { Bot, createClient } from '../src/index.js';
 import { namedUploads } from './fixtures/named-uploads.js';
 import { uploadServer } from './fixtures/bot-upload-server.js';
-import { selectedBotClient, botRequestFields } from './fixtures/bot-client.js';
+import {
+  botBackends,
+  selectedBotClient,
+  botRequestFields,
+} from './fixtures/bot-client.js';
 
 const token = '12345:abcdefghijklmnopqrstuvwxyz_123456';
 const read = (name) => readFile(`contracts/${name}`, 'utf8');
@@ -174,6 +178,44 @@ for (const backend of ['wrappergram', 'gramio']) {
       );
       assert.equal(server.requests.length, 1);
       assert.deepEqual(botRequestFields(server.requests[0]), fields);
+    } finally {
+      await server.close();
+    }
+  });
+}
+
+for (const backend of botBackends) {
+  it(`checks redirect protection for ${backend}`, async () => {
+    const server = await uploadServer({ redirect: 307 });
+    try {
+      if (backend === 'telegraf' && globalThis.Bun) {
+        // Bun's built-in node-fetch never requests an agent for a second hop.
+        // 4.16.3 must reject an explicitly required fetch hook before writing.
+        const legacy = await createClient({
+          token,
+          backend,
+          native: false,
+          libraries: [backend],
+          durability: false,
+          clientOptions: {
+            telegram: { apiRoot: server.root, fetch: globalThis.fetch },
+          },
+        });
+        await assert.rejects(
+          legacy.callBotApi('sendMessage', { chat_id: 17, text: 'one' }),
+          { name: 'UnsupportedError', operation: 'Telegraf fetch hook' }
+        );
+        assert.equal(server.requests.length, 0);
+        return;
+      }
+      const client = await selectedBotClient(backend, server.root, token);
+      const operation = client.callBotApi('sendMessage', {
+        chat_id: 17,
+        text: 'one',
+      });
+      await assert.rejects(operation);
+      assert.equal(server.requests.length, 1);
+      assert.match(server.requests[0].url, /\/sendMessage$/);
     } finally {
       await server.close();
     }

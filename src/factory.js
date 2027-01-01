@@ -64,9 +64,25 @@ function botConfig(name, options) {
       middlewares: [wrappergramUploads, ...(options.middlewares ?? [])],
     };
   }
-  return name === 'node-telegram-bot-api'
-    ? { maxRetries: 0, ...options }
-    : options;
+  if (name === 'grammy') {
+    const client = options.client ?? {};
+    return {
+      ...options,
+      client: {
+        ...client,
+        baseFetchConfig: { ...client.baseFetchConfig, redirect: 'error' },
+      },
+    };
+  }
+  if (name === 'node-telegram-bot-api') {
+    const fetch = options.fetch ?? globalThis.fetch;
+    return {
+      maxRetries: 0,
+      ...options,
+      fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+    };
+  }
+  return options;
 }
 
 async function optionalLibrary(name, options) {
@@ -111,6 +127,7 @@ async function optionalLibrary(name, options) {
     const Constructor = module.Bot ?? module.Telegraf ?? module.Telegram;
     const config = botConfig(name, clientOptions);
     return createAdapter(name, new Constructor(token, config), {
+      singleRequestAgent: name === 'telegraf',
       maxUploadBytes: options.maxUploadBytes,
       timeout: options.timeout,
       fetch: options.fetch,

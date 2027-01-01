@@ -109,8 +109,42 @@ async function vendorParams(params, style, settings) {
   return { params: form, formData };
 }
 
+// Telegraf 4.16 passes its agent to node-fetch on every hop. Scope the
+// connection selector to one SDK call, leaving concurrent calls independent.
+function singleRequest(api) {
+  const { agent, fetch } = api.options;
+  if (
+    typeof api.callWithCustomFetch === 'function' &&
+    (fetch || globalThis.Bun)
+  ) {
+    const send = fetch ?? globalThis.fetch;
+    const options = {
+      ...api.options,
+      fetch: (url, init) => send(url, { ...init, redirect: 'error' }),
+    };
+    return Object.create(api, { options: { value: options } });
+  }
+  if (fetch) {
+    throw new UnsupportedError('Telegraf fetch hook', 'telegraf');
+  }
+  let used = false;
+  const options = {
+    ...api.options,
+    agent(url) {
+      if (used) {
+        throw new TelegramError('Bot API redirect refused', {
+          type: 'NETWORK_ERROR',
+        });
+      }
+      used = true;
+      return typeof agent === 'function' ? agent(url) : agent;
+    },
+  };
+  return Object.create(api, { options: { value: options } });
+}
+
 function dispatch(
-  { name, client, style },
+  { name, client, style, singleRequestAgent },
   method,
   { params, formData },
   options
@@ -126,7 +160,8 @@ function dispatch(
     return api.raw[method](params, options?.signal);
   }
   if (typeof api.callApi === 'function') {
-    return api.callApi(method, params, options);
+    const target = singleRequestAgent ? singleRequest(api) : api;
+    return target.callApi(method, params, options);
   }
   if (typeof api.request === 'function') {
     return api.request(method, params, options?.signal);
@@ -152,7 +187,15 @@ function requestGramio(client, method, params, upload, name) {
 }
 
 export function botRequester(name, client, style, settings) {
-  const backend = { name, client, style };
+  const backend = {
+    name,
+    client,
+    style,
+    singleRequestAgent:
+      style === 'telegraf' &&
+      (settings.singleRequestAgent ||
+        typeof client.telegram?.callWithCustomFetch === 'function'),
+  };
   return async (method, params, options = {}) => {
     options.signal?.throwIfAborted();
     if (style === 'bot') {
