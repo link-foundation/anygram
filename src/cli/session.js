@@ -1,3 +1,4 @@
+import { parseUniqueJson } from '../json.js';
 import { rm } from 'node:fs/promises';
 import { withReader, input } from '../input.js';
 import { authorized, maxBytes } from '../private-session.js';
@@ -48,11 +49,7 @@ function login(reader, signal) {
     const end = buffered.indexOf('\n');
     let entry;
     try {
-      entry = JSON.parse(
-        new globalThis.TextDecoder('utf-8', { fatal: true }).decode(
-          buffered.subarray(0, end)
-        )
-      );
+      entry = parseUniqueJson(buffered.subarray(0, end));
     } catch {
       throw new TypeError('Invalid login input');
     }

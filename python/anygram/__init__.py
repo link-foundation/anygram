@@ -58,7 +58,7 @@ def _finite(token: str) -> float:
 def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise ValueError("Duplicate Bot API field")
+        raise ValueError("Duplicate JSON field")
     return fields
 
 
@@ -66,14 +66,18 @@ def _result(data: bytes | bytearray, status: int) -> Any:
     return _envelope(data, status)["result"]
 
 
+def _unique_json(data: bytes | bytearray) -> Any:
+    return json.loads(
+        data.decode("utf-8"),
+        parse_constant=_finite,
+        parse_float=_finite,
+        object_pairs_hook=_unique_fields,
+    )
+
+
 def _envelope(data: bytes | bytearray, status: int) -> dict[str, Any]:
     try:
-        value = json.loads(
-            data.decode("utf-8"),
-            parse_constant=_finite,
-            parse_float=_finite,
-            object_pairs_hook=_unique_fields,
-        )
+        value = _unique_json(data)
     except (ValueError, RecursionError):
         raise TelegramError("response") from None
     if not isinstance(value, dict):

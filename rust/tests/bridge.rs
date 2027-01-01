@@ -65,7 +65,15 @@ async fn bridge() {
                 key: "pending".into()
             }
         );
-        for key in ["wrong", "account", "client", "peer", "topic", "operation"] {
+        for key in [
+            "wrong",
+            "duplicate",
+            "account",
+            "client",
+            "peer",
+            "topic",
+            "operation",
+        ] {
             request.key = key;
             assert!(web(path, &request).await.unwrap_err().ambiguous());
         }

@@ -124,24 +124,32 @@ func Web(ctx context.Context, executable string, request WebRequest) (WebResult,
 }
 
 func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
-	var env struct {
-		Version int
-		Result  WebResult
-	}
+	var env, fields map[string]json.RawMessage
 	unknown := &Error{Stage: "bridge", Ambiguous: true}
-	if json.Unmarshal(data, &env) != nil || env.Version != 1 || env.Result.Key != request.Key {
+	if !utf8.Valid(data) || json.Unmarshal(data, &env) != nil || !uniqueFields(data) ||
+		string(env["version"]) != "1" || json.Unmarshal(env["result"], &fields) != nil {
 		return WebResult{}, unknown
 	}
-	result := env.Result
+	// Struct decoding is case insensitive. Only project exact wire names
+	// so an extension like "State" cannot override "state".
+	var result WebResult
+	for field, dest := range map[string]any{
+		"key": &result.Key, "state": &result.State, "message": &result.Message,
+		"peer": &result.Peer, "archived": &result.Archived, "replyTo": &result.ReplyTo,
+		"reaction": &result.Reaction, "chosen": &result.Chosen, "pinned": &result.Pinned,
+	} {
+		if raw, ok := fields[field]; ok && json.Unmarshal(raw, dest) != nil {
+			return WebResult{}, unknown
+		}
+	}
+	if result.Key != request.Key {
+		return WebResult{}, unknown
+	}
 	if result.State == "uncertain" {
 		return WebResult{Key: request.Key, State: result.State}, nil
 	}
-	var fields struct{ Result map[string]json.RawMessage }
-	if json.Unmarshal(data, &fields) != nil {
-		return WebResult{}, unknown
-	}
 	for field, want := range map[string]string{"account": request.Account, "peer": request.Peer, "topic": request.Topic, "client": request.Client, "operation": request.Operation} {
-		if raw, present := fields.Result[field]; present {
+		if raw, present := fields[field]; present {
 			var got string
 			if want == "" || json.Unmarshal(raw, &got) != nil || got != want {
 				return WebResult{}, unknown
@@ -152,7 +160,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || *result.Archived != (request.Operation == "archive") {
 			return WebResult{}, unknown
 		}
-		if fields.Result["message"] != nil {
+		if fields["message"] != nil {
 			return WebResult{}, unknown
 		}
 		return WebResult{Key: request.Key, State: result.State, Peer: result.Peer, Archived: result.Archived}, nil
@@ -181,7 +189,7 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 			return WebResult{}, unknown
 		}
 	case "send", "search":
-		if fields.Result["replyTo"] != nil {
+		if fields["replyTo"] != nil {
 			return WebResult{}, unknown
 		}
 	default:

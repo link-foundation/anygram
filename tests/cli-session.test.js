@@ -149,6 +149,7 @@ it('closes login readers after malformed input and after the last requested prom
   setup(async ({ run }) => {
     for (const password of [
       '{}',
+      '{"password":"private","password":"wrong"}',
       '{"password":"private',
       '{"password":"fixture"}',
     ]) {

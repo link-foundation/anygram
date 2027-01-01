@@ -2,36 +2,51 @@
 // Inert conformance helper. Never opens a browser or contacts Telegram.
 import { serveWeb } from '../src/web.js';
 import assert from 'node:assert/strict';
-await serveWeb((r) => {
-  assert.equal(process.env.ANYGRAM_TEST_SECRET, undefined);
-  assert.equal(r.account, '1');
-  assert.equal(r.peer, '-100');
+await serveWeb(
+  (r) => {
+    assert.equal(process.env.ANYGRAM_TEST_SECRET, undefined);
+    assert.equal(r.account, '1');
+    assert.equal(r.peer, '-100');
 
-  if (r.operation === 'search') {
-    assert.equal(r.message, undefined);
-    assert.equal(r.text, '🙂');
-    assert.equal(r.write ?? false, false);
-    return {
-      key: r.key,
-      state: 'verified',
-      message: r.key === 'wrong' ? '0' : '7',
-    };
+    if (r.operation === 'search') {
+      assert.equal(r.message, undefined);
+      assert.equal(r.text, '🙂');
+      assert.equal(r.write ?? false, false);
+      return {
+        key: r.key,
+        state: 'verified',
+        message: r.key === 'wrong' ? '0' : '7',
+      };
+    }
+    if (['archive', 'unarchive'].includes(r.operation)) {
+      assert.equal(r.write, true);
+      const archived = r.operation === 'archive';
+      return {
+        key: r.key,
+        state: 'verified',
+        peer: r.key === 'wrong' ? '-101' : r.peer,
+        ...(r.key !== 'absent' && {
+          archived: r.key === 'inverse' ? !archived : archived,
+        }),
+        ...(r.key === 'scoped' && { topic: '7' }),
+      };
+    }
+    return mutation(r);
+  },
+  new globalThis.AbortController().signal,
+  process.stdin,
+  {
+    write(line) {
+      const {
+        result: { key },
+      } = JSON.parse(line);
+      if (key === 'duplicate') {
+        line = line.replace('"state":', '"st\\u0061te":"uncertain","state":');
+      }
+      process.stdout.write(line);
+    },
   }
-  if (['archive', 'unarchive'].includes(r.operation)) {
-    assert.equal(r.write, true);
-    const archived = r.operation === 'archive';
-    return {
-      key: r.key,
-      state: 'verified',
-      peer: r.key === 'wrong' ? '-101' : r.peer,
-      ...(r.key !== 'absent' && {
-        archived: r.key === 'inverse' ? !archived : archived,
-      }),
-      ...(r.key === 'scoped' && { topic: '7' }),
-    };
-  }
-  return mutation(r);
-}, new globalThis.AbortController().signal);
+);
 
 function mutation(r) {
   assert.equal(r.message, '7');

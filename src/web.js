@@ -1,3 +1,4 @@
+import { parseUniqueJson } from './json.js';
 import { identifier, positive } from './telegram-id.js';
 import {
   webProblem,
@@ -476,7 +477,7 @@ export async function serveWeb(
 ) {
   const body = await readInput(input, 65536, signal, allowed);
   signal.throwIfAborted();
-  const envelope = JSON.parse(body);
+  const envelope = parseUniqueJson(body);
   allowed(envelope.version === 1, 'bridge-version');
   const problem = webProblem(envelope.request);
   allowed(!problem, problem);

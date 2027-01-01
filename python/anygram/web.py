@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
 
-from . import TelegramError
+from . import TelegramError, _unique_json
 from .portable import (
     server_message_id,
     valid_intent_size,
@@ -54,7 +54,7 @@ class WebResult:
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
-    envelope = json.loads(data)
+    envelope = _unique_json(data)
     result = envelope["result"]
     if (
         type(envelope["version"]) is not int

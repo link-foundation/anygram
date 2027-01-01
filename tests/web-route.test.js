@@ -512,6 +512,19 @@ it('accepts only versioned local bridge requests', async () => {
     await assert.rejects(serveWeb(invoke, signal, input(2)), {
       reason: 'bridge-version',
     });
+    const conflicting = JSON.stringify({ version: 1, request }).replace(
+      '"write":true',
+      '"write":false,"write":true'
+    );
+    const stream = {
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.from(conflicting);
+      },
+    };
+    await assert.rejects(
+      serveWeb(invoke, signal, stream, { write() {} }),
+      /Duplicate/
+    );
     let result;
     await serveWeb(invoke, signal, input(1), {
       write: (s) => {

@@ -83,6 +83,7 @@ it('rejects damaged base64 in portable, nested and legacy sessions without echoi
   );
   data.authKey += '!';
   for (const value of [
+    `anygram:1:${Buffer.from('{"dc":1,"dc":2}').toString('base64url')}`,
     `${original.save()}!`,
     `${original.save('gramjs')}!`,
     `anygram:1:${Buffer.from(JSON.stringify(data)).toString('base64url')}`,

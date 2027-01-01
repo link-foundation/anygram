@@ -5,7 +5,7 @@ use super::{
     Error,
 };
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::json;
 use std::{path::Path, process::Stdio};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -83,7 +83,7 @@ pub enum WebResult {
 }
 
 fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
-    let env: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
+    let env = super::unique_json(data)?;
     let result = &env["result"];
     if env["version"] != 1 || result["key"] != request.key {
         return Err(Error::Response);

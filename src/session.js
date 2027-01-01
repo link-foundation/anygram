@@ -1,3 +1,4 @@
+import { parseUniqueJson } from './json.js';
 import { dcAddress } from './endpoints.js';
 
 /** Portable secrets-bearing session. Persistence is always explicitly requested. */
@@ -79,9 +80,7 @@ function sessionBytes(value) {
 function portableData(value) {
   try {
     const bytes = sessionBytes(value);
-    const data = JSON.parse(
-      new globalThis.TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    );
+    const data = parseUniqueJson(bytes);
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw new TypeError();
     }

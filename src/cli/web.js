@@ -1,3 +1,4 @@
+import { parseUniqueJson } from '../json.js';
 import { identifier, positive } from '../telegram-id.js';
 import {
   webProblem,
@@ -58,13 +59,14 @@ export function runHelper(path, input, signal) {
       {
         signal,
         maxBuffer: 4096,
+        encoding: 'buffer',
         env: { PATH: process.env.PATH },
         killSignal: 'SIGKILL',
       },
       (error, stdout) => {
         if (!error) {
           try {
-            const { version, result } = JSON.parse(stdout);
+            const { version, result } = parseUniqueJson(stdout);
             if (version === 1 && result.key === request.key) {
               const receipt = verifiedResult(request, result);
               if (receipt) {

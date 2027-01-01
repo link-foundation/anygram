@@ -89,11 +89,16 @@ fn decoded_members(value: &Value) -> usize {
     }
 }
 
-fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
-    let mut value: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
+fn unique_json(data: &[u8]) -> Result<Value, Error> {
+    let value: Value = serde_json::from_slice(data).map_err(|_| Error::Response)?;
     if wire_members(data) != decoded_members(&value) {
         return Err(Error::Response);
     }
+    Ok(value)
+}
+
+fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
+    let mut value = unique_json(data)?;
     if status == 200
         && value["ok"] == true
         && value.get("result").is_some()

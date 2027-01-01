@@ -48,6 +48,7 @@ for (const client of ['a', 'k']) {
   });
   for (const key of [
     'wrong',
+    'duplicate',
     'account',
     'client',
     'peer',

@@ -121,7 +121,7 @@ func TestBot(t *testing.T) {
 
 func TestWebEvidence(t *testing.T) {
 	req := WebRequest{Key: "a", Message: "2", Operation: "edit"}
-	for _, response := range []string{"", `{"version":1,"result":{"key":"b","state":"verified","message":"2"}}`, `{"version":1,"result":{"key":"a","state":"verified","message":"3"}}`} {
+	for _, response := range []string{"", `{"version":1,"result":{"key":"a","state":"failed","State":"verified","message":"2"}}`, `{"version":1,"result":{"key":"b","state":"verified","message":"2"}}`, `{"version":1,"result":{"key":"a","state":"verified","message":"3"}}`} {
 		if _, err := decodeWeb([]byte(response), req); err == nil {
 			t.Fatal(response)
 		}
@@ -156,7 +156,7 @@ func TestBridge(t *testing.T) {
 				t.Fatal(client, receipt, err)
 			}
 		}
-		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": "", "account": "", "client": "", "peer": "", "topic": "", "operation": ""} {
+		for key, state := range map[string]string{"ok": "verified", "pending": "uncertain", "wrong": "", "duplicate": "", "account": "", "client": "", "peer": "", "topic": "", "operation": ""} {
 			request.Key = key
 			got, err := Web(context.Background(), path, request)
 			if (err != nil) != (state == "") || got.State != state || (got.Message == "7") != (state == "verified") {

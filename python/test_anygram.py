@@ -351,7 +351,15 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 await web(helper, request), WebResult("pending", "uncertain")
             )
-            for key in ("wrong", "account", "client", "peer", "topic", "operation"):
+            for key in (
+                "wrong",
+                "duplicate",
+                "account",
+                "client",
+                "peer",
+                "topic",
+                "operation",
+            ):
                 request["key"] = key
                 with self.assertRaises(TelegramError) as error:
                     await web(helper, request)
