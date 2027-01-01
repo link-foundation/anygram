@@ -92,6 +92,38 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} isolates a scheduled item from the same ID in history`, async () => {
+    const { request, options, session, item, run, trace } = fixture(client);
+    options.operations = ['inspect', 'schedule'];
+    const read = {
+      ...request,
+      operation: 'schedule',
+      text: undefined,
+      write: false,
+    };
+    await run(async (invoke) => {
+      await assert.rejects(invoke({ ...read, write: true }));
+      await assert.rejects(invoke({ ...read, text: 'never send' }));
+      await assert.rejects(invoke(read), { reason: 'wrong-view' });
+      session.scheduledMessage = '8';
+      await assert.rejects(invoke(read), { reason: 'wrong-view' });
+      session.scheduledMessage = '7';
+      await assert.rejects(invoke({ ...read, operation: 'inspect' }), {
+        reason: 'wrong-view',
+      });
+      assert.equal((await invoke(read)).state, 'uncertain');
+      item.scheduledAt = 2147483646;
+      assert.deepEqual(await invoke(read), {
+        key: read.key,
+        state: 'verified',
+        message: '7',
+        scheduledAt: 2147483646,
+      });
+      item.scheduledAt = 0;
+      assert.equal((await invoke(read)).state, 'uncertain');
+      assert.deepEqual(trace, Array(3).fill('getScheduledMessages'));
+    });
+  });
   it(`web ${client} checks the selected thread and rereads the same reply without submitting`, async () => {
     const { request, options, item, session, run, trace } = fixture(client);
     options.operations = ['thread'];

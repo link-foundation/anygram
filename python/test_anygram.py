@@ -336,6 +336,18 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             search["key"] = "wrong"
             with self.assertRaises(TelegramError):
                 await web(helper, search)
+            schedule: WebRequest = {
+                "key": "find",
+                "client": client,
+                "account": "1",
+                "peer": "-100",
+                "operation": "schedule",
+                "message": "7",
+            }
+            self.assertEqual(
+                await web(helper, schedule),
+                WebResult("find", "verified", "7", scheduled_at=2147483646),
+            )
             thread: WebRequest = {
                 "key": "find",
                 "client": client,
@@ -349,6 +361,9 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                 await web(helper, thread), WebResult("find", "verified", "7", topic="5")
             )
             for key in ("absent", "wrong", "other"):
+                schedule["key"] = key
+                with self.assertRaises(TelegramError):
+                    await web(helper, schedule)
                 thread["key"] = key
                 with self.assertRaises(TelegramError):
                     await web(helper, thread)

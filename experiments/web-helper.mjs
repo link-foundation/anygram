@@ -8,6 +8,9 @@ await serveWeb(
     assert.equal(r.account, '1');
     assert.equal(r.peer, '-100');
 
+    if (r.operation === 'schedule') {
+      return scheduled(r);
+    }
     if (r.operation === 'thread') {
       assert.equal(r.message, '7');
       assert.equal(r.topic, '5');
@@ -124,5 +127,21 @@ function edit(r) {
     key: r.key,
     message: r.key === 'wrong' ? '8' : '7',
     state: r.key === 'pending' ? 'uncertain' : 'verified',
+  };
+}
+
+function scheduled(r) {
+  assert.equal(r.message, '7');
+  assert.equal(r.write ?? false, false);
+  return {
+    key: r.key,
+    state: 'verified',
+    message: r.key === 'wrong' ? '8' : '7',
+    scheduledAt:
+      r.key === 'absent'
+        ? undefined
+        : r.key === 'other'
+          ? 2147483648
+          : 2147483646,
   };
 }

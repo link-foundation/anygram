@@ -23,6 +23,7 @@ class WebRequest(TypedDict):
     operation: Literal[
         "archive",
         "unarchive",
+        "schedule",
         "thread",
         "inspect",
         "search",
@@ -53,6 +54,7 @@ class WebResult:
     peer: str | None = None
     archived: bool | None = None
     topic: str | None = None
+    scheduled_at: int | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -66,6 +68,8 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         raise TelegramError("bridge")
     if result["state"] == "uncertain":
         return WebResult(request["key"], "uncertain")
+    if request["operation"] != "schedule" and "scheduledAt" in result:
+        raise TelegramError("bridge")
     for field in ("account", "peer", "topic", "client", "operation"):
         if field in result and (
             field not in request or result[field] != request.get(field)
@@ -94,6 +98,15 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         or not server_message_id(int(message))
     ):
         raise TelegramError("bridge")
+    if request["operation"] == "schedule":
+        date = result.get("scheduledAt")
+        if (
+            type(date) is not int
+            or not 0 < date <= 0x7FFFFFFF
+            or message != request["message"]
+        ):
+            raise TelegramError("bridge")
+        return WebResult(request["key"], "verified", message, scheduled_at=date)
     if request["operation"] == "thread":
         if "topic" not in result or message != request["message"]:
             raise TelegramError("bridge")
@@ -182,7 +195,7 @@ def _valid(request: WebRequest) -> bool:
         "topic" not in request or int(request["topic"]) >= int(request["message"])
     ):
         return False
-    if operation in ("thread", "inspect"):
+    if operation in ("thread", "inspect", "schedule"):
         return request.get("write", False) is False and "text" not in request
     return (
         operation in ("send", "edit", "reply")

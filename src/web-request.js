@@ -8,6 +8,7 @@ import {
 import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
+  'schedule',
   'thread',
   'inspect',
   'archive',
@@ -22,8 +23,19 @@ export const webOperations = Object.freeze([
   'unreact',
 ]);
 
+export const webRead = (operation) =>
+  ['inspect', 'thread', 'schedule', 'search'].includes(operation);
+
+export const validSchedule = (date) =>
+  Number.isInteger(date) && date > 0 && date <= 0x7fffffff;
+
 export const validWebTopic = (topic) =>
   topic === undefined || (positive(topic) && serverMessageId(Number(topic)));
+
+export const matchesQueue = (request, item) =>
+  request.operation === 'schedule'
+    ? validSchedule(item.scheduledAt)
+    : item.scheduledAt === undefined;
 
 export const isArchive = (operation) =>
   operation === 'archive' || operation === 'unarchive';
@@ -112,7 +124,7 @@ function contentProblem(r) {
       ? undefined
       : 'write-consent';
   }
-  if (['inspect', 'thread'].includes(r.operation)) {
+  if (webRead(r.operation)) {
     return inspectionProblem(r);
   }
   if (

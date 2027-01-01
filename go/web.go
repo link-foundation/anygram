@@ -25,16 +25,17 @@ type WebRequest struct {
 	Write     bool   `json:"write,omitempty"`
 }
 type WebResult struct {
-	Peer     string `json:"peer,omitempty"`
-	Topic    string `json:"topic,omitempty"`
-	Archived *bool  `json:"archived,omitempty"`
-	Key      string `json:"key"`
-	State    string `json:"state"`
-	Message  string `json:"message,omitempty"`
-	ReplyTo  string `json:"replyTo,omitempty"`
-	Pinned   *bool  `json:"pinned,omitempty"`
-	Reaction string `json:"reaction,omitempty"`
-	Chosen   *bool  `json:"chosen,omitempty"`
+	Peer        string `json:"peer,omitempty"`
+	ScheduledAt int32  `json:"scheduledAt,omitempty"`
+	Topic       string `json:"topic,omitempty"`
+	Archived    *bool  `json:"archived,omitempty"`
+	Key         string `json:"key"`
+	State       string `json:"state"`
+	Message     string `json:"message,omitempty"`
+	ReplyTo     string `json:"replyTo,omitempty"`
+	Pinned      *bool  `json:"pinned,omitempty"`
+	Reaction    string `json:"reaction,omitempty"`
+	Chosen      *bool  `json:"chosen,omitempty"`
 }
 
 func webNumber(s string, positive bool) bool {
@@ -85,7 +86,7 @@ func (r WebRequest) valid() bool {
 		root, _ := strconv.ParseInt(r.Topic, 10, 64)
 		reply, _ := strconv.ParseInt(r.Message, 10, 64)
 		return !r.Write && r.Text == "" && root > 0 && root < reply
-	case "inspect":
+	case "inspect", "schedule":
 		return !r.Write && r.Text == ""
 	case "edit", "send", "reply":
 		return r.Write && ValidTextSize(units(r.Text))
@@ -139,7 +140,8 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	// so an extension like "State" cannot override "state".
 	var result WebResult
 	for field, dest := range map[string]any{
-		"key": &result.Key, "state": &result.State, "message": &result.Message,
+		"scheduledAt": &result.ScheduledAt,
+		"key":         &result.Key, "state": &result.State, "message": &result.Message,
 		"peer": &result.Peer, "archived": &result.Archived, "replyTo": &result.ReplyTo,
 		"reaction": &result.Reaction, "chosen": &result.Chosen, "pinned": &result.Pinned,
 	} {
@@ -152,6 +154,13 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 	}
 	if result.State == "uncertain" {
 		return WebResult{Key: request.Key, State: result.State}, nil
+	}
+	if request.Operation == "schedule" {
+		if result.ScheduledAt <= 0 {
+			return WebResult{}, unknown
+		}
+	} else if fields["scheduledAt"] != nil {
+		return WebResult{}, unknown
 	}
 	for field, want := range map[string]string{"account": request.Account, "peer": request.Peer, "topic": request.Topic, "client": request.Client, "operation": request.Operation} {
 		if raw, present := fields[field]; present {

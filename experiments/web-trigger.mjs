@@ -114,6 +114,25 @@ function writeFixture(request, key, operation, text) {
   return { input, item, archive, reaction, pin };
 }
 
+async function inspectSchedule(page, invoke, request) {
+  const queue = page.locator('summary[data-scheduled]');
+  const scheduled = {
+    ...request,
+    operation: 'schedule',
+    key: `${request.key}-schedule`,
+  };
+  await assert.rejects(invoke(scheduled), { reason: 'wrong-view' });
+  await queue.click();
+  await assert.rejects(invoke(request), { reason: 'wrong-view' });
+  assert.deepEqual(await invoke(scheduled), {
+    key: scheduled.key,
+    state: 'verified',
+    message: request.message,
+    scheduledAt: 2147483646,
+  });
+  await queue.click();
+}
+
 async function exercise({ invoke, request, page, text, verified, submitted }) {
   const { peer } = request;
   const context = page.context();
@@ -129,6 +148,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
+  await inspectSchedule(page, invoke, request);
   const root = page.locator('summary[data-thread]');
   const thread = {
     ...request,
@@ -210,6 +230,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
+    <details><summary data-scheduled="42">Queue</summary>42</details>
     <details><summary data-thread="5">#5</summary>42</details>
     <input type="search" aria-label="search"><input aria-label="message">${writes.map((operation) => `<button>${operation}</button>`).join('')}
     <script>
@@ -257,6 +278,14 @@ function fixtureReader(page, text, account, verified, submitted) {
         text,
         complete: true,
         exactMatches: 1,
+      };
+    }
+    if (input.operation === 'schedule') {
+      return {
+        ...input,
+        source: 'server',
+        pending: false,
+        scheduledAt: 2147483646,
       };
     }
     if (['inspect', 'thread'].includes(input.operation)) {
@@ -349,9 +378,16 @@ export async function inspectFixture(
   const verified = new Map();
   const driver = {
     inspect: async () => ({
-      topic: (await page.locator('details[open] > summary').count())
+      scheduledMessage: (await page
+        .locator('details[open] > summary[data-scheduled]')
+        .count())
+        ? '42'
+        : undefined,
+      topic: (await page
+        .locator('details[open] > summary[data-thread]')
+        .count())
         ? await page
-            .locator('details[open] > summary')
+            .locator('details[open] > summary[data-thread]')
             .getAttribute('data-thread')
         : undefined,
       account,
@@ -404,7 +440,7 @@ export async function inspectFixture(
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'thread', 'search', ...writes],
+      operations: ['inspect', 'schedule', 'thread', 'search', ...writes],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

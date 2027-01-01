@@ -62,6 +62,7 @@ const search = {
   message: undefined,
   text: 'hello',
 };
+const schedule = { ...request, operation: 'schedule' };
 const thread = { ...request, operation: 'thread', topic: '3' };
 const direct = {
   ...message,
@@ -95,6 +96,11 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
           unread_count: 0,
         },
       };
+    }
+    if (r._ === 'messages.getScheduledMessages') {
+      assert.equal(r.peer.chat_id, 1007n);
+      assert.deepEqual(r.id, [7]);
+      return page([{ ...message, date: 2147483646 }]);
     }
     if (r._ === 'messages.getReplies') {
       assert.equal(r.peer.chat_id, 1007n);
@@ -142,6 +148,7 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
     });
     const read = (req, hints) => readWebEvidence(client, req, signal, hints);
     assert.equal((await read(archive)).archived, true);
+    assert.equal((await read(schedule)).scheduledAt, 2147483646);
     assert.equal((await read(thread)).topic, '3');
     assert.equal((await read(search)).exactMatches, 1);
     assert.equal((await read(request)).message, '7');
@@ -163,7 +170,7 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
     );
     assert.equal(reply.replyTo, '7');
     assert.equal(reply.replyPeer, '-1007');
-    assert.equal(methods.length, 18);
+    assert.equal(methods.length, 20);
   } finally {
     await server.close();
   }
@@ -177,6 +184,39 @@ function reader(row, result, account = me) {
   };
   return (input, hints) => readWebEvidence(client, input, signal, hints);
 }
+
+it('requires one scheduled item from the exact account and queue', async () => {
+  for (const patch of [
+    { id: 8 },
+    { out: false },
+    { peer_id: { ...peer, chat_id: 1008n } },
+    { from_id: { _: 'peerUser', user_id: 2n } },
+    { date: 0 },
+    { date: 2147483648 },
+    { date: '20' },
+    { _: 'messageService' },
+    {
+      reply_to: {
+        _: 'messageReplyHeader',
+        forum_topic: true,
+        reply_to_msg_id: 3,
+      },
+    },
+    { reply_to: null },
+  ]) {
+    assert.equal(
+      await reader(message, page([{ ...message, ...patch }]))(schedule),
+      undefined
+    );
+  }
+  for (const result of [
+    page([]),
+    page([message, message]),
+    { ...page([message]), _: 'messages.messagesNotModified' },
+  ]) {
+    assert.equal(await reader(message, result)(schedule), undefined);
+  }
+});
 
 it('rejects mismatched accounts, targets, incomplete folder reads and late completions', async () => {
   for (const patch of [

@@ -11,7 +11,7 @@ export type WebRequest = Readonly<
     | { operation: 'archive' | 'unarchive'; topic?: never; write: true }
     | { operation: 'search'; text: string }
     | { operation: 'thread'; topic: string; message: string }
-    | { operation: 'inspect'; message: string }
+    | { operation: 'inspect' | 'schedule'; message: string }
     | { operation: 'pin' | 'unpin'; message: string; write: true }
     | { operation: 'send'; text: string; write: true }
     | {
@@ -28,6 +28,7 @@ export type WebResult =
       state: 'verified';
       message: string;
       topic?: string;
+      scheduledAt?: number;
       replyTo?: string;
       pinned?: boolean;
       reaction?: string;
@@ -81,6 +82,8 @@ export interface WebOptions<T> extends Session {
         url: string;
         peer: string;
         topic?: string;
+        /** Present only for a message selected in the scheduled queue. */
+        scheduledMessage?: string;
         /** Required for Web K. True for both channels and supergroups. */
         channel?: boolean;
         /** Both actions require current permission. Pin also requires silent mode. */
@@ -114,6 +117,7 @@ export interface WebOptions<T> extends Session {
           key: string;
           /** Dialog evidence uses archived instead of a message ID. */
           message?: string;
+          scheduledAt?: number;
           archived?: boolean;
           source: string;
           pending: boolean;

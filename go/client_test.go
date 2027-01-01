@@ -147,12 +147,21 @@ func TestBridge(t *testing.T) {
 		if _, err := Web(context.Background(), path, search); err == nil {
 			t.Fatal("accepted invalid search ID")
 		}
+		schedule := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "schedule", Message: "7", Key: "find"}
+		scheduled, scheduleErr := Web(context.Background(), path, schedule)
+		if scheduleErr != nil || scheduled.Message != "7" || scheduled.ScheduledAt != 2147483646 {
+			t.Fatal("scheduled item", scheduled, scheduleErr)
+		}
 		thread := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "thread", Topic: "5", Message: "7", Key: "find"}
 		reply, err := Web(context.Background(), path, thread)
 		if err != nil || reply.State != "verified" || reply.Topic != "5" || reply.Message != "7" {
 			t.Fatal(reply, err)
 		}
 		for _, key := range []string{"absent", "wrong", "other"} {
+			schedule.Key = key
+			if _, err := Web(context.Background(), path, schedule); err == nil {
+				t.Fatal("accepted mismatched schedule", key)
+			}
 			thread.Key = key
 			if _, err := Web(context.Background(), path, thread); err == nil {
 				t.Fatal("accepted mismatched thread", key)

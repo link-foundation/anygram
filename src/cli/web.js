@@ -1,10 +1,12 @@
 import { parseUniqueJson } from '../json.js';
 import { identifier, positive } from '../telegram-id.js';
 import {
+  webRead,
   webProblem,
   validWebTopic,
   matchesMessage,
   isArchive,
+  matchesQueue,
   matchesArchive,
   webOperations,
   isPin,
@@ -16,7 +18,7 @@ import { isAbsolute } from 'node:path';
 import { requireOption } from './options.js';
 
 function checkReadOptions(o) {
-  if (['search', 'inspect', 'thread'].includes(o.command)) {
+  if (webRead(o.command)) {
     requireOption(!o.write && !o.confirm);
     requireOption(o.command === 'search' ? !o.message : o.text === undefined);
     requireOption(o.command !== 'thread' || Number(o.topic) < o.message);
@@ -100,6 +102,7 @@ function verifiedResult(request, result) {
     return { key, state };
   }
   if (
+    !matchesQueue(request, result) ||
     state !== 'verified' ||
     ['account', 'peer', 'topic', 'client', 'operation'].some(
       (field) =>
@@ -123,6 +126,9 @@ function verifiedResult(request, result) {
       key,
       state,
       message,
+      ...(request.operation === 'schedule' && {
+        scheduledAt: result.scheduledAt,
+      }),
       ...(request.operation === 'thread' && { topic: request.topic }),
       ...(isReaction(request.operation) && {
         reaction: result.reaction,

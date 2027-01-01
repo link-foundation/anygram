@@ -144,12 +144,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           ...(['archive', 'unarchive', 'search'].includes(name)
             ? []
             : ['--message', '7']),
-          ...(['archive', 'unarchive', 'pin', 'unpin', 'thread'].includes(name)
-            ? []
-            : [
-                '--text',
-                ['reaction', 'unreact'].includes(name) ? '🙂' : 'test',
-              ]),
+          ...webText(name),
           ...args,
         ],
         {
@@ -399,6 +394,18 @@ it('binds a native bot profile to the selected identity before writing', async (
 });
 
 async function verifyThread(command, calls, searchArgs) {
+  await assert.rejects(command('schedule', ...searchArgs, '--write'));
+  await assert.rejects(command('schedule', ...searchArgs, '--text', 'never'));
+  await command('schedule', ...searchArgs);
+  assert.deepEqual(calls.at(-1)[1], {
+    operation: 'schedule',
+    key: 'lookup',
+    topic: undefined,
+    message: '7',
+    peer: '-100',
+    client: 'k',
+    account: '123',
+  });
   await assert.rejects(command('thread', ...searchArgs));
   await assert.rejects(command('thread', ...searchArgs, '--topic', '7'));
   await assert.rejects(
@@ -414,4 +421,17 @@ async function verifyThread(command, calls, searchArgs) {
     client: 'k',
     account: '123',
   });
+}
+
+function webText(name) {
+  return [
+    'archive',
+    'unarchive',
+    'pin',
+    'unpin',
+    'schedule',
+    'thread',
+  ].includes(name)
+    ? []
+    : ['--text', ['reaction', 'unreact'].includes(name) ? '🙂' : 'test'];
 }

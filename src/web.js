@@ -1,9 +1,11 @@
 import { parseUniqueJson } from './json.js';
 import { identifier, positive } from './telegram-id.js';
 import {
+  webRead,
   webProblem,
   matchesMessage,
   isArchive,
+  matchesQueue,
   matchesArchive,
   isPin,
   isReaction,
@@ -65,6 +67,13 @@ async function inspect(config, ctx, request, signal) {
   allowed(
     facts.peer === request.peer && facts.topic === request.topic,
     'wrong-target'
+  );
+  // Scheduled messages have a separate per-peer ID space.
+  allowed(
+    request.operation === 'schedule'
+      ? facts.scheduledMessage === request.message
+      : facts.scheduledMessage === undefined,
+    'wrong-view'
   );
   allowed(
     facts.tabs === 1 && facts.authorized === true && facts.online === true,
@@ -178,12 +187,20 @@ function matchesContent(r, item) {
     );
   }
   return (
-    r.operation === 'inspect' ||
-    r.operation === 'thread' ||
+    webRead(r.operation) ||
     isPin(r.operation) ||
     (isReaction(r.operation)
       ? item.actor === r.account
       : item.sender === r.account && item.text === r.text)
+  );
+}
+
+function sameTarget(r, item) {
+  return (
+    item.account === r.account &&
+    item.peer === r.peer &&
+    item.topic === r.topic &&
+    matchesQueue(r, item)
   );
 }
 
@@ -195,11 +212,7 @@ function confirm(r, item) {
   ) {
     return false;
   }
-  if (
-    item.account !== r.account ||
-    item.peer !== r.peer ||
-    item.topic !== r.topic
-  ) {
+  if (!sameTarget(r, item)) {
     return false;
   }
   if (isArchive(r.operation)) {
@@ -266,7 +279,7 @@ async function run(config, ctx, request, store, signal) {
       return fn(state);
     });
   const initial = await target(config, ctx, request, signal);
-  const write = !['inspect', 'search', 'thread'].includes(request.operation);
+  const write = !webRead(request.operation);
   const method =
     {
       archive: 'editPeerFolders',
@@ -282,6 +295,7 @@ async function run(config, ctx, request, store, signal) {
   const read = () =>
     config.pacing.run(
       {
+        schedule: 'getScheduledMessages',
         thread: 'getReplies',
         search: 'searchMessages',
         archive: 'getPeerDialogs',
@@ -359,6 +373,9 @@ async function run(config, ctx, request, store, signal) {
         key: request.key,
         state: 'verified',
         message,
+        ...(request.operation === 'schedule' && {
+          scheduledAt: item.scheduledAt,
+        }),
         ...(request.operation === 'thread' && { topic: request.topic }),
       };
     }

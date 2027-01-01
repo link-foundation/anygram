@@ -7,7 +7,13 @@ import {
 } from './account-target.js';
 import { positive } from './telegram-id.js';
 import { serverMessageId } from './portable.js';
-import { isArchive, isPin, isReaction, webProblem } from './web-request.js';
+import {
+  isArchive,
+  isPin,
+  isReaction,
+  validSchedule,
+  webProblem,
+} from './web-request.js';
 
 async function dialogEvidence(client, chat, peer, signal) {
   const result = await client.invoke(
@@ -154,13 +160,16 @@ function messageEvidence(request, row, peer, observation) {
   return textEvidence(row, request, fields);
 }
 
+function fromAccount(row, request) {
+  return (
+    row.out === true &&
+    row.from_id?._ === 'peerUser' &&
+    decimal(row.from_id.user_id) === request.account
+  );
+}
+
 function textEvidence(row, request, fields) {
-  if (
-    row.out !== true ||
-    row.from_id?._ !== 'peerUser' ||
-    String(row.from_id.user_id) !== request.account ||
-    row.message !== request.text
-  ) {
+  if (!fromAccount(row, request) || row.message !== request.text) {
     return;
   }
   const content = { sender: request.account, text: row.message };
@@ -281,9 +290,41 @@ async function thread(client, chat, peer, request, signal) {
   }
 }
 
+async function scheduled(client, chat, peer, request, signal) {
+  const id = Number(request.message);
+  const result = await client.invoke(
+    'messages.getScheduledMessages',
+    { peer: chat, id: [id] },
+    { signal }
+  );
+  const rows = result?.messages;
+  if (
+    result?._ !== 'messages.messages' ||
+    !Array.isArray(rows) ||
+    rows.length !== 1
+  ) {
+    return;
+  }
+  const [row] = rows;
+  const fields = row && scope(row, peer);
+  if (
+    row?._ === 'message' &&
+    matchesMessage(row, peer, id) &&
+    fromAccount(row, request) &&
+    validSchedule(row.date) &&
+    fields &&
+    fields.topic === request.topic
+  ) {
+    return { message: request.message, scheduledAt: row.date };
+  }
+}
+
 async function evidence(client, chat, peer, request, signal, observation) {
   if (isArchive(request.operation)) {
     return dialogEvidence(client, chat, peer, signal);
+  }
+  if (request.operation === 'schedule') {
+    return scheduled(client, chat, peer, request, signal);
   }
   if (request.operation === 'search') {
     return search(client, chat, peer, request, signal);

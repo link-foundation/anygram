@@ -41,6 +41,20 @@ async fn bridge() {
         );
         search.key = "wrong";
         assert!(web(path, &search).await.is_err());
+        let mut schedule = WebRequest {
+            operation: Operation::Schedule,
+            text: None,
+            write: false,
+            ..request
+        };
+        assert_eq!(
+            web(path, &schedule).await.unwrap(),
+            WebResult::Scheduled {
+                key: "ok".into(),
+                message: 7,
+                scheduled_at: 2147483646
+            }
+        );
         let mut thread = WebRequest {
             operation: Operation::Thread,
             topic: Some("5"),
@@ -57,6 +71,8 @@ async fn bridge() {
             }
         );
         for key in ["absent", "wrong", "other"] {
+            schedule.key = key;
+            assert!(web(path, &schedule).await.unwrap_err().ambiguous());
             thread.key = key;
             assert!(web(path, &thread).await.unwrap_err().ambiguous());
         }

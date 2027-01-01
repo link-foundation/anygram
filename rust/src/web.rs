@@ -23,6 +23,7 @@ pub enum Client {
 pub enum Operation {
     Archive,
     Unarchive,
+    Schedule,
     Thread,
     Inspect,
     Search,
@@ -53,6 +54,11 @@ pub struct WebRequest<'a> {
 
 #[derive(Debug, PartialEq)]
 pub enum WebResult {
+    Scheduled {
+        key: String,
+        message: i64,
+        scheduled_at: i32,
+    },
     Thread {
         key: String,
         message: i64,
@@ -98,6 +104,9 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
     if result["state"] == "uncertain" {
         return Ok(WebResult::Uncertain { key });
     }
+    if request.operation != Operation::Schedule && result.get("scheduledAt").is_some() {
+        return Err(Error::Response);
+    }
     let sent = serde_json::to_value(request).map_err(|_| Error::Invalid)?;
     for field in ["account", "peer", "topic", "client", "operation"] {
         if result.get(field).is_some() && result.get(field) != sent.get(field) {
@@ -126,6 +135,21 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
         return Err(Error::Response);
     }
     match request.operation {
+        Operation::Schedule => {
+            let scheduled_at = result["scheduledAt"]
+                .as_i64()
+                .and_then(|value| i32::try_from(value).ok())
+                .filter(|value| *value > 0)
+                .ok_or(Error::Response)?;
+            if Some(raw) != request.message {
+                return Err(Error::Response);
+            }
+            return Ok(WebResult::Scheduled {
+                key,
+                message,
+                scheduled_at,
+            });
+        }
         Operation::Thread => {
             if Some(raw) != request.message || result.get("topic").is_none() {
                 return Err(Error::Response);
@@ -233,7 +257,7 @@ impl WebRequest<'_> {
                     .zip(self.message.and_then(number))
                     .is_some_and(|(root, reply)| root < reply);
         }
-        if self.operation == Operation::Inspect {
+        if matches!(self.operation, Operation::Schedule | Operation::Inspect) {
             return !self.write && self.text.is_none();
         }
         (self.write != (self.operation == Operation::Search))
