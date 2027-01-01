@@ -1,4 +1,4 @@
-import { botBackends } from './fixtures/bot-client.js';
+import { botBackends, botOptions } from './fixtures/bot-client.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -145,12 +145,7 @@ for (const backend of botBackends) {
     const server = await uploadServer({ result: botResult, maxRequests: 16 });
     let app;
     try {
-      const clientOptions = {
-        wrappergram: { baseURL: `${server.root}/bot` },
-        grammy: { client: { apiRoot: server.root } },
-        telegraf: { telegram: { apiRoot: server.root } },
-        'node-telegram-bot-api': { apiRoot: server.root, maxRetries: 0 },
-      }[backend];
+      const clientOptions = botOptions(backend, server.root);
       const bot = await createCommunityBot({
         durability: isolatedJournal(),
         token: '12345:abcdefghijklmnopqrstuvwxyz_123456',

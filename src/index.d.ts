@@ -309,6 +309,12 @@ export interface ClientOptions {
     operation: string;
   }) => void;
 }
+export declare function gramioOptions<T extends object = object>(
+  options?: T
+): T & {
+  api: { fetchOptions: RequestInit };
+  plugins: { format: false };
+};
 export declare function wrappergramUploads(
   context: { params: unknown; formData?: FormData },
   next: () => Promise<unknown>

@@ -1,4 +1,4 @@
-import { botBackends } from './fixtures/bot-client.js';
+import { botBackends, botOptions } from './fixtures/bot-client.js';
 import { isolatedJournal } from './fixtures/durability.js';
 import { it } from 'test-anywhere';
 import assert from 'node:assert/strict';
@@ -33,12 +33,7 @@ function payload({ headers, body }) {
 }
 
 function clientFor(style, root, fetch) {
-  const clientOptions = {
-    wrappergram: { baseURL: `${root}/bot` },
-    grammy: { client: { apiRoot: root } },
-    telegraf: { telegram: { apiRoot: root } },
-    'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },
-  }[style];
+  const clientOptions = botOptions(style, root);
   return createClient({
     durability: isolatedJournal(),
     token,

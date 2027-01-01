@@ -81,6 +81,7 @@ For Bot API transports use `new Bot(token, { api: client, durability })` with a 
 | grammY                | Bot with grammy adapter, raw Bot API                  | External plugins and runner outside boundary               |
 | Telegraf              | Telegraf facade or Bot with telegraf adapter          | SDK launch outside boundary                                |
 | node-telegram-bot-api | TelegramBot facade or Bot with selected adapter       | Factory disables transport retries by default              |
+| GramIO                | Bot with gramio adapter, named calls and uploads      | SDK upload metadata may appear in the URL                  |
 | Wrappergram           | Bot with wrappergram adapter, named calls and uploads | No SDK retry or error suppression                          |
 | Native MTProto        | call, callWithReceipt, runUpdates and cursor          | RPC receipt alone does not prove delivery                  |
 | @mtproto/core         | mtproto adapter RPC, subscribed updates               | SDK connection retries opaque                              |
@@ -171,7 +172,7 @@ Use `client.capabilities()` version 1 to check the selected adapter's raw and hi
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Verification, cancellation, exhaustion, status revisions, peer claims, saturation, imports and rollback    | `tests/durable-migration.test.js`                                                                     |
 | Polling, webhook, delayed membership, partial attachments, verified backfill, outages and acknowledgements | `tests/durable-work.test.js` and `node examples/outage-recovery.mjs`                                  |
-| All eleven transports, lost confirmations, supported operations and explicit unsupported paths             | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
+| All twelve transports, lost confirmations, supported operations and explicit unsupported paths             | `tests/durable-adapters.test.js` on Node, Bun and Deno                                                |
 | Crash boundaries, interruption, disk-full faults, contention, timer, poll and reply latency                | `node experiments/durable-crash.mjs` and `node --max-old-space-size=192 experiments/durable-load.mjs` |
 
 These use simulated transports. [PR #11](https://github.com/link-foundation/anygram/pull/11) resolved the first-publication blocker. The scoped @link-foundation/anygram 0.6.1 artifact corresponds to commit 1302785ac9ce4f880ac8deefe9af1a87f2b288fa. For each upgrade verify the Changesets version, registry integrity, public installation and provenance through the release workflow and [npm signature verification](https://docs.npmjs.com/verifying-registry-signatures/). Never use the unrelated unscoped package.

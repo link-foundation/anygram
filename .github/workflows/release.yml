@@ -207,9 +207,9 @@ jobs:
           grep -q '^ok .*original peer even when two MTProto messages' contracts.tap
           grep -q '^ok .*both chat and message IDs in TDLib' contracts.tap
           grep -q '^ok .*distinct local reply ID' contracts.tap
-          grep -q '^ok .*all eleven backend paths' contracts.tap
+          grep -q '^ok .*all twelve backend paths' contracts.tap
           grep -q '^ok .*recovers once on every transport' contracts.tap
-          grep -q '^ok .*versioned operation coverage across eleven transports' contracts.tap
+          grep -q '^ok .*versioned operation coverage across twelve transports' contracts.tap
           grep -q '^ok .*correlates TDLib pending sends' contracts.tap
           grep -q '^ok .*grammY and Anygram inspect' contracts.tap
           grep -q '^ok .*checks authorization at the send boundary' contracts.tap
@@ -313,7 +313,7 @@ jobs:
         shell: bash
         run: |
           npm test 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 11 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
       - id: bun
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -324,7 +324,7 @@ jobs:
         shell: bash
         run: |
           bun test ./tests/ 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 11 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
       - id: deno
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
@@ -335,7 +335,7 @@ jobs:
         shell: bash
         run: |
           deno test --allow-sys=uid,homedir --allow-read --allow-write --allow-env --allow-net=127.0.0.1 --allow-run=git 2>&1 | tee runtime.log
-          grep -q 'Anygram contracts completed on 11 transports' runtime.log
+          grep -q 'Anygram contracts completed on 12 transports' runtime.log
 
       - uses: actions/setup-python@v7.1.0
         with:

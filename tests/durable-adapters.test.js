@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  gramioOptions,
   Anygram,
   createAdapter,
   TelegramError,
@@ -19,6 +20,7 @@ const botPaths = [
   'grammy',
   'telegraf',
   'node-telegram-bot-api',
+  'gramio',
   'wrappergram',
 ];
 const paths = [
@@ -53,6 +55,7 @@ function route(name, invoke, durability) {
                 )
             ),
       }),
+    gramio: () => ({ ...clients.wrappergram(), options: gramioOptions() }),
     wrappergram: () => ({
       api: new Proxy(
         {},
@@ -143,7 +146,7 @@ function route(name, invoke, durability) {
   return { client, send, album };
 }
 
-it('enforces the same persistent wait and peer isolation contract on all eleven backend paths', async () => {
+it('enforces the same persistent wait and peer isolation contract on all twelve backend paths', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'admission-'));
   const completed = [];
   try {
@@ -187,7 +190,7 @@ it('enforces the same persistent wait and peer isolation contract on all eleven 
       assert.equal(report.requests, 4, name);
       completed.push(name);
     }
-    assert.equal(new Set(completed).size, 11);
+    assert.equal(new Set(completed).size, 12);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -395,7 +398,7 @@ it('holds lost confirmations across workers and recovers once on every transport
       assert.equal(handlers, 1, name);
       covered.add(name);
     }
-    assert.equal(covered.size, 11);
+    assert.equal(covered.size, 12);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -634,7 +637,7 @@ async function tdContract(client) {
     'deleteMessages',
   ];
 }
-it('requires versioned operation coverage across eleven transports', async () => {
+it('requires versioned operation coverage across twelve transports', async () => {
   const completed = [];
   for (const name of paths) {
     const calls = [];
@@ -687,8 +690,8 @@ it('requires versioned operation coverage across eleven transports', async () =>
     assert.equal(calls.length, expected.length + 3, name);
     completed.push(name);
   }
-  assert.equal(new Set(completed).size, 11);
-  console.log('Anygram contracts completed on 11 transports');
+  assert.equal(new Set(completed).size, 12);
+  console.log('Anygram contracts completed on 12 transports');
 });
 it('correlates TDLib pending sends by old ID and chat after restart', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'td-send-'));

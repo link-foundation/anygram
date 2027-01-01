@@ -23,6 +23,7 @@ EXTERNAL = (
     "@mtproto/core",
     "telegram",
     "teleproto",
+    "gramio",
     "wrappergram",
     "grammy",
     "node-telegram-bot-api",

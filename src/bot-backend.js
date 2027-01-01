@@ -1,4 +1,9 @@
-import { requestWrappergram } from './wrappergram.js';
+import { gramioCall } from './gramio.js';
+import {
+  requestWrappergram,
+  proxyRequest,
+  validateProxy,
+} from './wrappergram.js';
 import { collectUploads, readUploads, stringify } from './bot-api-upload.js';
 import { valueMapper, mapObjectValues } from './requests.js';
 import { createRequestScope, validateByteLimit } from './http.js';
@@ -19,6 +24,12 @@ function vendorObject(value) {
 }
 
 async function fileFactory(style) {
+  if (style === 'gramio') {
+    return (file) =>
+      new globalThis.File([file.bytes], file.input.filename ?? 'file', {
+        type: file.mimeType,
+      });
+  }
   if (style === 'grammy') {
     const { InputFile } = await import('grammy');
     return (file) => new InputFile(file.bytes, file.input.filename);
@@ -43,6 +54,15 @@ async function vendorParams(params, style, settings) {
     opaque: vendorObject,
     reference: ({ name }) => (legacy ? `attach://${name}` : Symbol(name)),
   });
+  if (
+    style === 'gramio' &&
+    files.length &&
+    (Object.hasOwn(fields, 'secret_token') ||
+      Object.hasOwn(fields, 'certificate'))
+  ) {
+    // On Node and Deno this SDK sends non-file fields in the URL.
+    throw new UnsupportedError('GramIO multipart webhook', style);
+  }
   const converted = new Map();
   const createFile = files.length && !legacy ? await fileFactory(style) : null;
   const formData = {};
@@ -123,6 +143,14 @@ function dispatch(
   throw new UnsupportedError(method, name);
 }
 
+function requestGramio(client, method, params, upload, name) {
+  validateProxy(method, params);
+  return gramioCall(client, upload.signal, async () => {
+    const prepared = await vendorParams(params, 'gramio', upload);
+    return proxyRequest(client, method, prepared.params, upload, name);
+  });
+}
+
 export function botRequester(name, client, style, settings) {
   const backend = { name, client, style };
   return async (method, params, options = {}) => {
@@ -145,6 +173,12 @@ export function botRequester(name, client, style, settings) {
         signal: scope.signal,
         fetch: settings.fetch ?? globalThis.fetch,
       };
+      if (style === 'gramio') {
+        return await abortable(
+          requestGramio(client, method, params, upload, name),
+          scope.signal
+        );
+      }
       if (style === 'wrappergram') {
         return await abortable(
           requestWrappergram(client, method, params, upload, name),

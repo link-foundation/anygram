@@ -8,6 +8,7 @@ import { isolatedJournal } from '../tests/fixtures/durability.js';
 
 const backends = [
   'native',
+  'gramio',
   'wrappergram',
   'grammy',
   'telegraf',
@@ -20,6 +21,7 @@ const token = '12345:abcdefghijklmnopqrstuvwxyz_123456';
 
 async function open(apiRoot, durability) {
   const clientOptions = {
+    gramio: { api: { baseURL: `${apiRoot}/bot` } },
     wrappergram: { baseURL: `${apiRoot}/bot` },
     grammy: { client: { apiRoot } },
     telegraf: { telegram: { apiRoot } },

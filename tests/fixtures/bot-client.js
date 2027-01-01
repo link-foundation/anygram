@@ -7,18 +7,24 @@ export const botBackends = Object.freeze([
   'grammy',
   'telegraf',
   'node-telegram-bot-api',
+  'gramio',
   'wrappergram',
 ]);
 
-/** Actual automatic constructors pointed at the independent finite HTTP peer. */
-export function selectedBotClient(backend, root, token) {
-  root ??= 'http://127.0.0.1:1';
-  const clientOptions = {
+export function botOptions(backend, root) {
+  return {
+    gramio: { api: { baseURL: `${root}/bot` } },
     wrappergram: { baseURL: `${root}/bot` },
     grammy: { client: { apiRoot: root } },
     telegraf: { telegram: { apiRoot: root } },
     'node-telegram-bot-api': { apiRoot: root, maxRetries: 0 },
   }[backend];
+}
+
+/** Actual automatic constructors pointed at the independent finite HTTP peer. */
+export function selectedBotClient(backend, root, token) {
+  root ??= 'http://127.0.0.1:1';
+  const clientOptions = botOptions(backend, root);
   return createClient({
     durability: false,
     token,

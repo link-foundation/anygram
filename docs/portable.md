@@ -183,7 +183,7 @@ These bindings accept a caller-owned SDK instance or HTTP transport. Each expose
 
 ### Selecting the JavaScript transport
 
-Select an installed backend up front. Use `grammy`, `telegraf`, `wrappergram` or `node-telegram-bot-api`. Run `node --test tests/bot-sdk-methods.test.js` to check all named bindings against a local HTTP fixture.
+Select an installed backend up front. Use `grammy`, `telegraf`, `gramio`, `wrappergram` or `node-telegram-bot-api`. Run `node --test tests/bot-sdk-methods.test.js` to check all named bindings against a local HTTP fixture.
 
 ```js
 import { Bot, createClient } from '@link-foundation/anygram';
@@ -198,6 +198,8 @@ const api = await createClient({
 const bot = new Bot(token, { api });
 const identity = await bot.api.methods.getMe();
 ```
+
+Install [GramIO 0.15.3](https://www.npmjs.com/package/gramio/v/0.15.3) separately for `backend: 'gramio'`. Its `clientOptions.api.baseURL` includes the final `/bot`. When injecting an instance use `createAdapter('gramio', new GramioBot(token, gramioOptions(options)))` with `Bot` imported as `GramioBot` from `gramio` and `gramioOptions` from Anygram. The factory applies these options automatically. They disable the formatting plugin and combine the SDK fetch signal with each request's deadline. Do not enable SDK debug logging, request URL logging or automatic retries. On Node and Deno GramIO puts non-file upload fields, including captions and recipient identifiers, in the query string. Use the native route for sensitive uploads. Anygram rejects multipart webhook setup before reading a certificate.
 
 Install [Wrappergram 2.1.0](https://github.com/gramiojs/wrappergram/tree/v2.1.0) separately for `backend: 'wrappergram'`. Its `clientOptions.baseURL` includes the final `/bot`. If using a different suffix, supply `fileOptions.apiRoot` explicitly for file links. The factory installs `wrappergramUploads` before caller middleware. When passing your own Telegram instance to `createAdapter`, put that exported function first in its `middlewares` list. It sends the entire multipart payload in the body. Keep automatic retry middleware disabled. Anygram rejects the SDK-only `suppress` option so that errors always reach recovery. The SDK owns JSON response decoding.
 

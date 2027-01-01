@@ -16,3 +16,4 @@ loopback javascript grammyjs/grammY grammy experiments/bot-comparison.mjs tests/
 loopback javascript telegraf/telegraf telegraf experiments/bot-comparison.mjs tests/bot-sdk-methods.test.js
 loopback javascript yagop/node-telegram-bot-api node-telegram-bot-api experiments/bot-comparison.mjs tests/bot-sdk-methods.test.js
 loopback javascript gramiojs/wrappergram wrappergram experiments/bot-comparison.mjs tests/bot-sdk-methods.test.js
+loopback javascript gramiojs/gramio gramio experiments/bot-comparison.mjs tests/bot-sdk-methods.test.js

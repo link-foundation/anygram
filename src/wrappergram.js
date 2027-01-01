@@ -22,13 +22,7 @@ export async function requestWrappergram(
   settings,
   backend
 ) {
-  // Every property lookup on the SDK proxy appears callable, even callApi.
-  if (!/^[a-z][a-z0-9]*$/i.test(method) || method in Object.prototype) {
-    throw new TypeError('Invalid Wrappergram method');
-  }
-  if (Object.hasOwn(params, 'suppress')) {
-    throw new TypeError('Wrappergram error suppression is unavailable');
-  }
+  validateProxy(method, params);
   const { fields, files } = collectUploads(params);
   if (files.length && !client.middlewares?.includes(wrappergramUploads)) {
     throw new UnsupportedError(
@@ -39,6 +33,20 @@ export async function requestWrappergram(
   const request = files.length
     ? { [multipart]: await multipartBody(fields, files, settings) }
     : JSON.parse(stringify(fields));
+  return proxyRequest(client, method, request, settings, backend);
+}
+
+export function validateProxy(method, request) {
+  // Every property lookup on the SDK proxy appears callable, even callApi.
+  if (!/^[a-z][a-z0-9]*$/i.test(method) || method in Object.prototype) {
+    throw new TypeError('Invalid Bot API method');
+  }
+  if (Object.hasOwn(request, 'suppress')) {
+    throw new TypeError('Bot API error suppression is unavailable');
+  }
+}
+
+export async function proxyRequest(client, method, request, settings, backend) {
   settings.signal.throwIfAborted();
   try {
     return await client.api[method](request, { signal: settings.signal });

@@ -124,7 +124,7 @@ Bot API servers and custom networking can be selected with `baseUrl` and `fetch`
 
 The unified `getMe`, `sendMessage`, `editMessage`, `deleteMessages`,
 `forwardMessages` and `sendFile` methods share their translation across native,
-grammY, Telegraf, Wrappergram and node-telegram-bot-api transports. Request options `signal`
+grammY, Telegraf, GramIO, Wrappergram and node-telegram-bot-api transports. Request options `signal`
 and `timeout` control preparation and dispatch without entering Telegram payloads.
 For object-form `sendMessage` text, explicit third-argument options override
 embedded options. Raw and extended vendor APIs remain available. See the
@@ -143,10 +143,12 @@ up to 1000 files. Preparation uses the shared depth/vector guards and validates
 the complete shape before opening sources. Deadlines and cancellation cover
 preparation too. Suppliers unwrap at most sixteen steps and stream/body reading
 permits at most 100000 reads. These inputs are buffered within the configured byte
-limit before multipart fetch. Selected grammY, Telegraf and
+limit before multipart fetch. Selected grammY, Telegraf, GramIO and
 node-telegram-bot-api adapters convert owned files to their vendor input types;
 `createAdapter` accepts `maxUploadBytes`, `timeout` and source-download `fetch`.
-The automatic factory forwards these options and can construct all four clients.
+The automatic factory forwards these options and can construct all five clients.
+[GramIO](docs/portable.md#selecting-the-javascript-transport) may send upload
+metadata in the query string and rejects multipart webhook configuration.
 [Wrappergram](docs/portable.md#selecting-the-javascript-transport) uses a
 request-scoped multipart middleware.
 Existing vendor InputFile instances retain vendor ownership and limits.

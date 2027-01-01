@@ -126,6 +126,7 @@ export function createAdapter(
   const style = kind === 'teleproto' ? 'gramjs' : kind;
   const bot = [
     'bot',
+    'gramio',
     'wrappergram',
     'grammy',
     'telegraf',

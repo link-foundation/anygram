@@ -561,8 +561,8 @@ it('counts each bot method once and keeps unassessed competitors visible', async
   }
   assert.equal(sources.size + native.size, 0);
   assert.deepEqual(Object.fromEntries(counts), {
-    'simulated 194 87': 17,
-    'unassessed 0 0': 66,
+    'simulated 194 87': 18,
+    'unassessed 0 0': 65,
   });
   assert.equal(rows.at(-1), 'union simulated 194 194 0 87 107 0 partial');
 });

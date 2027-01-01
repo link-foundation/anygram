@@ -29,7 +29,7 @@ assertions tests/community-cli.test.js 25 5c07b6a65908d10c2ad3beec9727d881762f5c
 assertions tests/community-posts.test.js 57 0936ab89553ab071a7e7dc3a9ce35f8501a691f642d2af375c75f9c03f22da15
 assertions tests/community-recovery.test.js 31 c8f57decb2248d45ebeeda0e5dc1cd26fb8096e408fda25cb60ee49eaaddd1e1
 assertions tests/community-topics.test.js 23 c346828f2f2275957cae05996f532a0b70bb11b49896609aad1af8ed6d033933
-assertions tests/durable-adapters.test.js 50 6a27a5dd5df1e4356688633231237585c39bb84a395f5d19d3df12c21138ab90
+assertions tests/durable-adapters.test.js 50 737751baa1577361603a546136fe150f97834a3344c2e1465a40ebda725f470f
 assertions tests/durable-hive.test.js 49 a952f3b69d42fd1a66e1e097bc0055c9dbd655ce6d896dc7ecf992d0d032164e
 assertions tests/durable-migration.test.js 124 8865e21c86263cbad5e268a3e4289658704e8d417919bfa8b7ef3c52e7ee815b
 assertions tests/durable-reply.test.js 16 5b5314704548225b0e6467ac77103bf953205978e31254ac869f062b28295ad9
@@ -82,6 +82,7 @@ case apps "cleans pinned visual PTYs, timers and subscriptions on stop and signa
 case apps "closes an interrupted terminal question and rejects EOF instead of leaving a pending promise"
 case apps "closes an opening connection before returning a usable client and awaits its cleanup"
 case apps "closes an overflowing input iterator and preserves cancellation before consuming it"
+case apps "combines actual gramio bot HTTP with encrypted native account search"
 case apps "combines actual grammy bot HTTP with encrypted native account search"
 case apps "combines actual native bot HTTP with encrypted native account search"
 case apps "combines actual node-telegram-bot-api bot HTTP with encrypted native account search"
@@ -268,7 +269,7 @@ case durable "delivery policy rechecks topic ACL after a flood wait and stops on
 case durable "denies incomplete authorization and indirect Hive Mind sender identities with Bot"
 case durable "denies incomplete authorization and indirect Hive Mind sender identities with Telegraf"
 case durable "emits opt-in diagnostics without payloads or raw error messages"
-case durable "enforces the same persistent wait and peer isolation contract on all eleven backend paths"
+case durable "enforces the same persistent wait and peer isolation contract on all twelve backend paths"
 case durable "exhaustion allows one delayed review then requires deliberate replay"
 case durable "expires the polling offset across empty polls and process restarts before a lower ID arrives"
 case durable "expires the polling offset during slow non-durable processing"
@@ -315,7 +316,7 @@ case durable "replays issue 3 without live traffic and cancels queued calls with
 case durable "replays verified channel and business edits with attachments while holding unknown coverage"
 case durable "requires a distinct local reply ID and explicit evidence for another Bot API chat"
 case durable "requires an unambiguous read result to confirm or repeat a missing Telegram write"
-case durable "requires versioned operation coverage across eleven transports"
+case durable "requires versioned operation coverage across twelve transports"
 case durable "retries only the missing formatted attachment after a flood wait across restart"
 case durable "routes Hive Mind solve shortcuts once with Bot"
 case durable "routes Hive Mind solve shortcuts once with Telegraf"

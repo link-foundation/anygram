@@ -5,14 +5,16 @@ import { uploadServer, multipartFields } from './bot-upload-server.js';
 
 const token = '12345:abcdefghijklmnopqrstuvwxyz_123456';
 
-export async function namedUploads(create) {
+export async function namedUploads(create, backend) {
   const rows = JSON.parse(await readFile('contracts/upload.json', 'utf8'));
   assert.equal(rows.length, 3);
   const data = new Uint8Array([0, 255, 13, 10]);
   const server = await uploadServer({
     maxRequests: rows.length,
     result: (request) =>
-      rows.find(([name]) => request.url.endsWith(`/${name}`))?.[4],
+      rows.find(([name]) =>
+        request.url.split('?')[0].endsWith(`/${name}`)
+      )?.[4],
   });
   try {
     const api = await create(server.root, token);
@@ -27,8 +29,16 @@ export async function namedUploads(create) {
       }
       assert.deepEqual(await bot.api.methods[name](params), response, name);
       const request = server.requests.at(-1);
-      assert.equal(request.url.split('/').at(-1), name);
+      const [path, query] = request.url.split('?');
+      assert.equal(path.split('/').at(-1), name);
       const form = multipartFields(request);
+      if (query !== undefined) {
+        assert.equal(backend, 'gramio');
+        for (const [field, value] of new globalThis.URLSearchParams(query)) {
+          assert.ok(!form.has(field));
+          form.set(field, value);
+        }
+      }
       const ref = fields.media
         ? JSON.parse(form.get('media'))[0].media
         : form.get(key);

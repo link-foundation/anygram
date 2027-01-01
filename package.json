@@ -105,6 +105,7 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
+    "gramio": "0.15.3",
     "grammy": "1.46.0",
     "husky": "^9.1.7",
     "jscpd": "^4.0.5",
