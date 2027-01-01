@@ -1,5 +1,6 @@
 // Bounded offline CI probe. Inject disk failure at the same commit boundary used by workers.
 import fs from 'node:fs';
+import { mixedLoad } from './hive-load.mjs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,13 +26,13 @@ async function pressure() {
     });
   }
 }
-async function probe() {
+async function probe(onUpload) {
   let pollMs;
   const bot = new Bot('1:offline', {
     durability: { directory },
     botInfo: { id: 1 },
     api: {
-      callApi(method, p) {
+      async callApi(method, p) {
         if (method === 'getUpdates') {
           pollMs = performance.now() - start;
           return [
@@ -43,6 +44,7 @@ async function probe() {
         }
         assert.equal(method, 'sendDocument');
         assert.equal(p.document.fileData.length, 1024 * 1024);
+        await onUpload();
         return {
           message_id: 9,
           chat: { id: 7 },
@@ -122,8 +124,35 @@ async function faults() {
   );
   assert.equal(fs.readFileSync(latest, 'utf8'), '{"private-secret"');
 }
+// Only the worker may perform synchronous disk operations during live work.
+// Restore the bindings before the deliberately synchronous legacy fault tests.
+async function guardedLoad() {
+  const originals = new Map();
+  const violations = new Set();
+  for (const [key, fn] of Object.entries(fs)) {
+    if (key.endsWith('Sync') && typeof fn === 'function') {
+      originals.set(key, fn);
+      fs[key] = () => {
+        violations.add(key);
+        throw new Error('Synchronous disk operation on the delivery thread');
+      };
+    }
+  }
+  syncBuiltinESMExports();
+  try {
+    const result = await mixedLoad(directory, pressure, probe);
+    assert.deepEqual([...violations], []);
+    return result;
+  } finally {
+    for (const [key, fn] of originals) {
+      fs[key] = fn;
+    }
+    syncBuiltinESMExports();
+  }
+}
+
 try {
-  const [, latency] = await Promise.all([pressure(), probe()]);
+  const latency = await guardedLoad();
   assert.ok(heartbeat.length > 0);
   console.log({
     ...latency,

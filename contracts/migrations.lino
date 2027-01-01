@@ -6,6 +6,7 @@ assertions experiments/hive-controls.mjs 16 e7052529b329825dfc4525a523d93024a3e6
 assertions experiments/hive-cutover.mjs 15 74e5a953225212dd32526b27b62fb495ea9e5f12267db3497cd002a1b500c236
 assertions experiments/hive-fix.mjs 13 d8970265908eb5d0f8bc7c75abf3e4e62f1fe7af01a672932263b24b4960d2e5
 assertions experiments/hive-limits.mjs 25 4965b6b013d619109bb6457e6fdbb974742832a47b8551563fe0208a013c48ff
+assertions experiments/hive-load.mjs 18 12a0e0c29017e2217874e4610354f6ce556723e4dea71788cd496e8c42b90975
 assertions experiments/hive-queue.mjs 14 f4a05065555a45b17a4bf10379a9c22e20cfc675b22ada660b38759d26d7fb30
 assertions experiments/hive-routing.mjs 8 ad06b7ae7f670535526d734e4e0b03c97971da04ef0bba175c650c47ef1fbd1e
 assertions experiments/hive-solve.mjs 5 d61ac2758c6734fb1c2a910cf3f88fe9cc6f25ef6fad5e0817764ac2b0f47876
@@ -30,7 +31,7 @@ assertions tests/community-posts.test.js 57 0936ab89553ab071a7e7dc3a9ce35f8501a6
 assertions tests/community-recovery.test.js 31 c8f57decb2248d45ebeeda0e5dc1cd26fb8096e408fda25cb60ee49eaaddd1e1
 assertions tests/community-topics.test.js 23 c346828f2f2275957cae05996f532a0b70bb11b49896609aad1af8ed6d033933
 assertions tests/durable-adapters.test.js 50 737751baa1577361603a546136fe150f97834a3344c2e1465a40ebda725f470f
-assertions tests/durable-hive.test.js 49 a952f3b69d42fd1a66e1e097bc0055c9dbd655ce6d896dc7ecf992d0d032164e
+assertions tests/durable-hive.test.js 58 7c641f873a8168c3456e274f008decd5aa22f0fddfe66932936afd3c3c243f2d
 assertions tests/durable-migration.test.js 124 8865e21c86263cbad5e268a3e4289658704e8d417919bfa8b7ef3c52e7ee815b
 assertions tests/durable-reply.test.js 16 5b5314704548225b0e6467ac77103bf953205978e31254ac869f062b28295ad9
 assertions tests/durable-work.test.js 112 01c704bebbf8ad66e7cfe0e752147a100d0fe5ad483a671ae7e508f7de42099f
@@ -314,6 +315,8 @@ case durable "rejects inherited keys when replaying a receipt"
 case durable "reminder escalation survives restart and never runs a command twice"
 case durable "replays issue 3 without live traffic and cancels queued calls without consuming a slot"
 case durable "replays verified channel and business edits with attachments while holding unknown coverage"
+case durable "replies to /limits once across redelivery and restart with Bot"
+case durable "replies to /limits once across redelivery and restart with Telegraf"
 case durable "requires a distinct local reply ID and explicit evidence for another Bot API chat"
 case durable "requires an unambiguous read result to confirm or repeat a missing Telegram write"
 case durable "requires versioned operation coverage across twelve transports"

@@ -46,6 +46,43 @@ function update(name, tail) {
 }
 
 for (const Type of [Bot, Telegraf]) {
+  it(`replies to /limits once across redelivery and restart with ${Type.name}`, async () => {
+    for (const lost of [false, true]) {
+      const store = isolatedJournal();
+      let reads = 0;
+      const handlers = {
+        authorized: () => true,
+        receipts: [],
+        limits() {
+          reads++;
+          return { summary: 'Available' };
+        },
+      };
+      const command = update('/limits', '');
+      const first = fixture(Type, store, () => {
+        if (lost) {
+          throw new Error('Lost response');
+        }
+      });
+      await installCommands(first.bot, handlers);
+      await first.bot.handleUpdate(command);
+      const second = fixture(Type, store);
+      await installCommands(second.bot, handlers);
+      await second.bot.handleUpdate(command);
+      await second.bot.recovery.reconcile();
+      assert.equal(reads, 1);
+      assert.equal(first.calls.length, 1);
+      const [[method, params]] = first.calls;
+      assert.equal(method, 'sendMessage');
+      assert.equal(params.text, 'Available');
+      assert.equal(params.chat_id, command.message.chat.id);
+      assert.equal(params.message_thread_id, 7);
+      assert.equal(params.reply_parameters.message_id, 17);
+      assert.deepEqual(second.calls, []);
+      assert.equal((await second.bot.recovery.health()).pending, lost ? 1 : 0);
+    }
+  });
+
   it(`keeps Hive Mind argument offsets with ${Type.name} dispatch`, async () => {
     const { bot, calls } = fixture(Type);
     const jobs = [];

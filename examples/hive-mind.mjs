@@ -239,7 +239,7 @@ export async function installCommands(
     bot.action(/^cancel:([a-zA-Z0-9_-]{1,57})$/, cancel);
   }
   bot.command('limits', claim, async (ctx) => {
-    ctx.delivery.progress('Checking limits');
+    // Staged replies flush together after the lookup. Send only its result.
     const result = await limits(ctx);
     ctx.delivery.result(result);
     ctx.delivery.reply(result.summary);
