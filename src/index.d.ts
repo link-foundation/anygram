@@ -269,6 +269,8 @@ export {
   strikethrough as s,
 };
 export interface RequestOptions {
+  /** Resolve public peer names afresh and check the returned entity before use. */
+  verifyUsername?: boolean;
   signal?: AbortSignal;
   timeout?: number;
   dc?: number;

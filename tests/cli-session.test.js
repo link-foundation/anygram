@@ -312,6 +312,48 @@ const nativeUser = (methods) => () => ({
   withConnection: (task) => task({ getMe: async () => signedIn, ...methods }),
 });
 
+it('checks a reassigned public name before selecting the history peer', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const calls = [];
+    const channel = {
+      _: 'channel',
+      id: 9n,
+      username: 'target',
+      access_hash: 11n,
+    };
+    const peer = { _: 'peerChannel', channel_id: channel.id };
+    let chats = [];
+    const rpc = new RpcOperations(async ({ method, params }) => {
+      calls.push(method);
+      if (method === 'contacts.resolveUsername') {
+        assert.equal(params.username, 'target');
+        return { _: 'contacts.resolvedPeer', peer, users: [], chats };
+      }
+      assert.equal(method, 'messages.getHistory');
+      assert.deepEqual(params.peer, {
+        _: 'inputPeerChannel',
+        channel_id: 9n,
+        access_hash: 11n,
+      });
+      return { _: 'messages.messages', messages: [], users: [], chats };
+    });
+    rpc.getMe = async () => signedIn;
+    rpc.remember([{ _: 'user', id: 9n, username: 'target', access_hash: 10n }]);
+    const history = () =>
+      run(['history', '--chat', '@target'], undefined, () => ({
+        withConnection: (task) => task(rpc),
+      }));
+    await assert.rejects(history(), { type: 'MESSAGE_MISMATCH' });
+    chats = [channel];
+    await history();
+    assert.deepEqual(calls, [
+      'contacts.resolveUsername',
+      'contacts.resolveUsername',
+      'messages.getHistory',
+    ]);
+  }));
+
 it('checks resolved user lookup IDs, kinds and active names before output', () =>
   setup(async ({ run }) => {
     await run(importArgs, input(session.save()));

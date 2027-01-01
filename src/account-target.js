@@ -28,9 +28,50 @@ function dialogPeer(id) {
   throw new RangeError('Unsupported dialog ID');
 }
 
+export function checkLookup(entity, peer, chat) {
+  requireMatch(
+    ['user', 'chat', 'channel'].includes(entity?._) &&
+      entity.id !== undefined &&
+      !entity.deleted &&
+      !entity.deactivated &&
+      samePeer(entity, peer)
+  );
+  if (chat.startsWith('@')) {
+    const name = chat.slice(1).toLowerCase();
+    const matches = (value) =>
+      typeof value === 'string' && value.toLowerCase() === name;
+    requireMatch(
+      matches(entity.username) ||
+        (Array.isArray(entity.usernames) &&
+          entity.usernames.some(
+            (row) =>
+              row?._ === 'username' &&
+              row.active === true &&
+              matches(row.username)
+          ))
+    );
+  }
+}
+
+// A public name can change owners between two calls. Use one RPC response
+// for both the peer reference and the entity that supplies its access hash.
+export function usernameEntity(result, username) {
+  const { peer, users, chats } = result ?? {};
+  const user = peer?._ === 'peerUser';
+  requireMatch(user || peer?._ === 'peerChannel');
+  const rows = user ? users : chats;
+  requireMatch(Array.isArray(rows));
+  const matches = rows.filter((row) => samePeer(row, peer));
+  requireMatch(matches.length === 1);
+  const [entity] = matches;
+  requireMatch(positive(String(entity.id)));
+  checkLookup(entity, peer, `@${username}`);
+  return entity;
+}
+
 export async function resolve(client, chat, me, signal) {
   if (chat.startsWith('@')) {
-    return client.getInputEntity(chat, { signal });
+    return client.getInputEntity(chat, { signal, verifyUsername: true });
   }
   if (chat === String(me.id)) {
     return { _: 'inputPeerSelf' };

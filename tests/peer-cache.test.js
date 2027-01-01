@@ -335,3 +335,42 @@ for (const [type, operation, method] of [
     );
   });
 }
+
+it('verifies a reassigned username against one fresh peer before trusting it', async () => {
+  const name = 'example';
+  const previous = { ...fullUser, username: name };
+  const channel = { _: 'channel', id: 21n, access_hash: 24n, username: name };
+  const peer = { _: 'peerChannel', channel_id: 21n };
+  const calls = [];
+  let chats = [channel];
+  const ops = new RpcOperations(async ({ method, params }) => {
+    calls.push(method);
+    assert.equal(params.username, name);
+    return {
+      _: 'contacts.resolvedPeer',
+      peer,
+      chats,
+      users: [{ ...previous, username: 'before' }],
+    };
+  });
+  ops.remember([previous]);
+  assert.equal((await ops.getInputEntity('@example')).user_id, 21n);
+  assert.deepEqual(calls, []);
+  const fresh = () => ops.getInputEntity('@Example', { verifyUsername: true });
+  const input = { _: 'inputPeerChannel', channel_id: 21n, access_hash: 24n };
+  assert.deepEqual(await fresh(), input);
+  const alias = { _: 'username', active: true, username: name };
+  const renamed = { ...channel, username: 'different' };
+  chats = [{ ...renamed, usernames: [alias] }];
+  assert.deepEqual(await fresh(), input);
+  for (chats of [
+    [],
+    [renamed],
+    [channel, channel],
+    [{ ...channel, id: 22n }],
+    [{ ...renamed, usernames: [{ ...alias, active: false }] }],
+  ]) {
+    await assert.rejects(fresh(), { type: 'MESSAGE_MISMATCH' });
+  }
+  assert.deepEqual(calls, Array(7).fill('contacts.resolveUsername'));
+});

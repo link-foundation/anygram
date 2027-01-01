@@ -5,6 +5,7 @@ import { serverMessageId } from '../portable.js';
 import { samePeer } from '../account-message-id.js';
 import {
   requireMatch,
+  checkLookup,
   resolve,
   identity,
   matchesMessage,
@@ -123,31 +124,6 @@ async function history(client, o, chat, peer, signal) {
     checkHistoryRow(row, peer);
   }
   return result;
-}
-
-function checkLookup(entity, peer, chat) {
-  requireMatch(
-    ['user', 'chat', 'channel'].includes(entity?._) &&
-      entity.id !== undefined &&
-      !entity.deleted &&
-      !entity.deactivated &&
-      samePeer(entity, peer)
-  );
-  if (chat.startsWith('@')) {
-    const name = chat.slice(1).toLowerCase();
-    const matches = (value) =>
-      typeof value === 'string' && value.toLowerCase() === name;
-    requireMatch(
-      matches(entity.username) ||
-        (Array.isArray(entity.usernames) &&
-          entity.usernames.some(
-            (row) =>
-              row?._ === 'username' &&
-              row.active === true &&
-              matches(row.username)
-          ))
-    );
-  }
 }
 
 export async function userAction(client, o, me, signal, act) {

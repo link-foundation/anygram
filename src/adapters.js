@@ -107,6 +107,8 @@ function useCanonical(style, client, method, operation, args, fileOptions) {
   return (
     style !== 'gramjs' ||
     canonicalOperations.has(operation) ||
+    (['getEntity', 'getInputEntity', 'resolvePeer'].includes(operation) &&
+      args[1]?.verifyUsername === true) ||
     (['getMessages', 'getInputEntity'].includes(operation) &&
       args[1]?.untilEmpty === true) ||
     typeof client[method] !== 'function' ||

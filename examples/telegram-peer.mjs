@@ -26,7 +26,11 @@ function signed(input) {
 
 async function resolve(client, text, signal) {
   try {
-    return await client.getInputEntity(text, { signal, untilEmpty: true });
+    return await client.getInputEntity(text, {
+      signal,
+      untilEmpty: true,
+      verifyUsername: true,
+    });
   } catch (error) {
     if (error?.type !== 'PEER_NOT_FOUND' || !identifier(text)) {
       throw error;

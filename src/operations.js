@@ -1,5 +1,6 @@
 import { TelegramError } from './errors.js';
 import { canonicalValue, objectRequest, requestOf } from './requests.js';
+import { usernameEntity } from './account-target.js';
 import { MediaOperations } from './media.js';
 import { randomId } from './random.js';
 import { mtprotoTextParams } from './formatting.js';
@@ -349,6 +350,18 @@ export class RpcOperations extends MediaOperations {
 
   async resolveUsername(username, options) {
     username = username.toLowerCase();
+    if (options?.verifyUsername === true) {
+      options.signal?.throwIfAborted();
+      const request = requestOf('contacts.resolveUsername', { username });
+      const result = normalize(await this.invoke(request, options));
+      options.signal?.throwIfAborted();
+      const entity = usernameEntity(result, username);
+      const input = this.inputPeer(entity);
+      // The matched name may be an active secondary alias of its new owner.
+      this.peers.delete(`@${username}`);
+      this.remember([entity]);
+      return input;
+    }
     const cached = this.peers.get(`@${username}`);
     if (cached && !hasMinAccessHash(cached)) {
       return this.inputPeer(cached);
