@@ -102,6 +102,24 @@ try {
   const output = JSON.parse(doctor.stdout);
   assert.equal(output.backend, 'native');
   assert.equal(output.node, process.version);
+  // No development SDK is present. A silent native fallback would make
+  // this local-only command succeed. Never attempt a live request here.
+  await writeFile(
+    join(cwd, 'probe.lino'),
+    'anygram\n  account probe\n  role bot\n  backend gramio\n',
+    { mode: 0o600 }
+  );
+  await assert.rejects(
+    run(binary, ['limits', '--account', 'probe', '--backend', 'gramio'], {
+      cwd,
+      env: {
+        PATH: process.env.PATH,
+        ANYGRAM_HOME: cwd,
+        ANYGRAM_PROBE_TOKEN: '1:fixture',
+      },
+    }),
+    { code: 1, stdout: '', stderr: '{"error":"request-failed"}\n' }
+  );
   console.log(name, version, artifact.integrity, output);
   await install(3, baseline);
 } finally {

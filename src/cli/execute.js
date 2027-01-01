@@ -1,3 +1,4 @@
+import { botSdkNames } from '../factory.js';
 import { checkedBotMethods } from '../bot-checked.js';
 import { listen, outputRows } from './stream.js';
 import { userAction } from './user-peer.js';
@@ -51,7 +52,8 @@ function applyProfile(o, profile, emit) {
   o.identity = profile.identity;
   if (o.stream) {
     requireOption(
-      profile.backend === 'native' && (o.dryRun || typeof emit === 'function')
+      (profile.backend === 'native' || botSdkNames.includes(profile.backend)) &&
+        (o.dryRun || typeof emit === 'function')
     );
     requireOption(o.batches === undefined || o.identity);
     o.emit = emit;
@@ -200,18 +202,25 @@ async function execute({ o, env, stdin, signal, sessionStore, create, key }) {
   if (['auth import', 'auth export', 'auth logout'].includes(o.command)) {
     return sessionCommand(o, sessionStore, stdin, signal);
   }
+  const backend = o.backend ?? 'native';
   const base = {
-    backend: 'native',
+    backend,
     durability: {
       directory: join(sessionStore.path, '..', 'journal'),
       account: `${o.role}/${o.account}`,
-      backend: 'native',
+      backend,
     },
   };
   const local = ['limits', 'journal'].includes(o.command);
   if (o.role === 'bot') {
     requireOption(token);
-    const client = await create({ ...base, token });
+    const client = await create({
+      ...base,
+      token,
+      ...(botSdkNames.includes(backend)
+        ? { native: false, libraries: [backend] }
+        : {}),
+    });
     if (o.command === 'whoami') {
       return checkIdentity(client, o, signal);
     }
@@ -272,7 +281,7 @@ const webOnly = (name) =>
 
 function checkRoute(profile, o) {
   requireOption((o.backend ?? 'native') === profile.backend);
-  if (profile.backend === 'native') {
+  if (profile.backend === 'native' || botSdkNames.includes(profile.backend)) {
     requireOption(
       o.topic === undefined && o.key === undefined && !webOnly(o.command)
     );
@@ -306,14 +315,22 @@ function describe(o) {
       },
     };
   }
-  const web = backend !== 'native';
+  const sdk = botSdkNames.includes(backend);
+  const web = !sdk && backend !== 'native';
   return {
     version: 1,
     backend,
     commands: Object.fromEntries(
-      Object.entries(commands).filter(([name]) =>
-        web ? webOperations.includes(name) : !webOnly(name)
-      )
+      Object.entries(commands)
+        .filter(([name, [role]]) => {
+          if (web) {
+            return webOperations.includes(name);
+          }
+          return !webOnly(name) && (!sdk || ['bot', 'both'].includes(role));
+        })
+        .map(([name, spec]) =>
+          sdk ? [name, ['bot', ...spec.slice(1)]] : [name, spec]
+        )
     ),
   };
 }

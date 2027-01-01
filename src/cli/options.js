@@ -1,8 +1,10 @@
+import { botSdkNames } from '../factory.js';
 import { identifier, positive } from '../telegram-id.js';
 import { serverMessageId, validBotId } from '../portable.js';
 import { makeConfig } from 'lino-arguments';
 import { checkDocument, Parser } from 'links-notation';
 
+const backends = ['native', 'web-a', 'web-k', ...botSdkNames];
 const strings = [
   'allowed-updates',
   'batches',
@@ -129,9 +131,7 @@ export function argumentsOf(args) {
   const format = parsed.format ?? 'lino';
   requireOption(['lino', 'json'].includes(format));
   requireOption(!parsed.write || !parsed.dryRun);
-  requireOption(
-    ['native', 'web-a', 'web-k'].includes(parsed.backend ?? 'native')
-  );
+  requireOption(backends.includes(parsed.backend ?? 'native'));
   if (role === 'offline') {
     offlineOptions(parsed, supplied, required);
   } else if (role !== 'any') {
@@ -244,7 +244,8 @@ export function profileTree(text) {
     profile[key] = value;
   }
   requireOption(
-    ['native', 'web-a', 'web-k'].includes(profile.backend) &&
+    backends.includes(profile.backend) &&
+      (!botSdkNames.includes(profile.backend) || profile.role === 'bot') &&
       ['json', 'lino'].includes(profile.format ?? 'lino')
   );
   if (profile.identity !== undefined) {

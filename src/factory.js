@@ -52,6 +52,8 @@ const botLibraries = {
   'node-telegram-bot-api': () => import('node-telegram-bot-api'),
 };
 
+export const botSdkNames = Object.freeze(Object.keys(botLibraries));
+
 function botConfig(name, options) {
   if (name === 'gramio') {
     return gramioOptions(options);
