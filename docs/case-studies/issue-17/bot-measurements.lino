@@ -1,3 +1,18 @@
+study 1 eac10b7 bot-api javascript bot getMe simulated contracts/bot-wire.json
+  versions grammy 1.46.0 telegraf 4.16.3 node-telegram-bot-api 2.1.0 wrappergram 2.1.0 gramio 0.15.3
+  comparison getMe loopback v26.15.1 20
+  fields backend mode p50Ms p95Ms peakKiB calls virtualWaitMs nextRequestMs
+  measurement native anygram 0.490 1.100 111128 23 7000 0.581
+  measurement gramio original 0.395 1.062 152784 23 0 0.307
+  measurement gramio anygram 0.536 1.006 177828 23 7000 0.555
+  measurement wrappergram original 0.462 0.871 82492 23 0 0.235
+  measurement wrappergram anygram 0.486 0.963 110072 23 7000 0.488
+  measurement grammy original 0.308 0.576 73124 23 0 0.210
+  measurement grammy anygram 0.316 0.695 103008 23 7000 0.388
+  measurement telegraf original 0.293 0.666 73552 23 0 0.247
+  measurement telegraf anygram 0.372 0.685 102972 23 7000 0.406
+  measurement node-telegram-bot-api original 0.347 1.008 83700 23 0 0.234
+  measurement node-telegram-bot-api anygram 0.500 1.003 111032 23 7000 0.510
 study 1 bdec677 bot-api javascript bot getMe simulated contracts/bot-wire.json
   versions grammy 1.46.0 telegraf 4.16.3 node-telegram-bot-api 2.1.0 wrappergram 2.1.0
   comparison getMe loopback v26.15.1 20
