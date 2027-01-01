@@ -97,3 +97,12 @@ export function validEditTarget(inline, chat, message) {
 export function validMessageBatchSize(size) {
   return size >= 1 && size <= 100;
 }
+
+export function validReplyTarget(expected, observed, created, sameChat) {
+  return (
+    expected > 0 &&
+    expected <= 2147483647 &&
+    observed === expected &&
+    (sameChat === 0 || (sameChat === 1 && created !== expected))
+  );
+}

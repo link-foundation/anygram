@@ -9,6 +9,7 @@ from .portable import (
     valid_bot_result,
     valid_edit_target,
     valid_message_batch_size,
+    valid_reply_target,
 )
 
 
@@ -179,6 +180,43 @@ def _edited(item: dict[str, Any], params: dict[str, Any]) -> bool:
     return True
 
 
+def _reply(item: dict[str, Any], reply: Any) -> bool:
+    if reply is None:
+        return True
+    if not isinstance(reply, dict) or type(reply.get("message_id")) is not int:
+        return False
+    local = item.get("reply_to_message")
+    external = item.get("external_reply")
+    original = external if local is None else local
+    if original is None:
+        return reply.get("allow_sending_without_reply") is True and server_message_id(
+            reply["message_id"]
+        )
+    peer = item["chat"]["id"]
+    target = reply.get("chat_id")
+    if not isinstance(original, dict) or not _matches_chat(
+        original.get("chat"), peer if target is None else target
+    ):
+        return False
+    same = peer == original["chat"]["id"]
+    if local is not None and (
+        external is not None
+        or not same
+        or (
+            local.get("message_thread_id") is not None
+            and local["message_thread_id"] != item.get("message_thread_id")
+        )
+    ):
+        return False
+    for key in ("checklist_task_id", "poll_option_id"):
+        expected, received = reply.get(key), item.get("reply_to_" + key)
+        if type(expected) is not type(received) or expected != received:
+            return False
+    return type(original.get("message_id")) is int and valid_reply_target(
+        reply["message_id"], original["message_id"], item["message_id"], int(same)
+    )
+
+
 def _matches(item: dict[str, Any], params: dict[str, Any], text: bool) -> bool:
     if not _peer(item, params):
         return False
@@ -195,6 +233,8 @@ def _matches(item: dict[str, Any], params: dict[str, Any], text: bool) -> bool:
     if type(item.get("message_id")) is not int or not server_message_id(
         item["message_id"]
     ):
+        return False
+    if not _reply(item, params.get("reply_parameters")):
         return False
     if text:
         return isinstance(item.get("text"), str) and (
@@ -280,7 +320,12 @@ class Checked:
             or not all(isinstance(row, dict) for row in media)
         ):
             raise ValueError("Expected two to ten album items")
-        result = await self._send(name, params.copy())
+        outbound = params.copy()
+        reply = params.get("reply_parameters")
+        if isinstance(reply, dict):
+            params["reply_parameters"] = reply.copy()
+            outbound["reply_parameters"] = reply.copy()
+        result = await self._send(name, outbound)
         if (
             not valid_bot_result(expected, _kind(result))
             or not _lookup(name, params, result)

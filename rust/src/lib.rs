@@ -162,8 +162,53 @@ fn sent(params: &Value, item: Value, text: bool) -> Result<Value, Error> {
     Ok(item)
 }
 
+fn check_reply(reply: &Value, item: &Value) -> Result<(), Error> {
+    if reply.is_null() {
+        return Ok(());
+    }
+    let local = &item["reply_to_message"];
+    let external = &item["external_reply"];
+    let original = if local.is_null() { external } else { local };
+    if original.is_null()
+        && reply["allow_sending_without_reply"] == true
+        && reply["message_id"]
+            .as_i64()
+            .is_some_and(portable::server_message_id)
+    {
+        return Ok(());
+    }
+    let peer = &item["chat"]["id"];
+    let target = reply
+        .get("chat_id")
+        .filter(|id| !id.is_null())
+        .unwrap_or(peer);
+    check_peer(target, &original["chat"], false)?;
+    let same = original["chat"]["id"] == *peer;
+    if !local.is_null()
+        && (!external.is_null()
+            || !same
+            || (!local["message_thread_id"].is_null()
+                && local["message_thread_id"] != item["message_thread_id"]))
+    {
+        return Err(Error::Response);
+    }
+    let message_id = |m: &Value| m["message_id"].as_i64().ok_or(Error::Response);
+    if !portable::valid_reply_target(
+        message_id(reply)?,
+        message_id(original)?,
+        message_id(item)?,
+        i64::from(same),
+    ) || reply["checklist_task_id"] != item["reply_to_checklist_task_id"]
+        || reply["poll_option_id"] != item["reply_to_poll_option_id"]
+    {
+        return Err(Error::Response);
+    }
+    Ok(())
+}
+
 fn verify_sent(params: &Value, item: &Value, content: &Value, text: bool) -> Result<(), Error> {
     check_chat(params, item)?;
+    check_reply(&params["reply_parameters"], item)?;
     let formatted = content["parse_mode"]
         .as_str()
         .is_some_and(|mode| !mode.is_empty());

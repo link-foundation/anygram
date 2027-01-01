@@ -9,16 +9,6 @@ function requireReceipt(valid) {
   }
 }
 
-function checkReply(result, target) {
-  const original = result.reply_to_message;
-  requireReceipt(
-    original?.message_id === target &&
-      original.chat?.id === result.chat.id &&
-      result.message_id !== target &&
-      !result.external_reply
-  );
-}
-
 export function botReceipt({ command, chat, text, message }, result) {
   const params = { chat_id: chat, text };
   if (command === 'delete') {
@@ -33,11 +23,14 @@ export function botReceipt({ command, chat, text, message }, result) {
         file.file_unique_id
     );
   } else if (['send', 'reply', 'edit'].includes(command)) {
+    if (command === 'reply') {
+      params.reply_parameters = { message_id: message };
+    }
     checkSentMessage(result, params);
     if (command === 'edit') {
       requireReceipt(result.message_id === message);
     } else if (command === 'reply') {
-      checkReply(result, message);
+      requireReceipt(result.reply_to_message && !result.external_reply);
     } else {
       requireReceipt(!result.reply_to_message && !result.external_reply);
     }

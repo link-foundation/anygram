@@ -149,7 +149,7 @@ function parameters(params, required) {
   if (!record(params)) {
     throw new TypeError('Expected Bot API named parameters');
   }
-  const payload = { ...params };
+  const payload = requestCopy(params);
   for (const key of required) {
     if (
       !Object.hasOwn(payload, key) ||
@@ -160,6 +160,16 @@ function parameters(params, required) {
     }
   }
   return payload;
+}
+
+// A delegated SDK can modify its arguments. Keep the pre-send evidence
+// separate from both the caller's object and the outbound reply fields.
+function requestCopy(payload) {
+  const copy = { ...payload };
+  if (record(copy.reply_parameters)) {
+    copy.reply_parameters = { ...copy.reply_parameters };
+  }
+  return copy;
 }
 
 function requireAlbum(media) {
@@ -186,7 +196,11 @@ for (const binding of bindings) {
     if (album) {
       requireAlbum(payload.media);
     }
-    const result = await transports.get(this)(name, { ...payload }, options);
+    const result = await transports.get(this)(
+      name,
+      requestCopy(payload),
+      options
+    );
     if (
       !validBotResult(edit || Number(kind), resultKind(result)) ||
       !validEvidence(name, payload, result) ||

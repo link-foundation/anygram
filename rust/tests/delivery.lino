@@ -109,3 +109,12 @@ contract 1
   validMessageBatchSize 1 true
   validMessageBatchSize 100 true
   validMessageBatchSize 101 false
+  validReplyTarget 4 4 7 1 true
+  validReplyTarget 4 3 7 1 false
+  validReplyTarget 4 4 4 1 false
+  validReplyTarget 4 4 4 0 true
+  validReplyTarget 0 0 7 0 false
+  validReplyTarget -1 -1 7 1 false
+  validReplyTarget 2147483647 2147483647 7 0 true
+  validReplyTarget 2147483648 2147483648 7 0 false
+  validReplyTarget 4 4 7 2 false

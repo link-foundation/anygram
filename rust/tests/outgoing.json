@@ -626,5 +626,99 @@
     { "chat_id": 1, "from_chat_id": 2, "message_ids": ["4"] },
     null,
     "invalid"
+  ],
+  [
+    "sendPhoto",
+    {
+      "chat_id": 1,
+      "photo": "file",
+      "caption": "hello",
+      "reply_parameters": { "message_id": 4 }
+    },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "caption": "hello",
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+    },
+    "ok"
+  ],
+  [
+    "sendPhoto",
+    {
+      "chat_id": 1,
+      "photo": "file",
+      "caption": "hello",
+      "reply_parameters": { "message_id": 4 }
+    },
+    {
+      "chat": { "id": 1 },
+      "message_id": 7,
+      "caption": "hello",
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    "uncertain"
+  ],
+  [
+    "sendMediaGroup",
+    {
+      "chat_id": 1,
+      "media": [
+        { "type": "photo", "media": "a", "caption": "hello" },
+        { "type": "photo", "media": "b" }
+      ],
+      "reply_parameters": { "message_id": 4 }
+    },
+    [
+      {
+        "chat": { "id": 1 },
+        "media_group_id": "a",
+        "message_id": 1,
+        "caption": "hello",
+        "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+      },
+      {
+        "chat": { "id": 1 },
+        "media_group_id": "a",
+        "message_id": 2,
+        "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+      }
+    ],
+    "ok"
+  ],
+  [
+    "sendMediaGroup",
+    {
+      "chat_id": 1,
+      "media": [
+        { "type": "photo", "media": "a", "caption": "hello" },
+        { "type": "photo", "media": "b" }
+      ],
+      "reply_parameters": { "message_id": 4 }
+    },
+    [
+      {
+        "chat": { "id": 1 },
+        "media_group_id": "a",
+        "message_id": 1,
+        "caption": "hello",
+        "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+      },
+      {
+        "chat": { "id": 1 },
+        "media_group_id": "a",
+        "message_id": 2,
+        "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+        "external_reply": {
+          "chat": { "id": 2, "username": "other" },
+          "message_id": 4
+        }
+      }
+    ],
+    "uncertain"
   ]
 ]

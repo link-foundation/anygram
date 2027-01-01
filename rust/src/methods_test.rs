@@ -341,7 +341,7 @@ async fn checked_sends() {
 async fn sends(sdk: bool) {
     let rows: Vec<(Value, Value, bool)> =
         serde_json::from_str(include_str!("../tests/send.json")).unwrap();
-    assert_eq!(rows.len(), 15);
+    assert_eq!(rows.len(), 35);
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let mut bot = Client::at(&listener, sdk);
     let cases = rows.clone();
@@ -387,7 +387,7 @@ async fn edits(sdk: bool) {
     assert_eq!(rows.len(), 22);
     let outgoing: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/outgoing.json")).unwrap();
-    assert_eq!(outgoing.len(), 74);
+    assert_eq!(outgoing.len(), 78);
     let lookups: Vec<(String, Value, Value, String)> =
         serde_json::from_str(include_str!("../tests/lookup.json")).unwrap();
     assert_eq!(lookups.len(), 19);

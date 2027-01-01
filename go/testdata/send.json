@@ -105,5 +105,283 @@
     },
     { "message_id": 0, "text": "a" },
     true
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+    },
+    true
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    { "chat": { "id": 1 }, "text": "a", "message_id": 7 },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 3 }
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 2 }, "message_id": 4 }
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 7 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 7 }
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    false
+  ],
+  [
+    { "chat_id": 1, "text": "a", "reply_parameters": { "message_id": 4 } },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "chat_id": 2 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "chat_id": "@Other" }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "chat_id": 3 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "chat_id": 2 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "chat_id": 2, "message_id": 7 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": { "chat": { "id": 2 }, "message_id": 7 }
+    },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": {
+        "message_id": 4,
+        "allow_sending_without_reply": true
+      }
+    },
+    { "chat": { "id": 1 }, "text": "a", "message_id": 7 },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": {
+        "message_id": 4,
+        "allow_sending_without_reply": true
+      }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": {
+        "chat": { "id": 2, "username": "other" },
+        "message_id": 4
+      }
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "checklist_task_id": 5 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+      "reply_to_checklist_task_id": 5
+    },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "checklist_task_id": 5 }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+      "reply_to_checklist_task_id": 6
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "poll_option_id": "x" }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 },
+      "reply_to_poll_option_id": "x"
+    },
+    true
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4, "poll_option_id": "x" }
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": { "chat": { "id": 1 }, "message_id": 4 }
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4 },
+      "message_thread_id": 9
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "reply_to_message": {
+        "chat": { "id": 1 },
+        "message_id": 4,
+        "message_thread_id": 8
+      },
+      "message_thread_id": 9
+    },
+    false
+  ],
+  [
+    {
+      "chat_id": 1,
+      "text": "a",
+      "reply_parameters": { "message_id": 4 },
+      "message_thread_id": 9
+    },
+    {
+      "chat": { "id": 1 },
+      "text": "a",
+      "message_id": 7,
+      "external_reply": { "chat": { "id": 1 }, "message_id": 4 },
+      "message_thread_id": 9
+    },
+    true
   ]
 ]

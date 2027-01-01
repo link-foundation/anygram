@@ -90,3 +90,7 @@ pub fn valid_edit_target(inline: i64, chat: i64, message: i64) -> bool {
 pub fn valid_message_batch_size(size: i64) -> bool {
     return size >= 1 && size <= 100;
 }
+
+pub fn valid_reply_target(expected: i64, observed: i64, created: i64, same_chat: i64) -> bool {
+    return expected > 0 && expected <= 2147483647 && observed == expected && (same_chat == 0 || (same_chat == 1 && created != expected));
+}

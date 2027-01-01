@@ -251,7 +251,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         cases = json.loads(
             (Path(__file__).parents[1] / "contracts/send.json").read_text()
         )
-        self.assertEqual(len(cases), 15)
+        self.assertEqual(len(cases), 35)
         with self.assertRaises(ValueError):
             await methods.send_message(text="a")
         for params, wire.result, valid in cases:
@@ -267,7 +267,7 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         outgoing = json.loads(
             (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
         )
-        self.assertEqual(len(outgoing), 74)
+        self.assertEqual(len(outgoing), 78)
         edits.extend(outgoing)
         edits.extend(lookups)
         for name, params, wire.result, status in edits:

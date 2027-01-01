@@ -38,6 +38,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "validBotResult": portable.valid_bot_result,
             "validAlbumSize": portable.valid_album_size,
             "validMessageBatchSize": portable.valid_message_batch_size,
+            "validReplyTarget": portable.valid_reply_target,
             "validEditTarget": portable.valid_edit_target,
             "validProviderFailure": portable.valid_provider_failure,
             "nextOffset": portable.next_offset,
@@ -49,6 +50,25 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         ):
             name, *args, expected = row.split()
             self.assertEqual(methods[name](*map(int, args)), json.loads(expected))
+
+    async def test_reply_target_is_stable(self):
+        from anygram._methods import Methods
+
+        async def send(method, params):
+            params["reply_parameters"]["message_id"] = 3
+            return {
+                "message_id": 7,
+                "text": "a",
+                "chat": {"id": 1},
+                "reply_to_message": {"message_id": 3, "chat": {"id": 1}},
+            }
+
+        reply = {"message_id": 4}
+        with self.assertRaises(TelegramError):
+            await Methods(send).send_message(
+                chat_id=1, text="a", reply_parameters=reply
+            )
+        self.assertEqual(reply["message_id"], 4)
 
     async def test_wire_integers(self):
         payloads = [
@@ -212,7 +232,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             cases = json.loads(
                 (Path(__file__).parents[1] / "contracts/send.json").read_text()
             )
-            self.assertEqual(len(cases), 15)
+            self.assertEqual(len(cases), 35)
             with self.assertRaises(ValueError):
                 await bot.methods.send_message(text="a")
             for params, response, valid in cases:
@@ -229,7 +249,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             outgoing = json.loads(
                 (Path(__file__).parents[1] / "contracts/outgoing.json").read_text()
             )
-            self.assertEqual(len(outgoing), 74)
+            self.assertEqual(len(outgoing), 78)
             edits.extend(outgoing)
             edits.extend(lookups)
             for name, params, response, status in edits:

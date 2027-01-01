@@ -89,3 +89,7 @@ def valid_edit_target(inline, chat, message):
 
 def valid_message_batch_size(size):
     return size >= 1 and size <= 100
+
+
+def valid_reply_target(expected, observed, created, same_chat):
+    return expected > 0 and expected <= 2147483647 and observed == expected and (same_chat == 0 or (same_chat == 1 and created != expected))

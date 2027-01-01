@@ -184,7 +184,7 @@ it('uploads opaque bytes through named calls and nested media references', async
 
 it('checks addressed sendMessage receipts across named call styles', async () => {
   const rows = JSON.parse(await readFile('contracts/send.json', 'utf8'));
-  assert.equal(rows.length, 15);
+  assert.equal(rows.length, 35);
   for (const [params, result, valid] of rows) {
     const native = new BotApi({
       token: '1:fixture',
@@ -213,7 +213,7 @@ it('binds edits and outgoing messages to the requested destination', async () =>
   const outgoing = JSON.parse(
     await readFile('contracts/outgoing.json', 'utf8')
   );
-  assert.equal(outgoing.length, 74);
+  assert.equal(outgoing.length, 78);
   const lookups = JSON.parse(await readFile('contracts/lookup.json', 'utf8'));
   assert.equal(lookups.length, 19);
   const mutations = JSON.parse(
@@ -245,4 +245,27 @@ it('binds edits and outgoing messages to the requested destination', async () =>
     }
     assert.equal(calls, status === 'invalid' ? 0 : 1, name);
   }
+});
+
+it('keeps the requested reply target when a transport mutates its copy', async () => {
+  const reply = { message_id: 4 };
+  const api = botApi(
+    {
+      callApi: async (_, params) => {
+        params.reply_parameters.message_id = 3;
+        return {
+          message_id: 7,
+          text: 'a',
+          chat: { id: 1 },
+          reply_to_message: { message_id: 3, chat: { id: 1 } },
+        };
+      },
+    },
+    'grammy'
+  );
+  await assert.rejects(
+    api.methods.sendMessage({ chat_id: 1, text: 'a', reply_parameters: reply }),
+    { type: 'INVALID_RESPONSE' }
+  );
+  assert.equal(reply.message_id, 4);
 });

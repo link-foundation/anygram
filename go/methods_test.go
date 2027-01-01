@@ -235,7 +235,7 @@ func TestNamedSend(t *testing.T) {
 		t.Fatal(err)
 	}
 	var rows [][]json.RawMessage
-	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 15 {
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 35 {
 		t.Fatal(err, len(rows))
 	}
 	for _, b := range []backend{native, "go-telegram", "gotgbot", "go-tg", "telego", "tgbotapi"} {
@@ -280,7 +280,7 @@ func TestNamedEdit(t *testing.T) {
 	}
 	data, err = os.ReadFile("testdata/outgoing.json")
 	var outgoing [][]json.RawMessage
-	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 74 {
+	if err != nil || json.Unmarshal(data, &outgoing) != nil || len(outgoing) != 78 {
 		t.Fatal(err, len(outgoing))
 	}
 	cases = append(cases, outgoing...)

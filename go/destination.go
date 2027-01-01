@@ -80,7 +80,8 @@ func matchesSent(item, fields, content messageFields, requireText bool) bool {
 	if !formatted && !requireText && !matchesContent(item, content, "caption") {
 		return false
 	}
-	return sameField(item["business_connection_id"], fields["business_connection_id"]) &&
+	return matchesReply(item, peer, id, fields["reply_parameters"]) &&
+		sameField(item["business_connection_id"], fields["business_connection_id"]) &&
 		sameField(item["message_thread_id"], fields["message_thread_id"]) &&
 		sameField(topic["topic_id"], fields["direct_messages_topic_id"])
 }
@@ -196,4 +197,42 @@ func completeTransfer(data json.RawMessage, count int) bool {
 		seen[id] = true
 	}
 	return len(seen) == count
+}
+
+func matchesReply(item, peer messageFields, created int64, raw json.RawMessage) bool {
+	if absent(raw) {
+		return true
+	}
+	var reply, original, chat messageFields
+	var expected, observed int64
+	if json.Unmarshal(raw, &reply) != nil || json.Unmarshal(reply["message_id"], &expected) != nil || !ServerMessageId(expected) {
+		return false
+	}
+	local, external := item["reply_to_message"], item["external_reply"]
+	source := local
+	if absent(local) {
+		if absent(external) {
+			return string(reply["allow_sending_without_reply"]) == "true"
+		}
+		source = external
+	}
+	target := reply["chat_id"]
+	if absent(target) {
+		target = peer["id"]
+	}
+	if json.Unmarshal(source, &original) != nil || json.Unmarshal(original["chat"], &chat) != nil || !matchesChat(chat, target) {
+		return false
+	}
+	var same int64
+	if sameField(chat["id"], peer["id"]) {
+		same = 1
+	}
+	thread := original["message_thread_id"]
+	if !absent(local) && (!absent(external) || same == 0 || (!absent(thread) && !sameField(thread, item["message_thread_id"]))) {
+		return false
+	}
+	return json.Unmarshal(original["message_id"], &observed) == nil &&
+		ValidReplyTarget(expected, observed, created, same) &&
+		sameField(reply["checklist_task_id"], item["reply_to_checklist_task_id"]) &&
+		sameField(reply["poll_option_id"], item["reply_to_poll_option_id"])
 }

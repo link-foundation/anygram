@@ -102,13 +102,13 @@ async function receipts(call) {
   }
   const sends = await corpus('send.json');
   const edits = await corpus('edit.json');
-  assert.equal(sends.length, 15);
+  assert.equal(sends.length, 35);
   assert.equal(edits.length, 22);
   for (const [params, result, valid] of sends) {
     await call('sendMessage', params, result, valid ? 'ok' : 'uncertain');
   }
   const outgoing = await corpus('outgoing.json');
-  assert.equal(outgoing.length, 74);
+  assert.equal(outgoing.length, 78);
   const lookups = JSON.parse(await readFile('contracts/lookup.json', 'utf8'));
   assert.equal(lookups.length, 19);
   const mutations = JSON.parse(

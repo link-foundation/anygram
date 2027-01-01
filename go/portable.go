@@ -92,3 +92,7 @@ func ValidEditTarget(inline int64, chat int64, message int64) bool {
 func ValidMessageBatchSize(size int64) bool {
 	return size >= 1 && size <= 100
 }
+
+func ValidReplyTarget(expected int64, observed int64, created int64, sameChat int64) bool {
+	return expected > 0 && expected <= 2147483647 && observed == expected && (sameChat == 0 || (sameChat == 1 && created != expected))
+}

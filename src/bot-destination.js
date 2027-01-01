@@ -2,6 +2,7 @@ import { TelegramError } from './errors.js';
 import {
   serverMessageId,
   validBotId,
+  validReplyTarget,
   validEditTarget,
   validMessageBatchSize,
 } from './portable.js';
@@ -42,6 +43,53 @@ export function matchesPeer(peer, id, aliases = false) {
   return peer.id === id || String(peer.id) === id;
 }
 
+// Telegram reports replies across chats or threads as ExternalReplyInfo.
+// Without both the original peer and ID the requested reply is unproven.
+function matchesReply(message, reply) {
+  if ((reply ?? null) === null) {
+    return true;
+  }
+  const local = message.reply_to_message;
+  const external = message.external_reply;
+  const original = local ?? external;
+  if (!validId(reply.message_id)) {
+    return false;
+  }
+  if ((original ?? null) === null) {
+    return reply.allow_sending_without_reply === true;
+  }
+  const same = original.chat?.id === message.chat.id;
+  return (
+    localReplyMatches(message, local, external, same) &&
+    matchesPeer(original.chat, reply.chat_id ?? message.chat.id) &&
+    validReplyTarget(
+      reply.message_id,
+      original.message_id,
+      message.message_id,
+      Number(same)
+    ) &&
+    matchesReplyDetail(message, reply)
+  );
+}
+
+function matchesReplyDetail(message, reply) {
+  return (
+    (reply.checklist_task_id ?? null) ===
+      (message.reply_to_checklist_task_id ?? null) &&
+    (reply.poll_option_id ?? null) === (message.reply_to_poll_option_id ?? null)
+  );
+}
+
+function localReplyMatches(message, local, external, same) {
+  return (
+    (local ?? null) === null ||
+    ((external ?? null) === null &&
+      same &&
+      ((local.message_thread_id ?? null) === null ||
+        local.message_thread_id === message.message_thread_id))
+  );
+}
+
 function matchesRoute(message, params) {
   return (
     (message.business_connection_id ?? null) ===
@@ -58,7 +106,8 @@ export function checkMessageRoute(message, params) {
     !matchesPeer(message?.chat, params.chat_id) ||
     !Number.isSafeInteger(message.message_id) ||
     !serverMessageId(message.message_id) ||
-    !matchesRoute(message, params)
+    !matchesRoute(message, params) ||
+    !matchesReply(message, params.reply_parameters)
   ) {
     throw new TelegramError('Unexpected message destination', {
       type: 'INVALID_RESPONSE',
