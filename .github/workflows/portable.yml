@@ -64,6 +64,7 @@ jobs:
           node scripts/generate-bot-bindings.mjs --check
           node scripts/translate-portable.mjs --check
           node experiments/portable-probe.mjs
+          python3 experiments/test-go-discovery.py
           node_modules/.bin/lino-check --rule duplicate-definition=error contracts/*.lino
           set -o pipefail
           node --no-experimental-webstorage --test --test-reporter=tap tests/archive.test.js tests/account-participants.test.js tests/telegram-greetings.test.js tests/telegram-history.test.js tests/telegram-session.test.js tests/telegram-contacts.test.js 2>&1 | tee "$RUNNER_TEMP/account.tap"

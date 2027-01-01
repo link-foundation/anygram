@@ -470,6 +470,54 @@ it('retains every registry search, its status and all returned package versions'
   assert.equal(expected.size, 0);
 });
 
+it('reconciles Go package results without conflating packages with modules', async () => {
+  const blocks = (await read(`${root}/go-packages.lino`))
+    .trim()
+    .split(/\r?\nquery /);
+  assert.match(
+    blocks.shift(),
+    /^packages 1 \d{4}-\d\d-\d\d "https:\/\/pkg\.go\.dev\/v1\/search"$/
+  );
+  const expected = [
+    'telegram',
+    ...topics,
+    ...topics.filter((t) => t.includes('-')).map((t) => t.replaceAll('-', ' ')),
+  ];
+  const packages = new Set();
+  const modules = new Set();
+  const parser = new Parser();
+  const fields = (line) => parser.parse(line.trim())[0].values.map((v) => v.id);
+  const counts = [];
+  for (const block of blocks) {
+    const [header, ...rows] = block.split(/\r?\n/);
+    const [term, status, total, pages, count] = fields(header);
+    assert.equal(term, expected.shift());
+    assert.equal(status, total === '1000' ? 'possible-window' : 'review');
+    assert.match(pages, /^[1-9]\d*$/);
+    assert.equal(count, total);
+    assert.equal(rows.length, Number(count));
+    counts.push(rows.length);
+    let previous = '';
+    for (const row of rows) {
+      const [type, path, module, version] = fields(row);
+      assert.equal(type, 'package');
+      assert.ok(path > previous, row);
+      assert.ok(path === module || path.startsWith(`${module}/`), row);
+      assert.match(version, /^v\d+\./);
+      packages.add(`${path}@${version}`);
+      modules.add(`${module}@${version}`);
+      previous = path;
+    }
+  }
+  assert.equal(expected.length, 0);
+  assert.deepEqual(
+    counts,
+    [1000, 44, 0, 802, 655, 0, 0, 0, 0, 0, 1000, 251, 248, 145, 60, 49, 22]
+  );
+  assert.equal(packages.size, 3410);
+  assert.equal(modules.size, 2085);
+});
+
 it('counts each bot method once and keeps unassessed competitors visible', async () => {
   const rows = (await read(`${root}/bot-coverage.lino`)).trim().split(/\r?\n/);
   const coverage = sourceRows(rows.join('\n'), 'coverage');
