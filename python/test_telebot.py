@@ -40,8 +40,9 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
         self.started = asyncio.Event()
 
         @asynccontextmanager
-        async def request(client, *, url, data, allow_redirects, **kwargs):
-            self.assertFalse(allow_redirects)
+        async def request(client, *, url, data, allow_redirects=None, **kwargs):
+            if allow_redirects is not None:
+                self.assertFalse(allow_redirects)
             self.assertFalse(client.closed)
             self.sent.append(
                 (url.rsplit("/", 1)[1], {m["name"]: v for m, _, v in data._fields})
@@ -77,6 +78,18 @@ class AdapterTest(unittest.IsolatedAsyncioTestCase):
         send = ("sendMessage", {"chat_id": str(CHAT), "text": "🙂"})
         get = ("getMe", {})
         self.assertEqual(self.sent, [send, send, send, get, send, get, get, get])
+
+    async def test_original_returns_mismatched_messages(self):
+        self.responses = [self.responses[2], self.responses[4]]
+        try:
+            first = await self.sdk.send_message(CHAT, "🙂")
+            self.assertEqual(first.chat.id, 1)
+            second = await self.sdk.send_message(CHAT, "🙂")
+            self.assertEqual(second.text, "different")
+        finally:
+            await self.sdk.close_session()
+            helper.session_manager.session = None
+        self.assertEqual(len(self.sent), 2)
 
     async def test_conflicting_http_status(self):
         bad = Response(502, WIRE[0])

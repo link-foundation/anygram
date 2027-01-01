@@ -50,15 +50,17 @@ study 1 532ad2e bot-api go bot getMe simulated contracts/bot-wire.json
   measurement go-tg anygram 8625 14125 10184 24 6042 false
   measurement telego original 3667 6917 10560 24 4625 false
   measurement telego anygram 6875 12208 10696 24 6750 false
-study 1 b40e768 bot-api python bot sendMessage simulated contracts/bot-wire.json
-  versions aiogram 3.34.0 python-telegram-bot 22.8 httpx 0.28.1
+study 1 38d6f93 bot-api python bot sendMessage simulated contracts/bot-wire.json
+  versions aiogram 3.34.0 python-telegram-bot 22.8 pyTelegramBotAPI 4.38.1 httpx 0.28.1
   comparison sendMessage synthetic-session python3.15.2 20
   fields backend mode p50Ns p95Ns peakKiB calls nextRequestNs acceptedWrongPeer
-  measurement native anygram 44333 56167 178096 25 44875 false
-  measurement aiogram original 20542 25667 178852 25 22542 true
-  measurement aiogram anygram 21166 29000 178784 25 22583 false
-  measurement ptb original 52625 65875 178100 25 54209 true
-  measurement ptb anygram 53125 92000 178096 25 55708 false
+  measurement native anygram 47875 76500 189732 25 48791 false
+  measurement aiogram original 19292 26083 189976 25 20458 true
+  measurement aiogram anygram 19583 24917 189988 25 21625 false
+  measurement ptb original 45958 56083 189728 25 47958 true
+  measurement ptb anygram 68500 80500 189724 25 76833 false
+  measurement telebot original 21917 33125 189736 25 22041 true
+  measurement telebot anygram 30875 44166 189732 25 30625 false
 study 1 987a149 bot-api rust bot sendMessage simulated contracts/bot-wire.json
   versions teloxide-core 0.13.0
   comparison sendMessage loopback linux 20
