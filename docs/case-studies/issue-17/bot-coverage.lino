@@ -45,7 +45,9 @@ coverage python aiogram/aiogram simulated 194 194 0 87 107 0 partial
 route python python-telegram-bot/python-telegram-bot python-telegram-bot 22.8 async delegated simulated getMe sendMessage checked-pair python/test_ptb.py
 route python python-telegram-bot/python-telegram-bot python-telegram-bot 22.8 named delegated simulated named-suite checked-named python/test_sdk_methods.py
 coverage python python-telegram-bot/python-telegram-bot simulated 194 194 0 87 107 0 partial
-coverage python eternnoir/pyTelegramBotAPI unassessed 0 194 194 0 194 0 unknown
+route python eternnoir/pyTelegramBotAPI pyTelegramBotAPI 4.38.1 async delegated simulated getMe sendMessage checked-pair python/test_telebot.py
+route python eternnoir/pyTelegramBotAPI pyTelegramBotAPI 4.38.1 named delegated simulated named-suite checked-named python/test_sdk_methods.py
+coverage python eternnoir/pyTelegramBotAPI simulated 194 194 0 87 107 0 partial
 coverage python timoniq/telegrinder unassessed 0 194 194 0 194 0 unknown
 coverage python Romashkaa/telekit unassessed 0 194 194 0 194 0 unknown
 coverage python nouzumoto/shingram unassessed 0 194 194 0 194 0 unknown

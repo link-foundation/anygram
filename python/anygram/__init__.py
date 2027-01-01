@@ -63,6 +63,10 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def _result(data: bytes | bytearray, status: int) -> Any:
+    return _envelope(data, status)["result"]
+
+
+def _envelope(data: bytes | bytearray, status: int) -> dict[str, Any]:
     try:
         value = json.loads(
             data.decode("utf-8"),
@@ -80,7 +84,7 @@ def _result(data: bytes | bytearray, status: int) -> Any:
         and "result" in value
         and "error_code" not in value
     ):
-        return value["result"]
+        return value
     params = value.get("parameters", {})
     if (
         value.get("ok") is not False

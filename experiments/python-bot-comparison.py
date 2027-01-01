@@ -5,12 +5,15 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from time import perf_counter_ns
+from unittest.mock import patch
 
 import aiogram
+import aiohttp
 import httpx
 import telegram
 from aiogram.client.session.base import BaseSession
@@ -18,6 +21,9 @@ from aiogram.exceptions import TelegramRetryAfter
 from anygram import Bot, TelegramError
 from anygram.aiogram import Aiogram
 from anygram.ptb import PythonTelegramBot
+from anygram.telebot import PyTelegramBot
+from telebot import asyncio_helper as helper  # type: ignore[import-untyped]
+from telebot.async_telebot import AsyncTeleBot  # type: ignore[import-untyped]
 from telegram.error import RetryAfter
 from telegram.request import BaseRequest
 
@@ -31,6 +37,8 @@ ROUTES = [
     ("aiogram", "anygram"),
     ("ptb", "original"),
     ("ptb", "anygram"),
+    ("telebot", "original"),
+    ("telebot", "anygram"),
 ]
 WIRE = json.loads(
     (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text(encoding="utf-8")
@@ -104,6 +112,44 @@ class PTBSession(BaseRequest):
         )
 
 
+class TeleBotResponse:
+    def __init__(self, status, body):
+        self.status = status
+        self.body = body
+        self.content = self
+
+    async def iter_chunked(self, size):
+        yield self.body
+
+    async def json(self, *, encoding):
+        return json.loads(self.body.decode(encoding))
+
+
+async def telebot_measure(exchange, mode):
+    @asynccontextmanager
+    async def request(client, *, url, data, **kwargs):
+        params = {field["name"]: value for field, _, value in data._fields}
+        chat = int(params["chat_id"]) if "chat_id" in params else None
+        yield TeleBotResponse(
+            *exchange.respond(url.rsplit("/", 1)[1], chat, params.get("text"))
+        )
+
+    sdk = AsyncTeleBot(TOKEN)
+    with patch.object(aiohttp.ClientSession, "request", request):
+        if mode == "original":
+            try:
+                assert (await sdk.get_me()).id == 1
+                return await measure(sdk, mode)
+            finally:
+                await sdk.close_session()
+                assert helper.session_manager.session.closed
+        async with PyTelegramBot(sdk) as bot:
+            assert (await bot.get_me()).id == 1
+            result = await measure(bot, mode)
+        assert helper.session_manager.session is None
+        return result
+
+
 async def measure(client, mode):
     async def send():
         message = await client.send_message(CHAT, TEXT)
@@ -124,6 +170,9 @@ async def measure(client, mode):
     except TelegramError as exc:
         assert mode == "anygram" and exc.retry_after_ms == 7000
         assert exc.reason(writing=True) == "flood"
+    except helper.ApiTelegramException as exc:
+        assert mode == "original" and exc.error_code == 429
+        assert exc.result_json["parameters"]["retry_after"] == 7
     except (TelegramRetryAfter, RetryAfter) as exc:
         assert mode == "original" and exc.retry_after in (7, timedelta(seconds=7))
     else:
@@ -156,6 +205,8 @@ async def run(backend, mode):
             assert (await client.get_me()).id == 1
             result = await measure(client, mode)
         assert session.closed
+    elif backend == "telebot":
+        result = await telebot_measure(exchange, mode)
     else:
         request = PTBSession(exchange)
         polling = PTBSession(exchange)

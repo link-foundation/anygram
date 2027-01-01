@@ -133,9 +133,10 @@ jobs:
           python -I python/test_records.py
           pip install -r python/requirements.lock -r python/aiogram.lock "${wheel}[aiogram]"
           python -I python/test_aiogram.py
-          pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock
+          pip install --only-binary=:all: --no-deps --require-hashes -r python/ptb.lock -r python/telebot.lock
           pip check
           python -I python/test_ptb.py
+          python -I python/test_telebot.py
           python -I python/test_sdk_methods.py
           python -I experiments/python-bot-comparison.py
       - run: |

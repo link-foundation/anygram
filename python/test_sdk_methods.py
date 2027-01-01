@@ -1,18 +1,24 @@
-"""Inspect the fields prepared by both installed SDKs without networking."""
+"""Inspect the fields prepared by the installed SDKs without networking."""
 
 import asyncio
 import json
 import re
 import unittest
+from contextlib import asynccontextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 from urllib.parse import parse_qsl
 
+import aiohttp
 from aiogram import Bot
 from aiogram.client.session.aiohttp import AiohttpSession
 from anygram import TelegramError, Upload
 from anygram.aiogram import Aiogram
 from anygram.ptb import PythonTelegramBot
+from anygram.telebot import PyTelegramBot
+from telebot.async_telebot import AsyncTeleBot
 from telegram.ext import Defaults, ExtBot
 from telegram.request import BaseRequest
 
@@ -109,6 +115,32 @@ class MethodsTest(unittest.IsolatedAsyncioTestCase):
         wire = Wire()
         async with Bot("1:fixture", session=Session(wire)) as sdk:
             await self.check_methods(Aiogram(sdk).methods, wire)
+
+    async def test_telebot(self):
+        wire = Wire()
+
+        @asynccontextmanager
+        async def request(client, *, url, data, method, **kwargs):
+            self.assertEqual(method, "post")
+            values = {}
+            files = {}
+            for meta, _, value in data._fields:
+                if "filename" in meta:
+                    files[meta["name"]] = (meta["filename"], value)
+                else:
+                    values[meta["name"]] = value
+            body = wire.reply(url.rsplit("/", 1)[-1], values, files).encode()
+
+            async def chunks(size):
+                yield body
+
+            yield SimpleNamespace(
+                status=200, content=SimpleNamespace(iter_chunked=chunks)
+            )
+
+        with patch.object(aiohttp.ClientSession, "request", request):
+            async with PyTelegramBot(AsyncTeleBot("1:fixture")) as bot:
+                await self.check_methods(bot.methods, wire)
 
     async def test_ptb(self):
         wire = Wire()

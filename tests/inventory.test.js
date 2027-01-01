@@ -109,7 +109,7 @@ it('classifies reads and ambiguous writes for every tracked error', async () => 
 
 it('keeps the SDK comparison pinned to the tested packages and Bot API wire corpus', async () => {
   const source = await read('contracts/sdk.lino');
-  assert.equal(new Parser().parse(source).length, 18);
+  assert.equal(new Parser().parse(source).length, 19);
   const [header, ...records] = source
     .trim()
     .split('\n')
@@ -141,7 +141,7 @@ it('keeps the SDK comparison pinned to the tested packages and Bot API wire corp
   );
   assert.deepEqual(
     adapters.filter(([, lang]) => lang === 'python').map(([, , sdk]) => sdk),
-    ['aiogram', 'python-telegram-bot']
+    ['aiogram', 'python-telegram-bot', 'pyTelegramBotAPI']
   );
   assert.deepEqual(
     adapters.filter(([, lang]) => lang === 'go').map(([, , sdk]) => sdk),
@@ -513,8 +513,8 @@ it('counts each bot method once and keeps unassessed competitors visible', async
   }
   assert.equal(sources.size + native.size, 0);
   assert.deepEqual(Object.fromEntries(counts), {
-    'simulated 194 87': 16,
-    'unassessed 0 0': 67,
+    'simulated 194 87': 17,
+    'unassessed 0 0': 66,
   });
   assert.equal(rows.at(-1), 'union simulated 194 194 0 87 107 0 partial');
 });
