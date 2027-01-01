@@ -92,6 +92,8 @@ At c188f99, a raw update with an extension containing 9007199254740993 arrived a
 
 ### File boundaries
 
+At 8708892 a producer yielding 4, 5 and 6 from the same Node Buffer uploaded 6, 6 and 6. Buffer.slice kept views into reused storage. [The regression](../../../tests/input-file.test.js) checks the bytes observed after multipart encoding for both a generator and a web stream with no read-ahead. Both readers now copy before the next read. Providers must keep each chunk stable until consumption.
+
 Use the [multipart fixture](../../../contracts/upload.json) for all four clients. Inspect the fields and the exact bytes 00 FF 0D 0A in setChatPhoto, uploadStickerFile and sendMediaGroup. Python, Rust and Go also refuse empty uploads and filenames containing CRLF before any HTTP dispatch. These cases measure encoding only. Telegram file acceptance, server limits and production permissions need separate evidence.
 
 At b2cb79f the buffered JS download accepted two bytes for a four-byte file. It checked only a caller ceiling. The relative link builder also normalized encoded parent segments. [Both regressions](../../../tests/bot-file-links.test.js) failed with a missing rejection. A shared validator now rejects ambiguous relative paths before URL construction, and the reader checks the metadata size and HTTP length. The [package guide](../../portable.md#bounded-bot-file-downloads) explains caller ownership of partial writes. The offline controls cannot establish cloud availability, a content digest, or the completeness of a body with no advertised size.

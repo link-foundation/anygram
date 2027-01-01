@@ -22,7 +22,7 @@ assertions experiments/meta-source.mjs 5 1e9d9871cf3a12686a72bcd8a404fc2208b791f
 assertions experiments/meta-users.mjs 59 eca45e31ee075f43cf32b7dd83fe64b2be2f4729bbd1a1d7fb1e47ad2449f660
 assertions experiments/telegram-commands.mjs 20 e58dcd08bc181aea8455a46592413342c306b0dce2c89a709119d7b9a903ddc0
 assertions tests/account-participants.test.js 23 f943a589322039ad9d6293c5bdcd9a5e3f4b312e293bdde554f4ca1165f55ed3
-assertions tests/archive.test.js 46 c44471f1d3a22da4e403f38c3f368d0bff738dc95f670c0e2baf9cc68472af1a
+assertions tests/archive.test.js 59 131e834ff1ebcd1f12b9cc629044857305ae509c3f6c3e138d88ea69f61c1d3f
 assertions tests/community-backends.test.js 13 91d0ee803fa76da41fe457aa9229f3b21b987345d5a1407f13eff763d8788363
 assertions tests/community-channel.test.js 21 88fa2b64fd3938229bd1876e4e6f91487ddb7d82e1d62fb43e752f392fe2ebce
 assertions tests/community-cli.test.js 25 5c07b6a65908d10c2ad3beec9727d881762f5c6181001a8a3fa35530127ae673
@@ -335,6 +335,7 @@ case durable "verifies required Bot API writes on each selected adapter without 
 case durable "webhook secret precedes persistence, storage failure prevents success, redelivery dispatches once"
 case durable "wrong reply is held on staged, immediate, import, retry and independent verification paths"
 case account "blocks unknown, bot, self and ineligible users and checks approval again after pacing"
+case account "cancels export suppliers and blocked reads and closes their streams"
 case account "canonical resolves signed channel IDs on a fresh account and exhausts short history pages"
 case account "counts a repeated mention once and distinguishes self-joins from authorship"
 case account "counts deleted rows toward the scan bound in every style"
@@ -342,6 +343,7 @@ case account "disconnects on timeout, unknown identity, wrong role or failure af
 case account "does not publish or reveal an incomplete export when a later page times out"
 case account "exports protected paired parts, media bounds and Lino records for one user"
 case account "fails closed on a timeout, stalled cursor, missing history or foreign peer before exporting media"
+case account "freezes seven export media choices and refuses oversized or short documents"
 case account "gramjs bounds participant reads and makes partial failures observable"
 case account "gramjs checks basic group identity, permission and search"
 case account "gramjs joins only visible participants by exact ID across short and overlapping pages"

@@ -5,6 +5,7 @@ import { dirname, isAbsolute, basename, join, relative, sep } from 'node:path';
 import { samePeerId } from '../src/account-message-id.js';
 import { identifier, positive } from '../src/telegram-id.js';
 import { parseTelegramLink } from '../src/chat-links.js';
+import { selectMedia, mediaWriter } from './telegram-export-media.mjs';
 import { archive, renderArchive } from './telegram-archive.mjs';
 
 function check(ok) {
@@ -70,7 +71,7 @@ function options(request) {
   ]) {
     check(Number.isInteger(n) && n >= min && n <= max);
   }
-  check(['none', 'all'].includes(value.media));
+  value.media = selectMedia(value.media);
   check(
     Array.isArray(formats) &&
       formats.length &&
@@ -154,19 +155,6 @@ async function writeReport(data, request, save) {
   }
 }
 
-async function* bounded(source, maxBytes, signal) {
-  let size = 0;
-  check(source instanceof Uint8Array || source?.[Symbol.asyncIterator]);
-  for await (const bytes of source instanceof Uint8Array ? [source] : source) {
-    signal.throwIfAborted();
-    check(bytes instanceof Uint8Array);
-    size += bytes.length;
-    check(size <= maxBytes);
-    yield bytes;
-  }
-  check(size > 0);
-}
-
 async function savePrivate(folder, name, body, signal) {
   const temp = join(folder, `.${name}.partial`);
   try {
@@ -209,22 +197,7 @@ export function telegramExports({
       progress: (count) => {
         job.count = count;
       },
-      media:
-        request.media === 'all'
-          ? async (message, id) => {
-              const maxBytes = request.sizeLimitMb * 1024 * 1024;
-              const name = `media-${id}.bin`;
-              try {
-                const bytes = await download(message, { maxBytes, signal });
-                await save(name, bounded(bytes, maxBytes, signal));
-                return name;
-              } catch {
-                signal.throwIfAborted();
-                job.mediaFailures++;
-                return 'failed';
-              }
-            }
-          : undefined,
+      media: mediaWriter(request, download, signal, save, job),
     });
     job.phase = 'writing';
     job.boundary = data.boundary;

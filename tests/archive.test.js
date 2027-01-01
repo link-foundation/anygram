@@ -212,3 +212,192 @@ it('exports protected paired parts, media bounds and Lino records for one user',
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('freezes seven export media choices and refuses oversized or short documents', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'anygram-media-'));
+  const store = join(root, 'store');
+  const document = (mime_type, attribute, size = 2n) => ({
+    _: 'messageMediaDocument',
+    document: {
+      _: 'document',
+      mime_type,
+      size,
+      attributes: attribute ? [attribute] : [],
+    },
+  });
+  const media = [
+    { _: 'messageMediaPhoto' },
+    document('video/mp4'),
+    document('audio/ogg', { _: 'documentAttributeAudio', voice: true }),
+    document('video/mp4', { _: 'documentAttributeVideo', round_message: true }),
+    document('image/webp', { _: 'documentAttributeSticker' }),
+    document('video/mp4', { _: 'documentAttributeAnimated' }),
+    document('audio/mpeg'),
+    document('application/pdf'),
+    document('application/pdf', null, 1048577n),
+    document('application/pdf', null, 3n),
+    { _: 'messageMediaPoll' },
+  ];
+  const reads = [];
+  const api = telegramExports({
+    account: '1',
+    store,
+    client: {
+      getMe: () => ({ id: 1n }),
+      iterMessages: () =>
+        media
+          .map((item, i) => ({
+            id: i + 1,
+            date: i + 1,
+            message: 'fixture',
+            media: item,
+          }))
+          .reverse(),
+    },
+    download: ({ id }) => {
+      reads.push(id);
+      return new Uint8Array([id, 0]);
+    },
+  });
+  const input = {
+    chat: peer,
+    folder: join(root, 'out'),
+    formats: ['json', 'lino'],
+    sizeLimitMb: 1,
+  };
+  try {
+    await mkdir(store);
+    for (const invalid of [
+      null,
+      ['photos'],
+      { photo: true },
+      { photos: 1 },
+      { files: 'false' },
+    ]) {
+      assert.throws(() => api.exportStart({ ...input, media: invalid }));
+    }
+    const chosen = {
+      photos: true,
+      videos: false,
+      voice: true,
+      roundVideo: true,
+      stickers: true,
+      gifs: true,
+      files: true,
+    };
+    api.exportStart({ ...input, media: chosen });
+    chosen.videos = true;
+    chosen.voice = false;
+    const status = await api.exportWait();
+    assert.equal(status.phase, 'complete');
+    assert.equal(status.mediaFailures, 1);
+    assert.deepEqual(reads, [10, 8, 7, 6, 5, 4, 3, 1]);
+    const read = (name) => readFile(join(input.folder, name), 'utf8');
+    const data = JSON.parse(await read('result.json'));
+    assert.deepEqual(decode({ notation: await read('result.lino') }), data);
+    assert.deepEqual(
+      data.rows.map((row) => row.download),
+      [
+        'media-1.bin',
+        'excluded',
+        'media-3.bin',
+        'media-4.bin',
+        'media-5.bin',
+        'media-6.bin',
+        'media-7.bin',
+        'media-8.bin',
+        'oversize',
+        'failed',
+        'excluded',
+      ]
+    );
+    for (const n of [2, 9, 10, 11]) {
+      await assert.rejects(read(`media-${n}.bin`), { code: 'ENOENT' });
+    }
+    reads.length = 0;
+    api.exportStart({
+      ...input,
+      folder: join(root, 'videos'),
+      media: { videos: true },
+    });
+    assert.equal((await api.exportWait()).phase, 'complete');
+    assert.deepEqual(reads, [2]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('cancels export suppliers and blocked reads and closes their streams', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'anygram-cancel-'));
+  const store = join(root, 'store');
+  try {
+    await mkdir(store);
+    for (const phase of ['supplier', 'reader']) {
+      let start, release;
+      const active = new Promise((resolve) => {
+        start = resolve;
+      });
+      const wait = new Promise((resolve) => {
+        release = resolve;
+      });
+      let closed = 0;
+      const iterator = {
+        [Symbol.asyncIterator]() {
+          return this;
+        },
+        next() {
+          start();
+          return wait.then(() => ({ done: true }));
+        },
+        return() {
+          closed++;
+          return { done: true };
+        },
+      };
+      const api = telegramExports({
+        client: {
+          getMe: () => ({ id: 1n }),
+          iterMessages: () => [
+            {
+              id: 1,
+              date: 1,
+              message: 'one',
+              media: { _: 'messageMediaPhoto' },
+            },
+          ],
+        },
+        account: '1',
+        store,
+        download() {
+          if (phase === 'supplier') {
+            start();
+            return wait.then(() => iterator);
+          }
+          return iterator;
+        },
+      });
+      const folder = join(root, phase);
+      api.exportStart({ chat: peer, folder, media: { photos: true } });
+      let expired = false;
+      const deadline = globalThis.setTimeout(() => {
+        expired = true;
+        release();
+      }, 1500);
+      try {
+        await Promise.race([active, api.exportWait()]);
+        assert.equal((await api.exportCancel()).phase, 'cancelled');
+        assert.equal(expired, false, phase);
+      } finally {
+        globalThis.clearTimeout(deadline);
+        release();
+      }
+      await new Promise((resolve) => globalThis.setTimeout(resolve, 0));
+      assert.equal(closed, 1, phase);
+      for (const name of ['media-1.bin', '.media-1.bin.partial']) {
+        await assert.rejects(readFile(join(folder, name)), { code: 'ENOENT' });
+      }
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
