@@ -3,8 +3,11 @@ import unittest
 from pathlib import Path
 
 from aiogram import Bot
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.session.base import BaseSession
+from aiogram.client.telegram import TelegramAPIServer
 from aiogram.methods import GetMe, SendMessage
+from aiohttp import web
 from anygram import TelegramError
 from anygram.aiogram import Aiogram
 
@@ -32,6 +35,51 @@ class Session(BaseSession):
 
 
 class AdapterTest(unittest.IsolatedAsyncioTestCase):
+    async def test_redirect(self):
+        attempts = []
+        calls = []
+        data = json.loads(
+            (Path(__file__).parents[1] / "contracts/bot-wire.json").read_text()
+        )
+
+        async def dispatch(request):
+            attempts.append(request.path)
+            await request.read()
+            if len(calls) <= 2 and request.path != "/repeated":
+                raise web.HTTPTemporaryRedirect(location="/repeated")
+            return web.json_response(data[0])
+
+        async def middleware(next_request, bot, method):
+            calls.append((bot, method.__api_method__))
+            try:
+                return await next_request(bot, method)
+            except TelegramError:
+                # Even an eager middleware retry must not post twice.
+                return await next_request(bot, method)
+
+        app = web.Application()
+        app.router.add_post("/{path:.*}", dispatch)
+        runner = web.AppRunner(app, access_log=None)
+        await runner.setup()
+        try:
+            await web.TCPSite(runner, "127.0.0.1", 0).start()
+            endpoint = f"http://127.0.0.1:{runner.addresses[0][1]}"
+            session = AiohttpSession(api=TelegramAPIServer.from_base(endpoint))
+            session.middleware.register(middleware)
+            async with Bot("1:fixture", session=session) as sdk:
+                bot = Aiogram(sdk)
+                params = {"chat_id": -1001234567890, "text": "🙂"}
+                for send in (bot.send_message, bot.methods.send_message):
+                    with self.subTest(send=send.__name__):
+                        with self.assertRaises(TelegramError) as failure:
+                            await send(**params)
+                        self.assertTrue(failure.exception.ambiguous)
+                self.assertEqual((await bot.send_message(**params)).message_id, 7)
+                self.assertEqual(calls, [(sdk, "sendMessage")] * 3)
+                self.assertEqual(attempts, ["/bot1:fixture/sendMessage"] * 3)
+        finally:
+            await runner.cleanup()
+
     async def test_send(self):
         session = Session()
         async with Bot("1:fixture", session=session) as sdk:

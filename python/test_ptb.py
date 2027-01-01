@@ -5,11 +5,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from anygram import TelegramError
 from anygram.ptb import PythonTelegramBot
 from telegram import Message, User
 from telegram.ext import Defaults, ExtBot
-from telegram.request import BaseRequest
+from telegram.request import BaseRequest, HTTPXRequest
 
 
 class Session(BaseRequest):
@@ -42,6 +43,37 @@ class Session(BaseRequest):
 
 
 class AdapterTest(unittest.IsolatedAsyncioTestCase):
+    async def test_disallow_redirects_in_both_sdk_pools(self):
+        attempts = []
+
+        async def send(request):
+            attempts.append(request.url.path)
+            if request.url.path == "/again":
+                return httpx.Response(200, json={"ok": True, "result": []})
+            return httpx.Response(307, headers={"location": "/again"})
+
+        def pool():
+            return HTTPXRequest(
+                httpx_kwargs={
+                    "follow_redirects": True,
+                    "transport": httpx.MockTransport(send),
+                }
+            )
+
+        api, updates = pool(), pool()
+        sdk = ExtBot("1:fixture", request=api, get_updates_request=updates)
+        try:
+            bot = PythonTelegramBot(sdk)
+            for call in (bot.get_me, bot.methods.get_updates, bot.methods.get_me):
+                with self.assertRaises(TelegramError):
+                    await call()
+            with self.assertRaises(TelegramError):
+                await bot.send_message(1, "hello")
+            self.assertEqual(attempts, [])
+        finally:
+            await api.shutdown()
+            await updates.shutdown()
+
     @patch.dict(os.environ, PTB_TIMEDELTA="true")
     async def test_errors_do_not_switch_destinations_or_retry(self):
         cases = [
