@@ -167,7 +167,7 @@ func envelope(data []byte, status int) (json.RawMessage, error) {
 			return nil, invalid
 		}
 	}
-	if !ValidProviderFailure(code, wait) {
+	if !ValidProviderFailure(code, wait) || !ValidProviderStatus(int64(status), code) {
 		return nil, invalid
 	}
 	if status >= 500 {

@@ -1,6 +1,6 @@
 import { parseBotJson } from './bot-json.js';
 import { checkedBotIdentity, checkedBotMethods } from './bot-checked.js';
-import { validProviderFailure } from './portable.js';
+import { validProviderFailure, validProviderStatus } from './portable.js';
 import { journal } from './journal.js';
 import { joinBytes } from './bytes.js';
 import { Pacing } from './pacing.js';
@@ -19,7 +19,7 @@ import {
 
 export { stringify } from './bot-api-upload.js';
 
-function validEnvelope(body) {
+function validEnvelope(body, status) {
   if (body?.ok === true) {
     return Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error_code');
   }
@@ -38,7 +38,8 @@ function validEnvelope(body) {
   return (
     Number.isInteger(code) &&
     Number.isInteger(seconds) &&
-    validProviderFailure(code, seconds)
+    validProviderFailure(code, seconds) &&
+    validProviderStatus(status, code)
   );
 }
 
@@ -202,7 +203,7 @@ export class BotApi extends BotOperations {
         return { response, envelope };
       }
     );
-    if (!validEnvelope(envelope)) {
+    if (!validEnvelope(envelope, response.status)) {
       throw new TelegramError('Bot API returned an invalid envelope', {
         code: response.status,
         type: 'INVALID_RESPONSE',

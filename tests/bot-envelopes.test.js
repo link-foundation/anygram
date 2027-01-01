@@ -7,7 +7,7 @@ import { isolatedJournal } from './fixtures/durability.js';
 
 it('holds ambiguous Bot API writes even when the error body suggests retry', async () => {
   const rows = JSON.parse(await readFile('contracts/envelopes.json', 'utf8'));
-  assert.equal(rows.length, 19);
+  assert.equal(rows.length, 24);
   const outcomes = [];
   for (const [status, envelope] of rows) {
     const api = new BotApi({

@@ -73,6 +73,10 @@ func StalePollOffset(elapsed int64) bool {
 	return elapsed >= 86400000
 }
 
+func ValidProviderStatus(status int64, code int64) bool {
+	return (status == 200 || (status >= 500 && status < 600)) || (status == code && status >= 400 && status < 500)
+}
+
 func ValidProviderFailure(code int64, seconds int64) bool {
 	return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647
 }

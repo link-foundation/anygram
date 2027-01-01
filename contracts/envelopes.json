@@ -1,4 +1,14 @@
 [
+  [
+    307,
+    { "ok": false, "error_code": 429, "parameters": { "retry_after": 7 } },
+    "uncertain",
+    0
+  ],
+  [206, { "ok": false, "error_code": 400 }, "uncertain", 0],
+  [407, { "ok": false, "error_code": 429 }, "uncertain", 0],
+  [403, { "ok": false, "error_code": 400 }, "uncertain", 0],
+  [200, { "ok": false, "error_code": 429 }, "flood", 0],
   [206, { "ok": true, "result": true }, "uncertain", 0],
   [200, { "ok": true }, "uncertain", 0],
   [200, { "ok": true, "result": true, "error_code": 400 }, "uncertain", 0],

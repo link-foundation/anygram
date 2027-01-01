@@ -117,7 +117,9 @@ fn result(status: u16, data: &[u8]) -> Result<Value, Error> {
         None => 0,
         Some(wait) => wait.as_i64().ok_or(Error::Response)?,
     };
-    if !portable::valid_provider_failure(code, seconds) {
+    if !portable::valid_provider_failure(code, seconds)
+        || !portable::valid_provider_status(status.into(), code)
+    {
         return Err(Error::Response);
     }
     Err(Error::Provider {
@@ -372,7 +374,7 @@ mod tests {
     fn error_envelopes() {
         let rows: Vec<(u16, Value, String, i64)> =
             serde_json::from_str(include_str!("../tests/envelopes.json")).unwrap();
-        assert_eq!(rows.len(), 19);
+        assert_eq!(rows.len(), 24);
         for (status, body, expected, delay) in rows {
             let wire = body
                 .as_str()

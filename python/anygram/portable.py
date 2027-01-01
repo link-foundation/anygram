@@ -71,6 +71,10 @@ def stale_poll_offset(elapsed):
     return elapsed >= 86400000
 
 
+def valid_provider_status(status, code):
+    return (status == 200 or (status >= 500 and status < 600)) or (status == code and status >= 400 and status < 500)
+
+
 def valid_provider_failure(code, seconds):
     return code >= 400 and code < 600 and seconds >= 0 and seconds <= 2147483647
 

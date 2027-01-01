@@ -275,7 +275,7 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         rows = json.loads(
             (Path(__file__).parents[1] / "contracts/envelopes.json").read_text()
         )
-        self.assertEqual(len(rows), 19)
+        self.assertEqual(len(rows), 24)
         for index, (status, body, expected, delay) in enumerate(rows):
             with self.subTest(index=index):
                 wire = body if isinstance(body, str) else json.dumps(body)

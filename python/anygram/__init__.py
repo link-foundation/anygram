@@ -20,6 +20,7 @@ from .portable import (
     stale_poll_offset,
     valid_bot_id,
     valid_provider_failure,
+    valid_provider_status,
 )
 from .upload import Upload as Upload
 from .upload import payload
@@ -102,6 +103,7 @@ def _envelope(data: bytes | bytearray, status: int) -> dict[str, Any]:
         type(code) is not int
         or type(wait) is not int
         or not valid_provider_failure(code, wait)
+        or not valid_provider_status(status, code)
     ):
         raise TelegramError("response")
     raise TelegramError("response", code if status < 500 else status, wait)

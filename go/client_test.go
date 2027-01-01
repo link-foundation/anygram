@@ -423,7 +423,7 @@ func TestErrorEnvelopes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var rows [][]json.RawMessage
-	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 19 {
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != 24 {
 		t.Fatal(err, len(rows))
 	}
 	for index, row := range rows {

@@ -71,6 +71,14 @@ export function stalePollOffset(elapsed) {
   return elapsed >= 86400000;
 }
 
+export function validProviderStatus(status, code) {
+  return (
+    status === 200 ||
+    (status >= 500 && status < 600) ||
+    (status === code && status >= 400 && status < 500)
+  );
+}
+
 export function validProviderFailure(code, seconds) {
   return code >= 400 && code < 600 && seconds >= 0 && seconds <= 2147483647;
 }
