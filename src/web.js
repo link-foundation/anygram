@@ -2,6 +2,7 @@ import { parseUniqueJson } from './json.js';
 import { identifier, positive } from './telegram-id.js';
 import {
   webRead,
+  verifiedResult,
   webProblem,
   matchesMessage,
   isDialog,
@@ -298,7 +299,8 @@ async function run(config, ctx, request, store, signal) {
   const change = (fn) =>
     store.transaction(key, (state) => {
       allowed(
-        !state.fingerprint || state.fingerprint === fingerprint,
+        (state.fingerprint === undefined && state.result === undefined) ||
+          state.fingerprint === fingerprint,
         'intent-conflict'
       );
       return fn(state);
@@ -366,10 +368,18 @@ async function run(config, ctx, request, store, signal) {
   };
   // Keep the key bound to the same target even for a read. Only writes
   // have a durable receipt, including when opening an older journal.
-  const saved = await change((state) => write && state.result);
-  if (saved) {
+  const receipt = (result) => {
+    const value = verifiedResult(request, result);
+    if (!value) {
+      trace(config, 'invalid-receipt');
+      return unknown;
+    }
+    return value;
+  };
+  const saved = await change((state) => (write ? state.result : undefined));
+  if (saved !== undefined) {
     await target(config, ctx, request, signal);
-    return saved;
+    return receipt(saved);
   }
   try {
     if (write && !(await change((state) => state.fingerprint))) {
@@ -397,9 +407,9 @@ async function run(config, ctx, request, store, signal) {
     if (!write) {
       return await readReceipt(config, ctx, request, item, signal);
     }
-    return await change(
-      (state) =>
-        (state.result ??= {
+    const result = await change((state) => {
+      if (state.result === undefined) {
+        state.result = {
           state: 'verified',
           key: request.key,
           ...(isArchive(request.operation)
@@ -411,8 +421,11 @@ async function run(config, ctx, request, store, signal) {
           }),
           ...(isPin(request.operation) && { pinned: item.pinned }),
           ...(request.operation === 'reply' && { replyTo: request.message }),
-        })
-    );
+        };
+      }
+      return state.result;
+    });
+    return receipt(result);
   } catch (error) {
     if (await change((state) => state.fingerprint)) {
       return unknown;

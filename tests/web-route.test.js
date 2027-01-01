@@ -89,9 +89,39 @@ const fixture = (client) => {
       assert.equal(trigger, undefined);
     }
   }
-  return { request, options, session, item, trace, run };
+  return { request, options, session, item, trace, run, journal };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} isolates returned receipts and rejects corrupt journal entries`, async () => {
+    const { request, run, trace, journal } = fixture(client);
+    const expected = { key: request.key, state: 'verified', message: '7' };
+    await run(async (invoke) => {
+      const result = await invoke(request);
+      result.message = '8';
+      assert.deepEqual(await invoke(request), expected);
+    });
+    const [entry] = journal.values();
+    await run(async (invoke) => {
+      for (const patch of [
+        { key: 'other' },
+        { message: '8' },
+        { peer: '-101' },
+        { state: 'pending' },
+      ]) {
+        entry.result = { ...expected, ...patch };
+        assert.deepEqual(await invoke(request), {
+          key: request.key,
+          state: 'uncertain',
+        });
+      }
+      entry.result = { ...expected, privateData: 'omit' };
+      assert.deepEqual(await invoke(request), expected);
+      delete entry.fingerprint;
+      await assert.rejects(invoke(request), { reason: 'intent-conflict' });
+    });
+    assert.equal(trace.filter((step) => step === 'submit').length, 1);
+  });
+
   it(`web ${client} compares one selected dialog with fresh list membership`, async () => {
     const { options, session, item, run, trace } = fixture(client);
     options.operations = ['dialogs'];

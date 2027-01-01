@@ -4,15 +4,11 @@ import {
   webRead,
   webProblem,
   validWebTopic,
-  matchesMessage,
+  verifiedResult,
   isDialog,
-  matchesQueue,
-  matchesArchive,
   webOperations,
   isPin,
-  isReaction,
 } from '../web-request.js';
-import { serverMessageId } from '../portable.js';
 import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
 import { requireOption } from './options.js';
@@ -75,7 +71,7 @@ export function runHelper(path, input, signal) {
         if (!error) {
           try {
             const { version, result } = parseUniqueJson(stdout);
-            if (version === 1 && result.key === request.key) {
+            if (version === 1) {
               const receipt = verifiedResult(request, result);
               if (receipt) {
                 resolve(receipt);
@@ -94,48 +90,4 @@ export function runHelper(path, input, signal) {
     });
     child.stdin.end(body);
   });
-}
-
-function verifiedResult(request, result) {
-  const { key, state, message } = result;
-  if (state === 'uncertain') {
-    return { key, state };
-  }
-  if (
-    !matchesQueue(request, result) ||
-    state !== 'verified' ||
-    ['account', 'peer', 'topic', 'client', 'operation'].some(
-      (field) =>
-        Object.hasOwn(result, field) && result[field] !== request[field]
-    )
-  ) {
-    return;
-  }
-  if (isDialog(request.operation)) {
-    if (matchesArchive(request, result)) {
-      return { key, state, peer: result.peer, archived: result.archived };
-    }
-    return;
-  }
-  if (
-    positive(message) &&
-    serverMessageId(Number(message)) &&
-    matchesMessage(request, result)
-  ) {
-    return {
-      key,
-      state,
-      message,
-      ...(request.operation === 'schedule' && {
-        scheduledAt: result.scheduledAt,
-      }),
-      ...(request.operation === 'thread' && { topic: request.topic }),
-      ...(isReaction(request.operation) && {
-        reaction: result.reaction,
-        chosen: result.chosen,
-      }),
-      ...(isPin(request.operation) && { pinned: result.pinned }),
-      ...(request.operation === 'reply' && { replyTo: request.message }),
-    };
-  }
 }

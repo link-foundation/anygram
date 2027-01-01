@@ -170,3 +170,56 @@ function searchProblem(r) {
     ? undefined
     : 'invalid-search';
 }
+
+// Return a fresh receipt containing only fields for the requested operation.
+export function verifiedResult(request, result) {
+  if (result?.key !== request.key) {
+    return;
+  }
+  const { key, state } = result;
+  if (state === 'uncertain') {
+    return { key, state };
+  }
+  if (
+    !matchesQueue(request, result) ||
+    state !== 'verified' ||
+    ['account', 'peer', 'topic', 'client', 'operation'].some(
+      (field) =>
+        Object.hasOwn(result, field) && result[field] !== request[field]
+    )
+  ) {
+    return;
+  }
+  if (isDialog(request.operation)) {
+    if (matchesArchive(request, result)) {
+      return { key, state, peer: result.peer, archived: result.archived };
+    }
+    return;
+  }
+  return messageReceipt(request, result);
+}
+
+function messageReceipt(request, result) {
+  const { key, state, message } = result;
+  if (
+    positive(message) &&
+    serverMessageId(Number(message)) &&
+    matchesMessage(request, result)
+  ) {
+    return {
+      key,
+      state,
+      message,
+      ...(request.operation === 'schedule' && {
+        scheduledAt: result.scheduledAt,
+      }),
+      ...(request.operation === 'thread' && { topic: request.topic }),
+      ...(isReaction(request.operation) && {
+        reaction: result.reaction,
+        chosen: result.chosen,
+      }),
+      ...(isPin(request.operation) && { pinned: result.pinned }),
+      ...(request.operation === 'reply' && { replyTo: request.message }),
+    };
+  }
+}
