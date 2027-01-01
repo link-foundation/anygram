@@ -59,6 +59,7 @@ const writes = [
 ];
 
 const fixtureOperations = [
+  'draft',
   'dialogs',
   'inspect',
   'schedule',
@@ -206,6 +207,7 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     state: 'verified',
     message: request.message,
   });
+  await checkDraft(page, invoke, request, verified, submitted, text);
   for (const operation of writes) {
     const key = `${request.key}-${operation}`;
     const { input, item, archive, reaction, pin } = writeFixture(
@@ -245,6 +247,35 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
     String(writes.length)
   );
   return receipt;
+}
+
+async function checkDraft(page, invoke, request, verified, submitted, text) {
+  const { account, client, peer } = request;
+  const key = `${request.key}-draft`;
+  const input = {
+    key,
+    client,
+    account,
+    peer,
+    operation: 'draft',
+    write: true,
+    text: `${text} 🙂`,
+  };
+  const item = { ...input, source: 'server', pending: false, draftDate: 12 };
+  verified.set(key, { ...item, pending: true });
+  assert.equal((await invoke(input)).state, 'uncertain');
+  assert.equal(await page.locator('output').getAttribute('data-events'), '0');
+  verified.set(key, { ...item, text: 'different' });
+  assert.equal((await invoke(input)).state, 'uncertain');
+  verified.set(key, item);
+  assert.deepEqual(await invoke(input), {
+    key,
+    state: 'verified',
+    peer,
+    draftDate: 12,
+  });
+  assert.equal(submitted.filter((value) => value === key).length, 1);
+  await page.getByRole('textbox', { name: 'message', exact: true }).fill('');
 }
 
 function fixturePage(client, text) {
@@ -310,6 +341,16 @@ function fixtureReader(page, text, account, verified, submitted) {
         exactMatches: 1,
       };
     }
+    if (input.operation === 'draft' && !submitted.includes(input.key)) {
+      return {
+        key: input.key,
+        account,
+        peer: input.peer,
+        source: 'server',
+        pending: false,
+        emptyDraft: true,
+      };
+    }
     if (input.operation === 'schedule') {
       return {
         ...input,
@@ -373,6 +414,17 @@ function offlineContext(browser, locale, mobile) {
   });
 }
 
+async function fillComposer(page, input) {
+  await page
+    .getByRole('textbox', { name: 'message', exact: true })
+    .fill(input.text ?? input.operation);
+  if (input.operation !== 'draft') {
+    await page
+      .getByRole('button', { name: input.operation, exact: true })
+      .click();
+  }
+}
+
 export async function inspectFixture(
   browser,
   client,
@@ -428,6 +480,11 @@ export async function inspectFixture(
       url: page.url(),
       tabs: context.pages().length,
       authorized: true,
+      canDraft: true,
+      plainComposer: true,
+      draftText: await page
+        .getByRole('textbox', { name: 'message', exact: true })
+        .inputValue(),
       canArchive: true,
       exactDialogs: await page.locator(`[data-dialog="${peer}"]`).count(),
       dialogArchived:
@@ -452,12 +509,7 @@ export async function inspectFixture(
           (intent) => intent.fingerprint && !intent.result
         )
       );
-      await page
-        .getByRole('textbox', { name: 'message', exact: true })
-        .fill(input.text ?? input.operation);
-      await page
-        .getByRole('button', { name: input.operation, exact: true })
-        .click();
+      await fillComposer(page, input);
       submitted.push(input.key);
     },
     verify: verify ?? fixtureReader(page, text, account, verified, submitted),

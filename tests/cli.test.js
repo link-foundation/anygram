@@ -141,7 +141,9 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           'alice',
           '--chat',
           '-100',
-          ...(['dialogs', 'archive', 'unarchive', 'search'].includes(name)
+          ...(['draft', 'dialogs', 'archive', 'unarchive', 'search'].includes(
+            name
+          )
             ? []
             : ['--message', '7']),
           ...webText(name),
@@ -425,6 +427,21 @@ async function verifyThread(command, calls, searchArgs) {
 }
 
 async function checkDialog(command, calls, searchArgs) {
+  await assert.rejects(command('draft', ...searchArgs));
+  for (const flag of ['--topic', '--message']) {
+    await assert.rejects(command('draft', ...searchArgs, '--write', flag, '7'));
+  }
+  await command('draft', ...searchArgs, '--write');
+  assert.deepEqual(calls.at(-1)[1], {
+    account: '123',
+    client: 'k',
+    key: 'lookup',
+    peer: '-100',
+    operation: 'draft',
+    topic: undefined,
+    write: true,
+    text: 'test',
+  });
   await command('dialogs', ...searchArgs);
   assert.deepEqual(calls.at(-1)[1], {
     account: '123',

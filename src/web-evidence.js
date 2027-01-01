@@ -15,7 +15,47 @@ import {
   webProblem,
 } from './web-request.js';
 
-async function dialogEvidence(client, chat, peer, signal) {
+function emptyDraft(draft) {
+  return (
+    draft === undefined ||
+    (draft?._ === 'draftMessageEmpty' &&
+      [undefined, 0, 1].includes(draft.flags) &&
+      Object.keys(draft).every((key) => ['_', 'date', 'flags'].includes(key)))
+  );
+}
+
+// An opaque or rich draft must never look like an empty composer.
+function draftEvidence(draft) {
+  if (emptyDraft(draft)) {
+    return { emptyDraft: true };
+  }
+  if (
+    draft?._ !== 'draftMessage' ||
+    ![undefined, 0, 2, 8, 10].includes(draft.flags) ||
+    draft.invert_media === true ||
+    typeof draft.message !== 'string' ||
+    !validSchedule(draft.date) ||
+    Object.keys(draft).some(
+      (key) =>
+        ![
+          '_',
+          'flags',
+          'date',
+          'message',
+          'no_webpage',
+          'invert_media',
+          'entities',
+        ].includes(key)
+    ) ||
+    (draft.entities !== undefined &&
+      (!Array.isArray(draft.entities) || draft.entities.length))
+  ) {
+    return;
+  }
+  return { text: draft.message, draftDate: draft.date };
+}
+
+async function dialogEvidence(client, chat, peer, signal, operation) {
   const result = await client.invoke(
     'messages.getPeerDialogs',
     {
@@ -38,6 +78,9 @@ async function dialogEvidence(client, chat, peer, signal) {
     !samePeer(row.peer, peer)
   ) {
     return;
+  }
+  if (operation === 'draft') {
+    return draftEvidence(row.draft);
   }
   // Folder 1 is the archive. Main-list dialogs may omit the optional field.
   if ([undefined, 0, 1].includes(row.folder_id)) {
@@ -321,7 +364,7 @@ async function scheduled(client, chat, peer, request, signal) {
 
 async function evidence(client, chat, peer, request, signal, observation) {
   if (isDialog(request.operation)) {
-    return dialogEvidence(client, chat, peer, signal);
+    return dialogEvidence(client, chat, peer, signal, request.operation);
   }
   if (request.operation === 'schedule') {
     return scheduled(client, chat, peer, request, signal);

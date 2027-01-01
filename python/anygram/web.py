@@ -21,6 +21,7 @@ class WebRequest(TypedDict):
     account: str
     client: Literal["a", "k"]
     operation: Literal[
+        "draft",
         "dialogs",
         "archive",
         "unarchive",
@@ -56,6 +57,7 @@ class WebResult:
     archived: bool | None = None
     topic: str | None = None
     scheduled_at: int | None = None
+    draft_date: int | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -76,6 +78,17 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
             field not in request or result[field] != request.get(field)
         ):
             raise TelegramError("bridge")
+    if request["operation"] == "draft":
+        date = result.get("draftDate")
+        if (
+            result["state"] != "verified"
+            or result.get("peer") != request["peer"]
+            or "message" in result
+            or type(date) is not int
+            or not 0 < date <= 2147483647
+        ):
+            raise TelegramError("bridge")
+        return WebResult(request["key"], "verified", peer=request["peer"], draft_date=date)
     if request["operation"] in ("dialogs", "archive", "unarchive"):
         archived = result.get("archived")
         if (
@@ -170,6 +183,13 @@ def _valid(request: WebRequest) -> bool:
     ):
         return False
     operation = request.get("operation")
+    if operation == "draft":
+        return (
+            request.get("write") is True
+            and "message" not in request
+            and "topic" not in request
+            and valid_text_size(_units(request.get("text")))
+        )
     if operation in ("dialogs", "archive", "unarchive"):
         return request.get("write", False) is (operation != "dialogs") and not {
             "message",

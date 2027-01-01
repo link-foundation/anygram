@@ -8,6 +8,7 @@ export type WebRequest = Readonly<
     peer: string;
     topic?: string;
   } & (
+    | { operation: 'draft'; topic?: never; text: string; write: true }
     | { operation: 'dialogs'; topic?: never }
     | { operation: 'archive' | 'unarchive'; topic?: never; write: true }
     | { operation: 'search'; text: string }
@@ -35,6 +36,7 @@ export type WebResult =
       reaction?: string;
       chosen?: boolean;
     }
+  | { key: string; state: 'verified'; peer: string; draftDate: number }
   | { key: string; state: 'verified'; peer: string; archived: boolean }
   | { key: string; state: 'uncertain' };
 type Invoke = (request: WebRequest, signal?: AbortSignal) => Promise<WebResult>;
@@ -91,6 +93,10 @@ export interface WebOptions<T> extends Session {
         canPin?: boolean;
         /** Current permission and unique dialog match for this peer. */
         canArchive?: boolean;
+        canDraft?: boolean;
+        /** True only in plain text mode without a reply, attachment or edit. */
+        plainComposer?: boolean;
+        draftText?: string;
         /** Current list membership for the one selected dialog. */
         dialogArchived?: boolean;
         exactDialogs?: number;
@@ -122,6 +128,8 @@ export interface WebOptions<T> extends Session {
           message?: string;
           scheduledAt?: number;
           archived?: boolean;
+          draftDate?: number;
+          emptyDraft?: boolean;
           source: string;
           pending: boolean;
           /** Read from the server for the exact message before a pin change and on reconciliation. */

@@ -161,6 +161,22 @@ async fn bridge() {
             }
         }
         request.message = None;
+        request.operation = Operation::Draft;
+        request.text = Some("🙂");
+        request.key = "ok";
+        assert_eq!(
+            web(path, &request).await.unwrap(),
+            WebResult::Draft {
+                key: "ok".into(),
+                peer: "-100".into(),
+                draft_date: 12
+            }
+        );
+        for key in ["wrong", "absent", "type", "zero", "overflow", "scoped"] {
+            request.key = key;
+            assert!(web(path, &request).await.unwrap_err().ambiguous());
+        }
+        request.text = None;
         for operation in [Operation::Dialogs, Operation::Archive, Operation::Unarchive] {
             request.write = operation != Operation::Dialogs;
             let invalid = if request.write { "inverse" } else { "type" };

@@ -9,6 +9,7 @@ import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
   'dialogs',
+  'draft',
   'schedule',
   'thread',
   'inspect',
@@ -42,7 +43,7 @@ export const isArchive = (operation) =>
   operation === 'archive' || operation === 'unarchive';
 
 export const isDialog = (operation) =>
-  operation === 'dialogs' || isArchive(operation);
+  operation === 'dialogs' || operation === 'draft' || isArchive(operation);
 
 export const matchesArchive = (request, item) =>
   item.peer === request.peer &&
@@ -98,20 +99,24 @@ export function webProblem(r) {
     return 'missing-intent';
   }
 
-  if (isDialog(r.operation)) {
-    if (
-      r.topic !== undefined ||
-      r.message !== undefined ||
-      r.text !== undefined
-    ) {
-      return 'invalid-target';
-    }
-    if (r.operation === 'dialogs') {
-      return inspectionProblem(r);
-    }
-    return r.write === true ? undefined : 'write-consent';
+  return isDialog(r.operation) ? dialogProblem(r) : contentProblem(r);
+}
+
+function dialogProblem(r) {
+  if (r.operation === 'draft') {
+    return draftProblem(r);
   }
-  return contentProblem(r);
+  if (
+    r.topic !== undefined ||
+    r.message !== undefined ||
+    r.text !== undefined
+  ) {
+    return 'invalid-target';
+  }
+  if (r.operation === 'dialogs') {
+    return inspectionProblem(r);
+  }
+  return r.write === true ? undefined : 'write-consent';
 }
 
 function contentProblem(r) {
@@ -190,6 +195,9 @@ export function verifiedResult(request, result) {
   ) {
     return;
   }
+  if (request.operation === 'draft') {
+    return draftReceipt(request, result);
+  }
   if (isDialog(request.operation)) {
     if (matchesArchive(request, result)) {
       return { key, state, peer: result.peer, archived: result.archived };
@@ -197,6 +205,22 @@ export function verifiedResult(request, result) {
     return;
   }
   return messageReceipt(request, result);
+}
+
+function draftReceipt(request, result) {
+  if (
+    result.peer === request.peer &&
+    result.message === undefined &&
+    result.topic === undefined &&
+    validSchedule(result.draftDate)
+  ) {
+    return {
+      key: request.key,
+      state: 'verified',
+      peer: request.peer,
+      draftDate: result.draftDate,
+    };
+  }
 }
 
 function messageReceipt(request, result) {
@@ -222,4 +246,13 @@ function messageReceipt(request, result) {
       ...(request.operation === 'reply' && { replyTo: request.message }),
     };
   }
+}
+
+function draftProblem(r) {
+  if (r.message !== undefined || r.topic !== undefined) {
+    return 'invalid-target';
+  }
+  return r.write === true && wellFormed(r.text) && validTextSize(r.text.length)
+    ? undefined
+    : 'write-consent';
 }

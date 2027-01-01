@@ -8,6 +8,24 @@ await serveWeb(
     assert.equal(r.account, '1');
     assert.equal(r.peer, '-100');
 
+    if (r.operation === 'draft') {
+      assert.equal(r.write, true);
+      assert.equal(r.text, '🙂');
+      return {
+        key: r.key,
+        state: 'verified',
+        peer: r.key === 'wrong' ? '-101' : r.peer,
+        draftDate: {
+          absent: undefined,
+          type: true,
+          zero: 0,
+          overflow: 2147483648,
+          ok: 12,
+          scoped: 12,
+        }[r.key],
+        ...(r.key === 'scoped' && { message: '7' }),
+      };
+    }
     if (r.operation === 'schedule') {
       return scheduled(r);
     }

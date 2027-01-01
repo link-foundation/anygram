@@ -26,6 +26,7 @@ type WebRequest struct {
 }
 type WebResult struct {
 	Peer        string `json:"peer,omitempty"`
+	DraftDate   int32  `json:"draftDate,omitempty"`
 	ScheduledAt int32  `json:"scheduledAt,omitempty"`
 	Topic       string `json:"topic,omitempty"`
 	Archived    *bool  `json:"archived,omitempty"`
@@ -64,6 +65,9 @@ func (r WebRequest) valid() bool {
 		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
 		(r.Topic != "" && !webMessageID(r.Topic)) {
 		return false
+	}
+	if r.Operation == "draft" {
+		return r.Write && r.Topic == "" && r.Message == "" && ValidTextSize(units(r.Text))
 	}
 	if r.Operation == "dialogs" || r.Operation == "archive" || r.Operation == "unarchive" {
 		return r.Write == (r.Operation != "dialogs") && r.Text == "" && r.Message == "" && r.Topic == ""
@@ -169,6 +173,12 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 				return WebResult{}, unknown
 			}
 		}
+	}
+	if request.Operation == "draft" {
+		if result.State != "verified" || result.Peer != request.Peer || fields["message"] != nil || json.Unmarshal(fields["draftDate"], &result.DraftDate) != nil || result.DraftDate <= 0 {
+			return WebResult{}, unknown
+		}
+		return WebResult{Key: request.Key, State: result.State, Peer: result.Peer, DraftDate: result.DraftDate}, nil
 	}
 	if request.Operation == "dialogs" || request.Operation == "archive" || request.Operation == "unarchive" {
 		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || (request.Operation != "dialogs" && *result.Archived != (request.Operation == "archive")) {

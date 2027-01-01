@@ -28,7 +28,9 @@ export function webRequest(profile, o) {
   checkReadOptions(o);
   requireOption(
     !isDialog(o.command) ||
-      (o.topic === undefined && o.message === undefined && o.text === undefined)
+      (o.topic === undefined &&
+        o.message === undefined &&
+        (o.command === 'draft' || o.text === undefined))
   );
   requireOption(!isPin(o.command) || o.text === undefined);
   requireOption(positive(profile.identity) && identifier(o.chat));

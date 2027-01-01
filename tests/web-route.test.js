@@ -92,6 +92,103 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run, journal };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} protects existing drafts and reconciles a lost sync without sending`, async () => {
+    const { request, session, run, options, trace, journal } = fixture(client);
+    delete session.topic;
+    Object.assign(session, {
+      exactDialogs: 1,
+      canDraft: true,
+      plainComposer: true,
+      draftText: '',
+    });
+    delete request.topic;
+    delete request.message;
+    request.operation = 'draft';
+    options.operations = ['draft'];
+    const before = {
+      key: request.key,
+      peer: request.peer,
+      account: request.account,
+      source: 'server',
+      pending: false,
+    };
+    const synced = { ...before, text: request.text, draftDate: 12 };
+    let evidence;
+    options.driver.verify = () => evidence;
+    options.driver.submit = () => {
+      assert.ok([...journal.values()][0].fingerprint);
+      trace.push('typed');
+      session.draftText = request.text;
+      throw new Error('disconnect');
+    };
+    await run(async (invoke) => {
+      for (const patch of [
+        { write: false },
+        { text: '' },
+        { topic: '7' },
+        { message: '7' },
+      ]) {
+        await assert.rejects(invoke({ ...request, ...patch }));
+      }
+      for (const patch of [
+        { canDraft: false },
+        { plainComposer: false },
+        { draftText: 'existing' },
+      ]) {
+        const saved = { ...session };
+        Object.assign(session, patch);
+        await assert.rejects(invoke(request), { reason: 'draft-unavailable' });
+        Object.assign(session, saved);
+      }
+      for (const patch of [
+        { emptyDraft: false },
+        { source: 'cache' },
+        { peer: '3' },
+        { pending: true },
+        { text: 'existing' },
+      ]) {
+        evidence = { ...before, emptyDraft: true, ...patch };
+        await assert.rejects(invoke(request), { reason: 'draft-not-empty' });
+      }
+      evidence = { ...before, emptyDraft: true };
+      assert.equal((await invoke(request)).state, 'uncertain');
+    });
+    await run(async (invoke) => {
+      for (const patch of [
+        { text: 'other' },
+        { source: 'cache' },
+        { emptyDraft: true },
+        { draftDate: 0 },
+        { pending: true },
+        { peer: '-99' },
+        { message: '7' },
+      ]) {
+        evidence = { ...synced, ...patch };
+        assert.equal((await invoke(request)).state, 'uncertain');
+      }
+      evidence = synced;
+      session.draftText = 'newer';
+      assert.equal((await invoke(request)).state, 'uncertain');
+      session.draftText = request.text;
+      const result = {
+        key: request.key,
+        peer: request.peer,
+        state: 'verified',
+        draftDate: 12,
+      };
+      assert.deepEqual(await invoke(request), result);
+      assert.deepEqual(await invoke(request), result);
+      await assert.rejects(invoke({ ...request, text: 'different' }), {
+        reason: 'intent-conflict',
+      });
+      assert.deepEqual(
+        trace.filter((name) => name !== 'getPeerDialogs'),
+        ['saveDraft', 'typed']
+      );
+      assert.ok(!JSON.stringify([...journal.values()]).includes(request.text));
+    });
+  });
+
   it(`web ${client} isolates returned receipts and rejects corrupt journal entries`, async () => {
     const { request, run, trace, journal } = fixture(client);
     const expected = { key: request.key, state: 'verified', message: '7' };

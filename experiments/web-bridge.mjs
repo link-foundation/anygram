@@ -20,6 +20,16 @@ for (const client of ['a', 'k']) {
     message: '7',
   });
   await assert.rejects(runHelper(path, { ...search, key: 'wrong' }, signal));
+  const draft = { ...search, key: 'ok', operation: 'draft', write: true };
+  assert.deepEqual(await runHelper(path, draft, signal), {
+    key: 'ok',
+    state: 'verified',
+    peer: '-100',
+    draftDate: 12,
+  });
+  for (const key of ['wrong', 'absent', 'type', 'zero', 'overflow', 'scoped']) {
+    await assert.rejects(runHelper(path, { ...draft, key }, signal));
+  }
   const schedule = {
     ...search,
     operation: 'schedule',

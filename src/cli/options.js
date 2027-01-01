@@ -47,6 +47,7 @@ export const commands = {
   schedule: ['user', 'chat', 'message'],
   thread: ['user', 'chat', 'topic', 'message'],
   inspect: ['user', 'chat', 'message'],
+  draft: ['user', 'write', 'chat', 'text'],
   archive: ['user', 'confirm', 'chat'],
   unarchive: ['user', 'confirm', 'chat'],
   pin: ['user', 'confirm', 'chat', 'message'],

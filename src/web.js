@@ -1,6 +1,7 @@
 import { parseUniqueJson } from './json.js';
 import { identifier, positive } from './telegram-id.js';
 import {
+  validSchedule,
   webRead,
   verifiedResult,
   webProblem,
@@ -109,6 +110,14 @@ async function target(config, ctx, request, signal, found) {
 
 // Reconciliation remains possible if the right to post has since expired.
 function authorizeChange(config, request, facts) {
+  if (request.operation === 'draft') {
+    allowed(
+      facts.canDraft === true &&
+        facts.plainComposer === true &&
+        facts.draftText === '',
+      'draft-unavailable'
+    );
+  }
   if (isArchive(request.operation)) {
     allowed(facts.canArchive === true, 'archive-denied');
   }
@@ -206,16 +215,26 @@ function sameTarget(r, item) {
   );
 }
 
+function serverItem(r, item) {
+  return (
+    item?.source === 'server' &&
+    item.pending === false &&
+    item.key === r.key &&
+    sameTarget(r, item)
+  );
+}
+
 function confirm(r, item) {
-  if (
-    item?.source !== 'server' ||
-    item.pending !== false ||
-    item.key !== r.key
-  ) {
+  if (!serverItem(r, item)) {
     return false;
   }
-  if (!sameTarget(r, item)) {
-    return false;
+  if (r.operation === 'draft') {
+    return (
+      item.message === undefined &&
+      item.emptyDraft !== true &&
+      item.text === r.text &&
+      validSchedule(item.draftDate)
+    );
   }
   if (isDialog(r.operation)) {
     return matchesArchive(r, item);
@@ -233,6 +252,18 @@ function confirm(r, item) {
 }
 
 async function needsSubmission(request, read) {
+  if (request.operation === 'draft') {
+    const before = await read();
+    allowed(
+      serverItem(request, before) &&
+        before.message === undefined &&
+        before.emptyDraft === true &&
+        before.text === undefined &&
+        before.draftDate === undefined,
+      'draft-not-empty'
+    );
+    return true;
+  }
   const operation = {
     archive: 'unarchive',
     unarchive: 'archive',
@@ -283,6 +314,24 @@ async function readReceipt(config, ctx, request, item, signal) {
   };
 }
 
+function matchesView(request, item, current) {
+  if (request.operation === 'draft') {
+    return current.plainComposer === true && current.draftText === request.text;
+  }
+  return (
+    request.operation !== 'dialogs' || current.dialogArchived === item.archived
+  );
+}
+
+function writeTarget(request, item) {
+  if (request.operation === 'draft') {
+    return { peer: request.peer, draftDate: item.draftDate };
+  }
+  return isArchive(request.operation)
+    ? { peer: item.peer, archived: item.archived }
+    : { message: item.message };
+}
+
 async function run(config, ctx, request, store, signal) {
   validate(config, request);
   const key = digest(JSON.stringify(['web', request.account, request.key]));
@@ -309,6 +358,7 @@ async function run(config, ctx, request, store, signal) {
   const write = !webRead(request.operation);
   const method =
     {
+      draft: 'saveDraft',
       archive: 'editPeerFolders',
       unarchive: 'editPeerFolders',
       edit: 'editMessageText',
@@ -322,6 +372,7 @@ async function run(config, ctx, request, store, signal) {
   const read = () =>
     config.pacing.run(
       {
+        draft: 'getPeerDialogs',
         dialogs: 'getPeerDialogs',
         schedule: 'getScheduledMessages',
         thread: 'getReplies',
@@ -396,11 +447,7 @@ async function run(config, ctx, request, store, signal) {
     const item = await read();
     signal.throwIfAborted();
     const current = await target(config, ctx, request, signal);
-    if (
-      !confirm(request, item) ||
-      (request.operation === 'dialogs' &&
-        current.dialogArchived !== item.archived)
-    ) {
+    if (!confirm(request, item) || !matchesView(request, item, current)) {
       trace(config, 'evidence-mismatch');
       return unknown;
     }
@@ -412,9 +459,7 @@ async function run(config, ctx, request, store, signal) {
         state.result = {
           state: 'verified',
           key: request.key,
-          ...(isArchive(request.operation)
-            ? { peer: item.peer, archived: item.archived }
-            : { message: item.message }),
+          ...writeTarget(request, item),
           ...(isReaction(request.operation) && {
             reaction: item.reaction,
             chosen: item.chosen,

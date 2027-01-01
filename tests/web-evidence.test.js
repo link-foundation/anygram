@@ -70,7 +70,7 @@ const direct = {
 };
 const react = { ...request, operation: 'reaction', text: '🙂', write: true };
 
-async function localEvidence(expected, exercise) {
+async function localEvidence(expected, exercise, selected = dialog) {
   const methods = [];
   const server = await secretRpcPeer((r) => {
     methods.push(r._);
@@ -83,7 +83,7 @@ async function localEvidence(expected, exercise) {
       ]);
       return {
         _: 'messages.peerDialogs',
-        dialogs: [dialog],
+        dialogs: [selected],
         messages: [],
         chats: [],
         users: [],
@@ -153,6 +153,38 @@ async function localEvidence(expected, exercise) {
     await server.close();
   }
 }
+
+it('distinguishes a plain synced draft, an empty draft and unsupported content', async () => {
+  const input = { ...archive, operation: 'draft', text: 'hello' };
+  const draft = { _: 'draftMessage', message: 'hello', date: 12 };
+  await localEvidence(
+    2,
+    async (read) => {
+      const item = await read(input);
+      assert.equal(item?.text, input.text);
+      assert.equal(item?.draftDate, draft.date);
+    },
+    { ...dialog, draft }
+  );
+  const check = (value) =>
+    reader(message, {
+      _: 'messages.peerDialogs',
+      dialogs: [{ ...dialog, draft: value }],
+    })(input);
+  for (const value of [undefined, { _: 'draftMessageEmpty' }]) {
+    assert.equal((await check(value)).emptyDraft, true);
+  }
+  for (const value of [
+    null,
+    { _: 'draftMessageEmpty', ai_style: {} },
+    { ...draft, media: {} },
+    { ...draft, reply_to: {} },
+    { ...draft, entities: [{}] },
+    { ...draft, date: 0 },
+  ]) {
+    assert.equal(await check(value), undefined);
+  }
+});
 
 it('reads dialog membership and moves through a local Telegram RPC peer', async () => {
   await localEvidence(4, async (read) => {

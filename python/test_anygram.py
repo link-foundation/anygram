@@ -445,6 +445,19 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue(error.exception.ambiguous)
 
             del request["message"]
+            request["operation"] = "draft"
+            request["key"] = "ok"
+            request["text"] = "🙂"
+            self.assertEqual(
+                await web(helper, request),
+                WebResult("ok", "verified", peer="-100", draft_date=12),
+            )
+            for key in ("wrong", "absent", "type", "zero", "overflow", "scoped"):
+                request["key"] = key
+                with self.assertRaises(TelegramError) as error:
+                    await web(helper, request)
+                self.assertTrue(error.exception.ambiguous)
+            del request["text"]
             archives: tuple[Literal["dialogs","archive", "unarchive"], ...] = (
                 "dialogs",
                 "archive",

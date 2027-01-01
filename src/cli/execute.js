@@ -272,6 +272,7 @@ export function render({ format, value }) {
 
 const webOnly = (name) =>
   name === 'search' ||
+  name === 'draft' ||
   name === 'schedule' ||
   name === 'thread' ||
   name === 'inspect' ||

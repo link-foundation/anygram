@@ -21,6 +21,7 @@ pub enum Client {
 #[derive(Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Operation {
+    Draft,
     Dialogs,
     Archive,
     Unarchive,
@@ -80,6 +81,11 @@ pub enum WebResult {
         reaction: String,
         chosen: bool,
     },
+    Draft {
+        key: String,
+        peer: String,
+        draft_date: i32,
+    },
     ArchiveState {
         key: String,
         peer: String,
@@ -113,6 +119,24 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
         if result.get(field).is_some() && result.get(field) != sent.get(field) {
             return Err(Error::Response);
         }
+    }
+    if request.operation == Operation::Draft {
+        let draft_date = result["draftDate"]
+            .as_i64()
+            .and_then(|n| i32::try_from(n).ok())
+            .filter(|n| *n > 0)
+            .ok_or(Error::Response)?;
+        if result["state"] != "verified"
+            || result["peer"] != request.peer
+            || result.get("message").is_some()
+        {
+            return Err(Error::Response);
+        }
+        return Ok(WebResult::Draft {
+            key,
+            peer: request.peer.to_owned(),
+            draft_date,
+        });
     }
     if matches!(
         request.operation,
@@ -240,7 +264,13 @@ impl WebRequest<'_> {
                 && self.message.is_none()
                 && self.text.is_none();
         }
-        if matches!(self.operation, Operation::Send | Operation::Search) {
+        if self.operation == Operation::Draft && self.topic.is_some() {
+            return false;
+        }
+        if matches!(
+            self.operation,
+            Operation::Send | Operation::Search | Operation::Draft
+        ) {
             if self.message.is_some() {
                 return false;
             }
