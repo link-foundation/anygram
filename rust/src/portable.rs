@@ -98,3 +98,19 @@ pub fn valid_message_batch_size(size: i64) -> bool {
 pub fn valid_reply_target(expected: i64, observed: i64, created: i64, same_chat: i64) -> bool {
     return expected > 0 && expected <= 2147483647 && observed == expected && (same_chat == 0 || (same_chat == 1 && created != expected));
 }
+
+pub fn user_dialog(id: i64) -> bool {
+    return id > 0 && id <= 1099511627775;
+}
+
+pub fn basic_dialog(id: i64) -> bool {
+    return id >= -999999999999 && id < 0;
+}
+
+pub fn channel_dialog(id: i64) -> bool {
+    return id >= -1997852516352 && id <= -1000000000001;
+}
+
+pub fn monoforum_dialog(id: i64) -> bool {
+    return id >= -4000000000000 && id <= -2002147483649;
+}

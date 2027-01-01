@@ -23,6 +23,10 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
             "flood": portable.flood,
             "serverFailure": portable.server_failure,
             "inWindow": portable.in_window,
+            "userDialog": portable.user_dialog,
+            "basicDialog": portable.basic_dialog,
+            "channelDialog": portable.channel_dialog,
+            "monoforumDialog": portable.monoforum_dialog,
             "validMessageId": portable.valid_message_id,
             "validIntentSize": portable.valid_intent_size,
             "validRecordSize": portable.valid_record_size,
@@ -484,6 +488,8 @@ class Contracts(unittest.IsolatedAsyncioTestCase):
         helper = str(Path(__file__).resolve() / "missing")
         for patch in [
             {"write": False},
+            {"account": "1099511627776"},
+            {"peer": "-1997852516353"},
             {"account": "01"},
             {"message": "2147483648"},
             {"peer": "-9223372036854775809"},

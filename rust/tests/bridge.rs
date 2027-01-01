@@ -216,6 +216,11 @@ async fn reject_before_start() {
     };
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.write = true;
+    req.account = "1099511627776";
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
+    req.account = "1";
+    req.peer = "-1997852516353";
+    assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.peer = "-9223372036854775809";
     assert_eq!(web(&missing, &req).await, Err(anygram::Error::Invalid));
     req.peer = "-100";

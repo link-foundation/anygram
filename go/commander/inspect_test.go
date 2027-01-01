@@ -38,7 +38,7 @@ func TestPeerKind(t *testing.T) {
 		"-1997852516352": "channel", "-1997852516353": "", "-2002147483649": "channel",
 		"-4000000000000": "channel", "-4000000000001": "",
 	} {
-		if got := peerKind(id); got != want {
+		if got := (anygram.WebRequest{Peer: id}).PeerKind(); got != want {
 			t.Errorf("peerKind(%s) = %q, want %q", id, got, want)
 		}
 	}

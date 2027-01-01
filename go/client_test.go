@@ -42,6 +42,14 @@ func TestContract(t *testing.T) {
 			got = Newer(v[0], v[1])
 		case "inWindow":
 			got = InWindow(v[0], v[1], v[2])
+		case "userDialog":
+			got = UserDialog(v[0])
+		case "basicDialog":
+			got = BasicDialog(v[0])
+		case "channelDialog":
+			got = ChannelDialog(v[0])
+		case "monoforumDialog":
+			got = MonoforumDialog(v[0])
 		case "validMessageId":
 			got = ValidMessageId(v[0])
 		case "validIntentSize":
@@ -344,6 +352,8 @@ func TestRejectBeforeHelperStart(t *testing.T) {
 		func(r *WebRequest) { r.Write = false },
 		func(r *WebRequest) { r.Message = "2147483648" },
 		func(r *WebRequest) { r.Peer = "-9223372036854775809" },
+		func(r *WebRequest) { r.Account = "1099511627776" },
+		func(r *WebRequest) { r.Peer = "-1997852516353" },
 		func(r *WebRequest) { r.Account = "01" },
 		func(r *WebRequest) { r.Topic = "-1" },
 		func(r *WebRequest) { r.Topic = "2147483648" },

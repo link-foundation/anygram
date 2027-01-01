@@ -9,7 +9,11 @@ from typing import Literal, NotRequired, TypedDict
 
 from . import TelegramError, _unique_json
 from .portable import (
+    basic_dialog,
+    channel_dialog,
+    monoforum_dialog,
     server_message_id,
+    user_dialog,
     valid_intent_size,
     valid_reaction_size,
     valid_text_size,
@@ -172,7 +176,12 @@ def _valid(request: WebRequest) -> bool:
         request.get("client") not in ("a", "k")
         or not valid_intent_size(_units(request.get("key")))
         or not _id(request.get("account"))
+        or not user_dialog(int(request["account"]))
         or not _id(request.get("peer"), False)
+        or not any(
+            check(int(request["peer"]))
+            for check in (user_dialog, basic_dialog, channel_dialog, monoforum_dialog)
+        )
         or (
             "topic" in request
             and (

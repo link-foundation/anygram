@@ -114,3 +114,19 @@ export function validReplyTarget(expected, observed, created, sameChat) {
     (sameChat === 0 || (sameChat === 1 && created !== expected))
   );
 }
+
+export function userDialog(id) {
+  return id > 0 && id <= 1099511627775;
+}
+
+export function basicDialog(id) {
+  return id >= -999999999999 && id < 0;
+}
+
+export function channelDialog(id) {
+  return id >= -1997852516352 && id <= -1000000000001;
+}
+
+export function monoforumDialog(id) {
+  return id >= -4000000000000 && id <= -2002147483649;
+}

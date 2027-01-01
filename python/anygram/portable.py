@@ -97,3 +97,19 @@ def valid_message_batch_size(size):
 
 def valid_reply_target(expected, observed, created, same_chat):
     return expected > 0 and expected <= 2147483647 and observed == expected and (same_chat == 0 or (same_chat == 1 and created != expected))
+
+
+def user_dialog(id):
+    return id > 0 and id <= 1099511627775
+
+
+def basic_dialog(id):
+    return id >= -999999999999 and id < 0
+
+
+def channel_dialog(id):
+    return id >= -1997852516352 and id <= -1000000000001
+
+
+def monoforum_dialog(id):
+    return id >= -4000000000000 and id <= -2002147483649

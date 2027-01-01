@@ -1,3 +1,10 @@
+import {
+  basicDialog,
+  channelDialog,
+  monoforumDialog,
+  userDialog,
+} from './portable.js';
+
 export function identifier(id) {
   return (
     typeof id === 'string' &&
@@ -13,9 +20,23 @@ export function positive(id) {
 // https://core.telegram.org/api/bots/ids. A Bot API dialog ID is an
 // arithmetic offset, even for channels with fewer than ten digits.
 export function broadcastId(id) {
-  return (
-    Number.isSafeInteger(id) && id >= -1997852516352 && id <= -1000000000001
-  );
+  return Number.isSafeInteger(id) && channelDialog(id);
+}
+
+export function dialogKind(raw) {
+  const id = Number(raw);
+  if (!Number.isSafeInteger(id)) {
+    return;
+  }
+  if (userDialog(id)) {
+    return 'user';
+  }
+  if (basicDialog(id)) {
+    return 'chat';
+  }
+  if (channelDialog(id) || monoforumDialog(id)) {
+    return 'channel';
+  }
 }
 
 export function channelDialogId(peer) {

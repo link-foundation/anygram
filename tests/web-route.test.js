@@ -7,7 +7,7 @@ const fixture = (client) => {
   const request = {
     account: '1',
     key: 'change',
-    peer: '-100',
+    peer: '-1000000000123',
     topic: '5',
     operation: 'edit',
     message: '7',
@@ -20,7 +20,7 @@ const fixture = (client) => {
     account: '1',
     build: 'one',
     profile: 'private',
-    peer: '-100',
+    peer: '-1000000000123',
     topic: '5',
     tabs: 1,
     channel: true,
@@ -79,11 +79,21 @@ const fixture = (client) => {
     },
   };
   async function run(task, abort = new globalThis.AbortController()) {
-    const close = mountTelegramWeb(options, task);
+    let failure;
+    const close = mountTelegramWeb(options, async (...args) => {
+      try {
+        await task(...args);
+      } catch (error) {
+        failure = error;
+        throw error;
+      }
+    });
     assert.ok(trigger.condition({ url }));
     assert.ok(!trigger.condition({ url: 'https://example.org/a/' }));
     try {
       await trigger.action({ abortSignal: abort.signal });
+    } catch (error) {
+      throw failure ?? error;
     } finally {
       await close();
       assert.equal(trigger, undefined);
@@ -92,6 +102,24 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run, journal };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} rejects conflicting peer kinds and non-cloud IDs before submission`, async () => {
+    const { request, session, run, trace } = fixture(client);
+    await run(async (invoke) => {
+      for (const peer of [
+        '-1000000000000',
+        '-1997852516353',
+        '-4000000000001',
+        '1099511627776',
+      ]) {
+        await assert.rejects(invoke({ ...request, peer }), {
+          reason: 'invalid-target',
+        });
+      }
+      session.channel = false;
+      await assert.rejects(invoke(request), { reason: 'wrong-target' });
+    });
+    assert.ok(!trace.includes('submit'));
+  });
   it(`web ${client} protects existing drafts and reconciles a lost sync without sending`, async () => {
     const { request, session, run, options, trace, journal } = fixture(client);
     delete session.topic;
@@ -225,7 +253,7 @@ for (const client of ['a', 'k']) {
     const request = {
       operation: 'dialogs',
       account: '1',
-      peer: '-100',
+      peer: '-1000000000123',
       client,
       key: 'change',
     };
@@ -252,7 +280,7 @@ for (const client of ['a', 'k']) {
         assert.deepEqual(await invoke(request), {
           key: 'change',
           state: 'verified',
-          peer: '-100',
+          peer: '-1000000000123',
           archived,
         });
       }
@@ -691,7 +719,7 @@ for (const client of ['a', 'k']) {
   });
 }
 it('selects a Web K channel message by its local ID and checks server IDs', async () => {
-  const { request, options, session, run } = fixture('k');
+  const { request, options, session, item, run } = fixture('k');
   let expected = '4294967303';
   options.driver.count = (_, selector) => {
     assert.equal(selector, `.bubble[data-mid="${expected}"]`);
@@ -709,6 +737,14 @@ it('selects a Web K channel message by its local ID and checks server IDs', asyn
     });
     assert.equal((await invoke(request)).message, '7');
     session.channel = false;
+    request.key = 'mismatch';
+    await assert.rejects(invoke(request), { reason: 'wrong-target' });
+    request.key = 'group';
+    item.key = request.key;
+    for (const row of [request, session, item]) {
+      row.peer = '-100';
+      delete row.topic;
+    }
     expected = '7';
     assert.equal((await invoke(request)).message, '7');
   });
@@ -787,7 +823,7 @@ for (const client of ['a', 'k']) {
       const archived = operation === 'archive';
       const request = {
         account: '1',
-        peer: '-100',
+        peer: '-1000000000123',
         client,
         operation,
         key: 'change',
@@ -849,7 +885,7 @@ for (const client of ['a', 'k']) {
         const expected = {
           state: 'verified',
           key: 'change',
-          peer: '-100',
+          peer: '-1000000000123',
           archived,
         };
         options.driver.verify = (_, r) => ({ ...item, key: r.key, archived });

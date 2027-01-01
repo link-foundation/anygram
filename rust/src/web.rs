@@ -1,7 +1,10 @@
 //! Explicit Browser Commander v1 bridge. Dropping the future kills the helper.
 //! Treat an interrupted write as unresolved and reconcile with the same key.
 use super::{
-    portable::{server_message_id, valid_intent_size, valid_reaction_size, valid_text_size},
+    portable::{
+        basic_dialog, channel_dialog, monoforum_dialog, server_message_id, user_dialog,
+        valid_intent_size, valid_reaction_size, valid_text_size,
+    },
     Error,
 };
 use serde::Serialize;
@@ -247,8 +250,10 @@ fn number(raw: &str) -> Option<i64> {
 impl WebRequest<'_> {
     fn valid(&self) -> bool {
         if !valid_intent_size(self.key.encode_utf16().count() as i64)
-            || !number(self.account).is_some_and(|id| id > 0)
-            || number(self.peer).is_none()
+            || !number(self.account).is_some_and(user_dialog)
+            || !number(self.peer).is_some_and(|id| {
+                user_dialog(id) || basic_dialog(id) || channel_dialog(id) || monoforum_dialog(id)
+            })
             || self
                 .topic
                 .is_some_and(|s| !number(s).is_some_and(server_message_id))

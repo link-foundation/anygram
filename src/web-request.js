@@ -5,7 +5,7 @@ import {
   validTextSize,
 } from './portable.js';
 
-import { identifier, positive } from './telegram-id.js';
+import { dialogKind, identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
   'dialogs',
@@ -92,7 +92,13 @@ export function webProblem(r) {
   if (!['a', 'k'].includes(r?.client) || !webOperations.includes(r.operation)) {
     return 'unsupported-operation';
   }
-  if (!positive(r.account) || !identifier(r.peer) || !validWebTopic(r.topic)) {
+  if (
+    !positive(r.account) ||
+    dialogKind(r.account) !== 'user' ||
+    !identifier(r.peer) ||
+    !dialogKind(r.peer) ||
+    !validWebTopic(r.topic)
+  ) {
     return 'invalid-target';
   }
   if (!wellFormed(r.key) || !validIntentSize(r.key.length)) {

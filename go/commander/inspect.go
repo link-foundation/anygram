@@ -50,7 +50,7 @@ func RegisterInspect(page *browser.Page, s Session, r anygram.WebRequest, report
 func register(page *browser.Page, s Session, r anygram.WebRequest, report func(anygram.WebResult, error), origin string) (func(), error) {
 	if page == nil || report == nil || s.Observe == nil || s.Read == nil ||
 		s.Account != r.Account || s.Profile == "" || s.Client != r.Client || s.Build == "" ||
-		r.Operation != "inspect" || !r.Valid() || peerKind(r.Account) != "user" || peerKind(r.Peer) == "" {
+		r.Operation != "inspect" || !r.Valid() {
 		return nil, anygram.ErrInvalid
 	}
 	match := func(raw string) bool { return matches(raw, origin, s.Client) }
@@ -77,29 +77,10 @@ func matches(raw, origin, client string) bool {
 	return err == nil && u.User == nil && u.Scheme+"://"+u.Host == origin && u.EscapedPath() == "/"+client+"/"
 }
 
-// Telegram dialog IDs use an arithmetic offset for channels and supergroups.
-// See https://core.telegram.org/api/bots/ids and src/account-target.js.
-func peerKind(peer string) string {
-	id, err := strconv.ParseInt(peer, 10, 64)
-	if err != nil {
-		return ""
-	}
-	switch {
-	case id > 0 && id <= 1099511627775:
-		return "user"
-	case id < 0 && id > -1000000000000:
-		return "chat"
-	case id >= -1997852516352 && id <= -1000000000001,
-		id >= -4000000000000 && id <= -2002147483649:
-		return "channel"
-	}
-	return ""
-}
-
 func (s Session) scope(ctx context.Context, r anygram.WebRequest) (View, error) {
 	v, err := s.Observe(ctx)
 	if err != nil || ctx.Err() != nil || !v.User || !v.Authorized || !v.Online || v.Scheduled || v.Tabs != 1 ||
-		v.Kind == "" || v.Kind != peerKind(r.Peer) || v.Account != s.Account || v.Profile != s.Profile ||
+		v.Kind == "" || v.Kind != r.PeerKind() || v.Account != s.Account || v.Profile != s.Profile ||
 		v.Build != s.Build || v.Peer != r.Peer || v.Topic != r.Topic {
 		return View{}, &anygram.Error{Stage: "web-scope"}
 	}

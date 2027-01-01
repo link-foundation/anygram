@@ -118,3 +118,20 @@ contract 1
   validReplyTarget 2147483647 2147483647 7 0 true
   validReplyTarget 2147483648 2147483648 7 0 false
   validReplyTarget 4 4 7 2 false
+  userDialog 0 false
+  userDialog 1 true
+  userDialog 1099511627775 true
+  userDialog 1099511627776 false
+  basicDialog -1000000000000 false
+  basicDialog -999999999999 true
+  basicDialog -100 true
+  basicDialog -1 true
+  basicDialog 0 false
+  channelDialog -1997852516353 false
+  channelDialog -1997852516352 true
+  channelDialog -1000000000001 true
+  channelDialog -1000000000000 false
+  monoforumDialog -4000000000001 false
+  monoforumDialog -4000000000000 true
+  monoforumDialog -2002147483649 true
+  monoforumDialog -2002147483648 false

@@ -39,9 +39,22 @@ type WebResult struct {
 	Chosen      *bool  `json:"chosen,omitempty"`
 }
 
-func webNumber(s string, positive bool) bool {
-	id, err := strconv.ParseInt(s, 10, 64)
-	return err == nil && id != 0 && (!positive || id > 0) && strconv.FormatInt(id, 10) == s
+// PeerKind returns the Telegram dialog kind or an empty string for an
+// invalid or unsupported peer. Web A and K cannot open secret chats.
+func (r WebRequest) PeerKind() string {
+	id, err := strconv.ParseInt(r.Peer, 10, 64)
+	if err != nil || strconv.FormatInt(id, 10) != r.Peer {
+		return ""
+	}
+	switch {
+	case UserDialog(id):
+		return "user"
+	case BasicDialog(id):
+		return "chat"
+	case ChannelDialog(id), MonoforumDialog(id):
+		return "channel"
+	}
+	return ""
 }
 
 func units(s string) int64 {
@@ -62,8 +75,9 @@ func webMessageID(raw string) bool {
 
 // Valid reports whether the request fits the web protocol before opening a page or helper.
 func (r WebRequest) Valid() bool {
+	account, err := strconv.ParseInt(r.Account, 10, 64)
 	if (r.Client != "a" && r.Client != "k") || !ValidIntentSize(units(r.Key)) ||
-		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
+		err != nil || !UserDialog(account) || strconv.FormatInt(account, 10) != r.Account || r.PeerKind() == "" ||
 		(r.Topic != "" && !webMessageID(r.Topic)) {
 		return false
 	}

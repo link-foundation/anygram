@@ -1,6 +1,6 @@
 import { peerId, samePeer } from './account-message-id.js';
 import { TelegramError } from './errors.js';
-import { broadcastId, positive } from './telegram-id.js';
+import { dialogKind, positive } from './telegram-id.js';
 
 export function requireMatch(valid) {
   if (!valid) {
@@ -13,16 +13,14 @@ export function requireMatch(valid) {
 // Use Telegram's arithmetic dialog IDs here. Legacy SDK shorthand would
 // otherwise interpret a basic group such as -1007 as channel 7.
 function dialogPeer(id) {
-  if (id > 0n && id <= 1099511627775n) {
+  const kind = dialogKind(id);
+  if (kind === 'user') {
     return { _: 'peerUser', user_id: id };
   }
-  if (id < 0n && id > -1000000000000n) {
+  if (kind === 'chat') {
     return { _: 'inputPeerChat', chat_id: -id };
   }
-  if (
-    broadcastId(Number(id)) ||
-    (id >= -4000000000000n && id <= -2002147483649n)
-  ) {
+  if (kind === 'channel') {
     return { _: 'peerChannel', channel_id: -1000000000000n - id };
   }
   throw new RangeError('Unsupported dialog ID');

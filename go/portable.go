@@ -100,3 +100,19 @@ func ValidMessageBatchSize(size int64) bool {
 func ValidReplyTarget(expected int64, observed int64, created int64, sameChat int64) bool {
 	return expected > 0 && expected <= 2147483647 && observed == expected && (sameChat == 0 || (sameChat == 1 && created != expected))
 }
+
+func UserDialog(id int64) bool {
+	return id > 0 && id <= 1099511627775
+}
+
+func BasicDialog(id int64) bool {
+	return id >= -999999999999 && id < 0
+}
+
+func ChannelDialog(id int64) bool {
+	return id >= -1997852516352 && id <= -1000000000001
+}
+
+func MonoforumDialog(id int64) bool {
+	return id >= -4000000000000 && id <= -2002147483649
+}

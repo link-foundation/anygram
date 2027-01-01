@@ -1,5 +1,5 @@
 import { parseUniqueJson } from './json.js';
-import { identifier, positive } from './telegram-id.js';
+import { dialogKind, identifier, positive } from './telegram-id.js';
 import {
   validSchedule,
   webRead,
@@ -47,7 +47,6 @@ function selector(client, message, channel) {
   );
   // Web K stores channel and supergroup IDs in a separate local range.
   // The wire request, intent fingerprint and server evidence stay unshifted.
-  allowed(client !== 'k' || typeof channel === 'boolean', 'unknown-peer-kind');
   return client === 'a'
     ? `[data-testid="message"][data-message-id="${message}"]`
     : `.bubble[data-mid="${channel ? BigInt(message) + 4294967296n : message}"]`;
@@ -69,6 +68,15 @@ async function inspect(config, ctx, request, signal) {
   );
   allowed(
     facts.peer === request.peer && facts.topic === request.topic,
+    'wrong-target'
+  );
+  allowed(
+    config.client !== 'k' || typeof facts.channel === 'boolean',
+    'unknown-peer-kind'
+  );
+  allowed(
+    facts.channel === undefined ||
+      facts.channel === (dialogKind(request.peer) === 'channel'),
     'wrong-target'
   );
   // Scheduled messages have a separate per-peer ID space.
