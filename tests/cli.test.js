@@ -144,7 +144,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           ...(['archive', 'unarchive', 'search'].includes(name)
             ? []
             : ['--message', '7']),
-          ...(['archive', 'unarchive', 'pin', 'unpin'].includes(name)
+          ...(['archive', 'unarchive', 'pin', 'unpin', 'thread'].includes(name)
             ? []
             : [
                 '--text',
@@ -207,6 +207,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       key: 'respond',
     });
     const searchArgs = ['--backend', 'web-k', '--key', 'lookup'];
+    await verifyThread(command, calls, searchArgs);
     await command('search', ...searchArgs);
     assert.deepEqual(calls.at(-1)[1], {
       operation: 'search',
@@ -396,3 +397,21 @@ it('binds a native bot profile to the selected identity before writing', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+async function verifyThread(command, calls, searchArgs) {
+  await assert.rejects(command('thread', ...searchArgs));
+  await assert.rejects(command('thread', ...searchArgs, '--topic', '7'));
+  await assert.rejects(
+    command('thread', ...searchArgs, '--topic', '5', '--write')
+  );
+  await command('thread', ...searchArgs, '--topic', '5');
+  assert.deepEqual(calls.at(-1)[1], {
+    operation: 'thread',
+    key: 'lookup',
+    topic: '5',
+    message: '7',
+    peer: '-100',
+    client: 'k',
+    account: '123',
+  });
+}

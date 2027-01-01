@@ -11,7 +11,7 @@ action archive member unknown folders.editPeerFolders addChatToList fixture fixt
 action unarchive member unknown folders.editPeerFolders addChatToList fixture fixture restore-peer main-list archive-peer
 action folders owner unknown messages.updateDialogFilter editChatFolder unknown unknown add-peer-to-folder folder-membership restore-folder
 action search member unknown messages.search searchChatMessages fixture fixture search-unique-text matching-id close
-action thread member unknown messages.getReplies getMessageThreadHistory unknown unknown open-thread exact-root close
+action thread member unknown messages.getReplies getMessageThreadHistory fixture fixture open-thread exact-root close
 action inspect member unknown messages.getMessages getMessage fixture fixture select-message server-id close
 action send writer sendMessage messages.sendMessage sendMessage fixture fixture compose-text server-id remove-test-item
 action reply writer sendMessage messages.sendMessage sendMessage fixture fixture reply-to-item new-id-and-original-id remove-test-item

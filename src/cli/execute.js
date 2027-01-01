@@ -263,6 +263,7 @@ export function render({ format, value }) {
 
 const webOnly = (name) =>
   name === 'search' ||
+  name === 'thread' ||
   name === 'inspect' ||
   isArchive(name) ||
   isPin(name) ||

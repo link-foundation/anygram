@@ -42,6 +42,7 @@ export const commands = {
   'auth export': ['user', 'confirm', 'output'],
   whoami: ['both'],
   search: ['user', 'chat', 'text'],
+  thread: ['user', 'chat', 'topic', 'message'],
   inspect: ['user', 'chat', 'message'],
   archive: ['user', 'confirm', 'chat'],
   unarchive: ['user', 'confirm', 'chat'],

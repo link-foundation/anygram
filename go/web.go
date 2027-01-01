@@ -26,6 +26,7 @@ type WebRequest struct {
 }
 type WebResult struct {
 	Peer     string `json:"peer,omitempty"`
+	Topic    string `json:"topic,omitempty"`
 	Archived *bool  `json:"archived,omitempty"`
 	Key      string `json:"key"`
 	State    string `json:"state"`
@@ -80,6 +81,10 @@ func (r WebRequest) valid() bool {
 		return r.Write && r.Text == ""
 	case "search":
 		return !r.Write && ValidTextSize(units(r.Text))
+	case "thread":
+		root, _ := strconv.ParseInt(r.Topic, 10, 64)
+		reply, _ := strconv.ParseInt(r.Message, 10, 64)
+		return !r.Write && r.Text == "" && root > 0 && root < reply
 	case "inspect":
 		return !r.Write && r.Text == ""
 	case "edit", "send", "reply":
@@ -184,6 +189,11 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 		result.Pinned = nil
 	}
 	switch request.Operation {
+	case "thread":
+		if fields["topic"] == nil || request.Message != result.Message {
+			return WebResult{}, unknown
+		}
+		result.Topic, result.ReplyTo = request.Topic, ""
 	case "reply":
 		if result.ReplyTo != request.Message || result.Message == request.Message {
 			return WebResult{}, unknown

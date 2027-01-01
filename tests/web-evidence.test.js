@@ -62,6 +62,11 @@ const search = {
   message: undefined,
   text: 'hello',
 };
+const thread = { ...request, operation: 'thread', topic: '3' };
+const direct = {
+  ...message,
+  reply_to: { _: 'messageReplyHeader', reply_to_msg_id: 3 },
+};
 const react = { ...request, operation: 'reaction', text: '🙂', write: true };
 
 it('reads web evidence through the native client over a local Telegram RPC peer', async () => {
@@ -90,6 +95,23 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
           unread_count: 0,
         },
       };
+    }
+    if (r._ === 'messages.getReplies') {
+      assert.equal(r.peer.chat_id, 1007n);
+      assert.deepEqual(
+        [
+          r.msg_id,
+          r.offset_id,
+          r.offset_date,
+          r.add_offset,
+          r.limit,
+          r.max_id,
+          r.min_id,
+          r.hash,
+        ],
+        [3, 0, 0, 0, 1, 8, 6, 0n]
+      );
+      return page([direct]);
     }
     if (r._ === 'messages.search') {
       assert.equal(r.peer.chat_id, 1007n);
@@ -120,6 +142,7 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
     });
     const read = (req, hints) => readWebEvidence(client, req, signal, hints);
     assert.equal((await read(archive)).archived, true);
+    assert.equal((await read(thread)).topic, '3');
     assert.equal((await read(search)).exactMatches, 1);
     assert.equal((await read(request)).message, '7');
     assert.equal(
@@ -140,7 +163,7 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
     );
     assert.equal(reply.replyTo, '7');
     assert.equal(reply.replyPeer, '-1007');
-    assert.equal(methods.length, 16);
+    assert.equal(methods.length, 18);
   } finally {
     await server.close();
   }
@@ -207,6 +230,32 @@ it('rejects mismatched accounts, targets, incomplete folder reads and late compl
   );
 });
 
+it('requires one exact direct or nested reply under the requested root', async () => {
+  const nested = {
+    ...direct,
+    reply_to: { ...direct.reply_to, reply_to_msg_id: 5, reply_to_top_id: 3 },
+  };
+  for (const row of [direct, nested]) {
+    assert.equal((await reader(null, page([row]))(thread)).message, '7');
+  }
+  for (const rows of [
+    [],
+    [direct, direct],
+    [message],
+    [{ ...direct, id: 6 }],
+    [{ ...direct, peer_id: { _: 'peerUser', user_id: 1007n } }],
+    ...[
+      { reply_to_top_id: 4 },
+      { reply_to_msg_id: 4 },
+      { reply_to_peer_id: { _: 'peerChat', chat_id: 5n } },
+      { reply_to_scheduled: true },
+    ].map((patch) => [
+      { ...direct, reply_to: { ...direct.reply_to, ...patch } },
+    ]),
+  ]) {
+    assert.equal(await reader(null, page(rows))(thread), undefined);
+  }
+});
 it('requires complete search pages, exact reaction counts and explicit post correlation', async () => {
   for (const result of [
     page([message, message]),

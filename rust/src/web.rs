@@ -23,6 +23,7 @@ pub enum Client {
 pub enum Operation {
     Archive,
     Unarchive,
+    Thread,
     Inspect,
     Search,
     Edit,
@@ -52,6 +53,11 @@ pub struct WebRequest<'a> {
 
 #[derive(Debug, PartialEq)]
 pub enum WebResult {
+    Thread {
+        key: String,
+        message: i64,
+        topic: i64,
+    },
     Verified {
         key: String,
         message: i64,
@@ -120,6 +126,16 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
         return Err(Error::Response);
     }
     match request.operation {
+        Operation::Thread => {
+            if Some(raw) != request.message || result.get("topic").is_none() {
+                return Err(Error::Response);
+            }
+            return Ok(WebResult::Thread {
+                key,
+                message,
+                topic: request.topic.and_then(number).ok_or(Error::Response)?,
+            });
+        }
         Operation::Reaction | Operation::Unreact => {
             let chosen = request.operation == Operation::Reaction;
             let reaction = request.text.ok_or(Error::Response)?;
@@ -207,6 +223,15 @@ impl WebRequest<'_> {
                 && self
                     .text
                     .is_some_and(|s| valid_reaction_size(s.encode_utf16().count() as i64));
+        }
+        if self.operation == Operation::Thread {
+            return !self.write
+                && self.text.is_none()
+                && self
+                    .topic
+                    .and_then(number)
+                    .zip(self.message.and_then(number))
+                    .is_some_and(|(root, reply)| root < reply);
         }
         if self.operation == Operation::Inspect {
             return !self.write && self.text.is_none();

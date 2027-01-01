@@ -129,6 +129,22 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
+  const root = page.locator('summary[data-thread]');
+  const thread = {
+    ...request,
+    operation: 'thread',
+    topic: '5',
+    key: `${request.key}-thread`,
+  };
+  await assert.rejects(invoke(thread), { reason: 'wrong-target' });
+  await root.click();
+  assert.deepEqual(await invoke(thread), {
+    key: thread.key,
+    state: 'verified',
+    topic: '5',
+    message: request.message,
+  });
+  await root.click();
   const search = {
     ...request,
     operation: 'search',
@@ -194,6 +210,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
+    <details><summary data-thread="5">#5</summary>42</details>
     <input type="search" aria-label="search"><input aria-label="message">${writes.map((operation) => `<button>${operation}</button>`).join('')}
     <script>
       const preview = document.querySelector('output');
@@ -242,7 +259,7 @@ function fixtureReader(page, text, account, verified, submitted) {
         exactMatches: 1,
       };
     }
-    if (input.operation === 'inspect') {
+    if (['inspect', 'thread'].includes(input.operation)) {
       return { ...input, source: 'server', pending: false };
     }
     if (
@@ -331,7 +348,12 @@ export async function inspectFixture(
   const submitted = [];
   const verified = new Map();
   const driver = {
-    inspect: () => ({
+    inspect: async () => ({
+      topic: (await page.locator('details[open] > summary').count())
+        ? await page
+            .locator('details[open] > summary')
+            .getAttribute('data-thread')
+        : undefined,
       account,
       profile,
       build,
@@ -382,7 +404,7 @@ export async function inspectFixture(
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'search', ...writes],
+      operations: ['inspect', 'thread', 'search', ...writes],
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

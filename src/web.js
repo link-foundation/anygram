@@ -179,6 +179,7 @@ function matchesContent(r, item) {
   }
   return (
     r.operation === 'inspect' ||
+    r.operation === 'thread' ||
     isPin(r.operation) ||
     (isReaction(r.operation)
       ? item.actor === r.account
@@ -265,7 +266,7 @@ async function run(config, ctx, request, store, signal) {
       return fn(state);
     });
   const initial = await target(config, ctx, request, signal);
-  const write = !['inspect', 'search'].includes(request.operation);
+  const write = !['inspect', 'search', 'thread'].includes(request.operation);
   const method =
     {
       archive: 'editPeerFolders',
@@ -281,6 +282,7 @@ async function run(config, ctx, request, store, signal) {
   const read = () =>
     config.pacing.run(
       {
+        thread: 'getReplies',
         search: 'searchMessages',
         archive: 'getPeerDialogs',
         unarchive: 'getPeerDialogs',
@@ -353,7 +355,12 @@ async function run(config, ctx, request, store, signal) {
       if (request.operation === 'search') {
         await target(config, ctx, request, signal, message);
       }
-      return { key: request.key, state: 'verified', message };
+      return {
+        key: request.key,
+        state: 'verified',
+        message,
+        ...(request.operation === 'thread' && { topic: request.topic }),
+      };
     }
     return await change(
       (state) =>

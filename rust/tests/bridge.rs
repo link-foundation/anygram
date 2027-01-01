@@ -41,6 +41,25 @@ async fn bridge() {
         );
         search.key = "wrong";
         assert!(web(path, &search).await.is_err());
+        let mut thread = WebRequest {
+            operation: Operation::Thread,
+            topic: Some("5"),
+            text: None,
+            write: false,
+            ..request
+        };
+        assert_eq!(
+            web(path, &thread).await.unwrap(),
+            WebResult::Thread {
+                key: "ok".into(),
+                message: 7,
+                topic: 5
+            }
+        );
+        for key in ["absent", "wrong", "other"] {
+            thread.key = key;
+            assert!(web(path, &thread).await.unwrap_err().ambiguous());
+        }
         if let Some(browser) = std::env::var_os("ANYGRAM_TEST_BROWSER") {
             let edit = WebRequest {
                 key: "matrix",

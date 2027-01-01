@@ -15,13 +15,19 @@ import { execFile } from 'node:child_process';
 import { isAbsolute } from 'node:path';
 import { requireOption } from './options.js';
 
+function checkReadOptions(o) {
+  if (['search', 'inspect', 'thread'].includes(o.command)) {
+    requireOption(!o.write && !o.confirm);
+    requireOption(o.command === 'search' ? !o.message : o.text === undefined);
+    requireOption(o.command !== 'thread' || Number(o.topic) < o.message);
+  }
+}
+
 export function webRequest(profile, o) {
   const client = profile.backend.slice(-1);
   requireOption(profile.role === 'user' && o.backend === profile.backend);
   requireOption(webOperations.includes(o.command));
-  requireOption(
-    o.command !== 'search' || (!o.message && !o.write && !o.confirm)
-  );
+  checkReadOptions(o);
   requireOption(
     !isArchive(o.command) ||
       (o.topic === undefined && o.message === undefined && o.text === undefined)
@@ -117,6 +123,7 @@ function verifiedResult(request, result) {
       key,
       state,
       message,
+      ...(request.operation === 'thread' && { topic: request.topic }),
       ...(isReaction(request.operation) && {
         reaction: result.reaction,
         chosen: result.chosen,

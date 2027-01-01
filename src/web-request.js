@@ -8,6 +8,7 @@ import {
 import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
+  'thread',
   'inspect',
   'archive',
   'unarchive',
@@ -43,6 +44,9 @@ const wellFormed = (value) =>
   typeof value === 'string' && !/\p{Surrogate}/u.test(value);
 
 export function matchesMessage(request, item) {
+  if (request.operation === 'thread') {
+    return item.topic === request.topic && item.message === request.message;
+  }
   if (isReaction(request.operation)) {
     return (
       item.message === request.message &&
@@ -108,11 +112,23 @@ function contentProblem(r) {
       ? undefined
       : 'write-consent';
   }
+  if (['inspect', 'thread'].includes(r.operation)) {
+    return inspectionProblem(r);
+  }
   if (
-    r.operation === 'inspect'
-      ? (r.write !== undefined && r.write !== false) || r.text !== undefined
-      : r.write !== true || !wellFormed(r.text) || !validTextSize(r.text.length)
+    r.write !== true ||
+    !wellFormed(r.text) ||
+    !validTextSize(r.text.length)
   ) {
+    return 'write-consent';
+  }
+}
+
+function inspectionProblem(r) {
+  if (r.operation === 'thread' && !(Number(r.topic) < Number(r.message))) {
+    return 'invalid-thread';
+  }
+  if ((r.write !== undefined && r.write !== false) || r.text !== undefined) {
     return 'write-consent';
   }
 }

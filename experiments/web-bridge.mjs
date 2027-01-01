@@ -20,6 +20,22 @@ for (const client of ['a', 'k']) {
     message: '7',
   });
   await assert.rejects(runHelper(path, { ...search, key: 'wrong' }, signal));
+  const thread = {
+    ...search,
+    operation: 'thread',
+    message: '7',
+    topic: '5',
+    text: undefined,
+  };
+  assert.deepEqual(await runHelper(path, thread, signal), {
+    key: 'find',
+    state: 'verified',
+    message: '7',
+    topic: '5',
+  });
+  for (const key of ['absent', 'wrong', 'other']) {
+    await assert.rejects(runHelper(path, { ...thread, key }, signal));
+  }
   const run = (key, operation = 'edit') =>
     runHelper(
       path,

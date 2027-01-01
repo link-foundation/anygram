@@ -92,6 +92,38 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} checks the selected thread and rereads the same reply without submitting`, async () => {
+    const { request, options, item, session, run, trace } = fixture(client);
+    options.operations = ['thread'];
+    const read = {
+      ...request,
+      operation: 'thread',
+      text: undefined,
+      write: false,
+    };
+    await run(async (invoke) => {
+      for (const patch of [
+        { topic: undefined },
+        { topic: '7' },
+        { topic: '8' },
+        { write: true },
+        { text: 'no' },
+      ]) {
+        await assert.rejects(invoke({ ...read, ...patch }));
+      }
+      assert.deepEqual(await invoke(read), {
+        state: 'verified',
+        key: request.key,
+        message: '7',
+        topic: '5',
+      });
+      item.topic = '4';
+      assert.equal((await invoke(read)).state, 'uncertain');
+      session.topic = '4';
+      await assert.rejects(invoke(read), { reason: 'wrong-target' });
+      assert.deepEqual(trace, ['getReplies', 'getReplies']);
+    });
+  });
   it(`web ${client} refreshes an inspection across mounts while keeping its target bound`, async () => {
     const { request, options, item, run, trace } = fixture(client);
     request.operation = 'inspect';

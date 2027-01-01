@@ -23,6 +23,7 @@ class WebRequest(TypedDict):
     operation: Literal[
         "archive",
         "unarchive",
+        "thread",
         "inspect",
         "search",
         "edit",
@@ -51,6 +52,7 @@ class WebResult:
     chosen: bool | None = None
     peer: str | None = None
     archived: bool | None = None
+    topic: str | None = None
 
 
 def _decode(data: bytes, request: WebRequest) -> WebResult:
@@ -92,6 +94,10 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
         or not server_message_id(int(message))
     ):
         raise TelegramError("bridge")
+    if request["operation"] == "thread":
+        if "topic" not in result or message != request["message"]:
+            raise TelegramError("bridge")
+        return WebResult(request["key"], "verified", message, topic=request["topic"])
     if request["operation"] == "reply":
         parent = request["message"]
         if message == parent or result.get("replyTo") != parent:
@@ -172,7 +178,11 @@ def _valid(request: WebRequest) -> bool:
         return request.get("write", False) is False and valid_text_size(
             _units(request.get("text"))
         )
-    if operation == "inspect":
+    if operation == "thread" and (
+        "topic" not in request or int(request["topic"]) >= int(request["message"])
+    ):
+        return False
+    if operation in ("thread", "inspect"):
         return request.get("write", False) is False and "text" not in request
     return (
         operation in ("send", "edit", "reply")

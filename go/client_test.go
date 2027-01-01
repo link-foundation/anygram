@@ -147,6 +147,17 @@ func TestBridge(t *testing.T) {
 		if _, err := Web(context.Background(), path, search); err == nil {
 			t.Fatal("accepted invalid search ID")
 		}
+		thread := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "thread", Topic: "5", Message: "7", Key: "find"}
+		reply, err := Web(context.Background(), path, thread)
+		if err != nil || reply.State != "verified" || reply.Topic != "5" || reply.Message != "7" {
+			t.Fatal(reply, err)
+		}
+		for _, key := range []string{"absent", "wrong", "other"} {
+			thread.Key = key
+			if _, err := Web(context.Background(), path, thread); err == nil {
+				t.Fatal("accepted mismatched thread", key)
+			}
+		}
 		request := WebRequest{Account: "1", Client: client, Peer: "-100", Operation: "edit", Message: "7", Text: "🙂", Write: true}
 		if browser := os.Getenv("ANYGRAM_TEST_BROWSER"); browser != "" {
 			edit := request

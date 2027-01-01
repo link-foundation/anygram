@@ -241,12 +241,55 @@ function uniqueMatch(rows, peer, request) {
   }
 }
 
+// Ask for the one ID between two exclusive bounds. A message lookup
+// alone would not prove membership in this particular reply thread.
+async function thread(client, chat, peer, request, signal) {
+  const id = Number(request.message);
+  const page = await client.invoke(
+    'messages.getReplies',
+    {
+      peer: chat,
+      msg_id: Number(request.topic),
+      offset_id: 0,
+      offset_date: 0,
+      add_offset: 0,
+      limit: 1,
+      max_id: serverMessageId(id + 1) ? id + 1 : 0,
+      min_id: id - 1,
+      hash: 0n,
+    },
+    { signal }
+  );
+  if (
+    ![
+      'messages.messages',
+      'messages.messagesSlice',
+      'messages.channelMessages',
+    ].includes(page?._) ||
+    !Array.isArray(page.messages) ||
+    page.messages.length !== 1
+  ) {
+    return;
+  }
+  const [row] = page.messages;
+  if (row?._ !== 'message' || !matchesMessage(row, peer, id)) {
+    return;
+  }
+  const fields = scope(row, peer);
+  if (fields && (fields.topic ?? fields.replyTo) === request.topic) {
+    return { message: String(row.id) };
+  }
+}
+
 async function evidence(client, chat, peer, request, signal, observation) {
   if (isArchive(request.operation)) {
     return dialogEvidence(client, chat, peer, signal);
   }
   if (request.operation === 'search') {
     return search(client, chat, peer, request, signal);
+  }
+  if (request.operation === 'thread') {
+    return thread(client, chat, peer, request, signal);
   }
   const sent = observation.sent;
   const message = ['send', 'reply'].includes(request.operation)

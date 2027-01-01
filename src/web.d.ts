@@ -10,6 +10,7 @@ export type WebRequest = Readonly<
   } & (
     | { operation: 'archive' | 'unarchive'; topic?: never; write: true }
     | { operation: 'search'; text: string }
+    | { operation: 'thread'; topic: string; message: string }
     | { operation: 'inspect'; message: string }
     | { operation: 'pin' | 'unpin'; message: string; write: true }
     | { operation: 'send'; text: string; write: true }
@@ -26,6 +27,7 @@ export type WebResult =
       key: string;
       state: 'verified';
       message: string;
+      topic?: string;
       replyTo?: string;
       pinned?: boolean;
       reaction?: string;
