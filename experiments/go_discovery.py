@@ -40,7 +40,7 @@ def fetch(folder, term, page, token):
 
 
 def collect(term, read):
-    tokens = set()
+    tokens: set[str] = set()
     token = None
     total = None
     rows = {}
