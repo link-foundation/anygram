@@ -33,7 +33,7 @@ assertions tests/community-topics.test.js 23 c346828f2f2275957cae05996f532a0b70b
 assertions tests/durable-adapters.test.js 50 737751baa1577361603a546136fe150f97834a3344c2e1465a40ebda725f470f
 assertions tests/durable-hive.test.js 68 e9a2d4d79472c46944778b3a24ce80ac8bd451a452f3fcff109c6e17cc45fce0
 assertions tests/durable-migration.test.js 124 8865e21c86263cbad5e268a3e4289658704e8d417919bfa8b7ef3c52e7ee815b
-assertions tests/durable-reply.test.js 16 5b5314704548225b0e6467ac77103bf953205978e31254ac869f062b28295ad9
+assertions tests/durable-reply.test.js 25 876cee2dcc34eda02996cb35b085e994da07b3bc515d2efda226ee5d832b8c00
 assertions tests/durable-work.test.js 112 01c704bebbf8ad66e7cfe0e752147a100d0fe5ad483a671ae7e508f7de42099f
 assertions tests/follow-account.test.js 38 de95e1290e2f0d5d9ff84c246360bdccb88f6a4eba15546a9dbcc9ef35562eb3
 assertions tests/follow-cli.test.js 77 65b6f485b28451665ba75ccb3017c11f450a7069d5d94b2fcb252a4641872dd0
@@ -269,6 +269,7 @@ case durable "counts edits, callbacks and non-message events independently and a
 case durable "delivery policy rechecks topic ACL after a flood wait and stops on revocation"
 case durable "denies incomplete authorization and indirect Hive Mind sender identities with Bot"
 case durable "denies incomplete authorization and indirect Hive Mind sender identities with Telegraf"
+case durable "distinguishes a configured account from a channel with the same sender ID"
 case durable "emits opt-in diagnostics without payloads or raw error messages"
 case durable "enforces the same persistent wait and peer isolation contract on all twelve backend paths"
 case durable "exhaustion allows one delayed review then requires deliberate replay"
@@ -308,6 +309,7 @@ case durable "reconciles a lost invitation receipt on restart with Telegraf"
 case durable "reconciles ambiguous sends without automatic replay or handler execution"
 case durable "reconnects a Hive Mind job after both kinds of OOM with Bot"
 case durable "reconnects a Hive Mind job after both kinds of OOM with Telegraf"
+case durable "records direct forum replies without changing persisted update keys"
 case durable "records filtering and overrides separately from blocked, expired and unrelated results"
 case durable "records real blind intervals, bounds trusted archive pages and prevents re-execution"
 case durable "recovers /codex after two membership timeouts around a successful /queue in less than 30 minutes"
