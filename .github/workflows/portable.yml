@@ -69,7 +69,7 @@ jobs:
           set -o pipefail
           node --no-experimental-webstorage --test --test-reporter=tap tests/archive.test.js tests/account-participants.test.js tests/telegram-greetings.test.js tests/telegram-history.test.js tests/telegram-session.test.js tests/telegram-contacts.test.js 2>&1 | tee "$RUNNER_TEMP/account.tap"
           node experiments/migration-coverage.mjs account "$RUNNER_TEMP/account.tap"
-          node --test tests/bot-json.test.js tests/bot-methods.test.js tests/bot-sdk-methods.test.js tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/media.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/web-evidence.test.js tests/cli.test.js tests/cli-receipt.test.js tests/cli-webhook.test.js tests/cli-stream.test.js tests/cli-session.test.js tests/journal-snapshot.test.js tests/session.test.js
+          node --test tests/bot-smoke.test.js tests/bot-json.test.js tests/bot-methods.test.js tests/bot-sdk-methods.test.js tests/bot-envelopes.test.js tests/records.test.js tests/bot-file-links.test.js tests/bot-download.test.js tests/media.test.js tests/inventory.test.js tests/portable.test.js tests/schema-corpus.test.js tests/web-route.test.js tests/web-evidence.test.js tests/cli.test.js tests/cli-receipt.test.js tests/cli-webhook.test.js tests/cli-stream.test.js tests/cli-session.test.js tests/journal-snapshot.test.js tests/session.test.js
           node experiments/package-consumer.mjs
       - name: Detect source drift without Telegram credentials
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
