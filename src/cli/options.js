@@ -146,6 +146,10 @@ export function argumentsOf(args) {
   );
 }
 function commandOptions(command, parsed) {
+  if (command === 'dialogs' && parsed.backend?.startsWith('web-')) {
+    requireOption(!parsed.stream && parsed.limit === undefined);
+    return ['user', 'chat'];
+  }
   if (parsed.stream) {
     requireOption(['listen', 'history', 'dialogs'].includes(command));
   }

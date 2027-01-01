@@ -58,6 +58,15 @@ const writes = [
   'unreact',
 ];
 
+const fixtureOperations = [
+  'dialogs',
+  'inspect',
+  'schedule',
+  'thread',
+  'search',
+  ...writes,
+];
+
 function mismatches(item) {
   const cases = [{ peer: '-100124' }];
   if (item.reaction) {
@@ -148,6 +157,26 @@ async function exercise({ invoke, request, page, text, verified, submitted }) {
   } finally {
     await second.close();
   }
+  const dialog = {
+    ...request,
+    message: undefined,
+    operation: 'dialogs',
+    key: `${request.key}-dialog`,
+  };
+  const row = page.locator('[data-dialog]');
+  await row.evaluate((element) => {
+    element.dataset.archived = 'true';
+  });
+  assert.equal((await invoke(dialog)).state, 'uncertain');
+  await row.evaluate((element) => {
+    element.dataset.archived = 'false';
+  });
+  assert.deepEqual(await invoke(dialog), {
+    key: dialog.key,
+    state: 'verified',
+    peer,
+    archived: false,
+  });
   await inspectSchedule(page, invoke, request);
   const root = page.locator('summary[data-thread]');
   const thread = {
@@ -230,6 +259,7 @@ function fixturePage(client, text) {
     </style><main>Offline fixture · Web ${client.toUpperCase()} · Channel message 42
     <article ${marker}>${text} · ${client === 'k' ? 'data-mid 4294967338' : 'data-message-id 42'}</article>
     <article ${marker}>${text}</article><output data-events="0"></output></main>
+    <aside data-dialog="-1000000000123" data-archived="false">Dialog</aside>
     <details><summary data-scheduled="42">Queue</summary>42</details>
     <details><summary data-thread="5">#5</summary>42</details>
     <input type="search" aria-label="search"><input aria-label="message">${writes.map((operation) => `<button>${operation}</button>`).join('')}
@@ -292,7 +322,7 @@ function fixtureReader(page, text, account, verified, submitted) {
       return { ...input, source: 'server', pending: false };
     }
     if (
-      ['archive', 'unarchive'].includes(input.operation) &&
+      ['dialogs', 'archive', 'unarchive'].includes(input.operation) &&
       !submitted.includes(input.key)
     ) {
       return {
@@ -399,7 +429,10 @@ export async function inspectFixture(
       tabs: context.pages().length,
       authorized: true,
       canArchive: true,
-      exactDialogs: 1,
+      exactDialogs: await page.locator(`[data-dialog="${peer}"]`).count(),
+      dialogArchived:
+        (await page.locator('[data-dialog]').getAttribute('data-archived')) ===
+        'true',
       canPin: true,
       silentPin: true,
       sendAs: account,
@@ -440,7 +473,7 @@ export async function inspectFixture(
       build,
       role: 'user',
       enabled: true,
-      operations: ['inspect', 'schedule', 'thread', 'search', ...writes],
+      operations: fixtureOperations,
       driver,
       pacing: { run: (_m, _p, _o, fn) => fn() },
       store: {

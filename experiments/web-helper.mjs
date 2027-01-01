@@ -32,18 +32,8 @@ await serveWeb(
         message: r.key === 'wrong' ? '0' : '7',
       };
     }
-    if (['archive', 'unarchive'].includes(r.operation)) {
-      assert.equal(r.write, true);
-      const archived = r.operation === 'archive';
-      return {
-        key: r.key,
-        state: 'verified',
-        peer: r.key === 'wrong' ? '-101' : r.peer,
-        ...(r.key !== 'absent' && {
-          archived: r.key === 'inverse' ? !archived : archived,
-        }),
-        ...(r.key === 'scoped' && { topic: '7' }),
-      };
+    if (['dialogs', 'archive', 'unarchive'].includes(r.operation)) {
+      return dialog(r);
     }
     return mutation(r);
   },
@@ -127,6 +117,21 @@ function edit(r) {
     key: r.key,
     message: r.key === 'wrong' ? '8' : '7',
     state: r.key === 'pending' ? 'uncertain' : 'verified',
+  };
+}
+
+function dialog(r) {
+  assert.equal(r.write ?? false, r.operation !== 'dialogs');
+  const archived = r.operation === 'archive';
+  return {
+    key: r.key,
+    state: 'verified',
+    peer: r.key === 'wrong' ? '-101' : r.peer,
+    ...(r.key !== 'absent' && {
+      archived: r.key === 'inverse' ? !archived : archived,
+    }),
+    ...(r.key === 'type' && { archived: 0 }),
+    ...(r.key === 'scoped' && { topic: '7' }),
   };
 }
 

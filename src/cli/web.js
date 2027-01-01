@@ -5,7 +5,7 @@ import {
   webProblem,
   validWebTopic,
   matchesMessage,
-  isArchive,
+  isDialog,
   matchesQueue,
   matchesArchive,
   webOperations,
@@ -31,7 +31,7 @@ export function webRequest(profile, o) {
   requireOption(webOperations.includes(o.command));
   checkReadOptions(o);
   requireOption(
-    !isArchive(o.command) ||
+    !isDialog(o.command) ||
       (o.topic === undefined && o.message === undefined && o.text === undefined)
   );
   requireOption(!isPin(o.command) || o.text === undefined);
@@ -111,7 +111,7 @@ function verifiedResult(request, result) {
   ) {
     return;
   }
-  if (isArchive(request.operation)) {
+  if (isDialog(request.operation)) {
     if (matchesArchive(request, result)) {
       return { key, state, peer: result.peer, archived: result.archived };
     }

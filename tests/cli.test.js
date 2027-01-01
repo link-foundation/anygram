@@ -141,7 +141,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
           'alice',
           '--chat',
           '-100',
-          ...(['archive', 'unarchive', 'search'].includes(name)
+          ...(['dialogs', 'archive', 'unarchive', 'search'].includes(name)
             ? []
             : ['--message', '7']),
           ...webText(name),
@@ -221,6 +221,7 @@ it('requires an explicit matching Web route, intent and signed user profile', as
       await command(operation, ...args, '--write');
       assert.equal(calls.at(-1)[1].operation, operation);
     }
+    await checkDialog(command, calls, searchArgs);
     for (const operation of ['archive', 'unarchive']) {
       const args = ['--write', '--backend', 'web-k', '--key', operation];
       await assert.rejects(command(operation, ...args));
@@ -423,8 +424,30 @@ async function verifyThread(command, calls, searchArgs) {
   });
 }
 
+async function checkDialog(command, calls, searchArgs) {
+  await command('dialogs', ...searchArgs);
+  assert.deepEqual(calls.at(-1)[1], {
+    account: '123',
+    client: 'k',
+    key: 'lookup',
+    peer: '-100',
+    operation: 'dialogs',
+    topic: undefined,
+  });
+  for (const invalid of [
+    ['--stream'],
+    ['--limit', '1'],
+    ['--write'],
+    ['--topic', '1'],
+    ['--message', '7'],
+  ]) {
+    await assert.rejects(command('dialogs', ...searchArgs, ...invalid));
+  }
+}
+
 function webText(name) {
   return [
+    'dialogs',
     'archive',
     'unarchive',
     'pin',

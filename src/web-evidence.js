@@ -8,7 +8,7 @@ import {
 import { positive } from './telegram-id.js';
 import { serverMessageId } from './portable.js';
 import {
-  isArchive,
+  isDialog,
   isPin,
   isReaction,
   validSchedule,
@@ -320,7 +320,7 @@ async function scheduled(client, chat, peer, request, signal) {
 }
 
 async function evidence(client, chat, peer, request, signal, observation) {
-  if (isArchive(request.operation)) {
+  if (isDialog(request.operation)) {
     return dialogEvidence(client, chat, peer, signal);
   }
   if (request.operation === 'schedule') {

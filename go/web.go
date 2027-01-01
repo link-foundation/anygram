@@ -65,8 +65,8 @@ func (r WebRequest) valid() bool {
 		(r.Topic != "" && !webMessageID(r.Topic)) {
 		return false
 	}
-	if r.Operation == "archive" || r.Operation == "unarchive" {
-		return r.Write && r.Text == "" && r.Message == "" && r.Topic == ""
+	if r.Operation == "dialogs" || r.Operation == "archive" || r.Operation == "unarchive" {
+		return r.Write == (r.Operation != "dialogs") && r.Text == "" && r.Message == "" && r.Topic == ""
 	}
 	if r.Operation == "send" || r.Operation == "search" {
 		if r.Message != "" {
@@ -170,8 +170,8 @@ func decodeWeb(data []byte, request WebRequest) (WebResult, error) {
 			}
 		}
 	}
-	if request.Operation == "archive" || request.Operation == "unarchive" {
-		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || *result.Archived != (request.Operation == "archive") {
+	if request.Operation == "dialogs" || request.Operation == "archive" || request.Operation == "unarchive" {
+		if result.State != "verified" || result.Peer != request.Peer || result.Archived == nil || (request.Operation != "dialogs" && *result.Archived != (request.Operation == "archive")) {
 			return WebResult{}, unknown
 		}
 		if fields["message"] != nil {

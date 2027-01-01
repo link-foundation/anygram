@@ -8,6 +8,7 @@ import {
 import { identifier, positive } from './telegram-id.js';
 
 export const webOperations = Object.freeze([
+  'dialogs',
   'schedule',
   'thread',
   'inspect',
@@ -24,7 +25,7 @@ export const webOperations = Object.freeze([
 ]);
 
 export const webRead = (operation) =>
-  ['inspect', 'thread', 'schedule', 'search'].includes(operation);
+  ['dialogs', 'inspect', 'thread', 'schedule', 'search'].includes(operation);
 
 export const validSchedule = (date) =>
   Number.isInteger(date) && date > 0 && date <= 0x7fffffff;
@@ -40,11 +41,16 @@ export const matchesQueue = (request, item) =>
 export const isArchive = (operation) =>
   operation === 'archive' || operation === 'unarchive';
 
+export const isDialog = (operation) =>
+  operation === 'dialogs' || isArchive(operation);
+
 export const matchesArchive = (request, item) =>
   item.peer === request.peer &&
   item.topic === undefined &&
   item.message === undefined &&
-  item.archived === (request.operation === 'archive');
+  (request.operation === 'dialogs'
+    ? typeof item.archived === 'boolean'
+    : item.archived === (request.operation === 'archive'));
 
 export const isPin = (operation) =>
   operation === 'pin' || operation === 'unpin';
@@ -92,13 +98,16 @@ export function webProblem(r) {
     return 'missing-intent';
   }
 
-  if (isArchive(r.operation)) {
+  if (isDialog(r.operation)) {
     if (
       r.topic !== undefined ||
       r.message !== undefined ||
       r.text !== undefined
     ) {
       return 'invalid-target';
+    }
+    if (r.operation === 'dialogs') {
+      return inspectionProblem(r);
     }
     return r.write === true ? undefined : 'write-consent';
   }

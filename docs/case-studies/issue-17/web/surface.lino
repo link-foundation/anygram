@@ -6,7 +6,7 @@ source k src/components/chat/bubbles.ts a58f0b93cd8b3be905dc62edb4f4d8ee884947b4
 source k src/lib/appManagers/appMessagesIdsManager.ts de3063c9f307f457adb83936b551a1f625ee0b8b
 source k src/lib/appManagers/constants.ts d09633993a68bf8fbcb67a089524d51a66c264e5
 action sessions owner unknown account.getAuthorizations getActiveSessions unknown unknown open-devices current-session close
-action dialogs member unknown messages.getDialogs getChats unknown unknown open-list exact-peer close
+action dialogs member unknown messages.getPeerDialogs getChat fixture fixture select-dialog exact-peer-and-list close
 action archive member unknown folders.editPeerFolders addChatToList fixture fixture archive-peer archived-list restore-list
 action unarchive member unknown folders.editPeerFolders addChatToList fixture fixture restore-peer main-list archive-peer
 action folders owner unknown messages.updateDialogFilter editChatFolder unknown unknown add-peer-to-folder folder-membership restore-folder

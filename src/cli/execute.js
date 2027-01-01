@@ -309,7 +309,7 @@ function describe(o) {
           '--once [--stream] or --stream --batches 1..100 --write --confirm with identity',
           '--allowed-updates with --write',
         ],
-        dialogs: ['--stream'],
+        dialogs: ['native --stream', 'web --chat --key'],
         history: ['--stream'],
         download: ['bot --file', 'user --chat --message'],
       },
@@ -329,7 +329,11 @@ function describe(o) {
           return !webOnly(name) && (!sdk || ['bot', 'both'].includes(role));
         })
         .map(([name, spec]) =>
-          sdk ? [name, ['bot', ...spec.slice(1)]] : [name, spec]
+          web && name === 'dialogs'
+            ? [name, ['user', 'chat', 'key']]
+            : sdk
+              ? [name, ['bot', ...spec.slice(1)]]
+              : [name, spec]
         )
     ),
   };

@@ -224,13 +224,18 @@ func TestBridge(t *testing.T) {
 				}
 			}
 		}
-		for _, op := range []string{"archive", "unarchive"} {
+		for _, op := range []string{"dialogs", "archive", "unarchive"} {
+			request.Write = op != "dialogs"
+			invalid := "inverse"
+			if !request.Write {
+				invalid = "type"
+			}
 			request.Operation, request.Key, request.Message = op, "ok", ""
 			got, err := Web(context.Background(), path, request)
 			if err != nil || got.Peer != request.Peer || got.Archived == nil || *got.Archived != (op == "archive") || got.Message != "" {
 				t.Fatal(op, got, err)
 			}
-			for _, key := range []string{"absent", "inverse", "wrong", "scoped"} {
+			for _, key := range []string{"absent", invalid, "wrong", "scoped"} {
 				request.Key = key
 				var failure *Error
 				if _, err = Web(context.Background(), path, request); !errors.As(err, &failure) || !failure.Ambiguous {

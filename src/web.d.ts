@@ -8,6 +8,7 @@ export type WebRequest = Readonly<
     peer: string;
     topic?: string;
   } & (
+    | { operation: 'dialogs'; topic?: never }
     | { operation: 'archive' | 'unarchive'; topic?: never; write: true }
     | { operation: 'search'; text: string }
     | { operation: 'thread'; topic: string; message: string }
@@ -90,6 +91,8 @@ export interface WebOptions<T> extends Session {
         canPin?: boolean;
         /** Current permission and unique dialog match for this peer. */
         canArchive?: boolean;
+        /** Current list membership for the one selected dialog. */
+        dialogArchived?: boolean;
         exactDialogs?: number;
         /** Current posting identity and permitted free reactions for the selected peer. */
         sendAs?: string;

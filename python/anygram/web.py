@@ -21,6 +21,7 @@ class WebRequest(TypedDict):
     account: str
     client: Literal["a", "k"]
     operation: Literal[
+        "dialogs",
         "archive",
         "unarchive",
         "schedule",
@@ -75,12 +76,13 @@ def _decode(data: bytes, request: WebRequest) -> WebResult:
             field not in request or result[field] != request.get(field)
         ):
             raise TelegramError("bridge")
-    if request["operation"] in ("archive", "unarchive"):
-        archived = request["operation"] == "archive"
+    if request["operation"] in ("dialogs", "archive", "unarchive"):
+        archived = result.get("archived")
         if (
             result["state"] != "verified"
             or result.get("peer") != request["peer"]
-            or result.get("archived") is not archived
+            or not isinstance(archived, bool)
+            or (request["operation"] != "dialogs" and archived != (request["operation"] == "archive"))
             or "message" in result
             or "topic" in result
         ):
@@ -168,8 +170,8 @@ def _valid(request: WebRequest) -> bool:
     ):
         return False
     operation = request.get("operation")
-    if operation in ("archive", "unarchive"):
-        return request.get("write") is True and not {
+    if operation in ("dialogs", "archive", "unarchive"):
+        return request.get("write", False) is (operation != "dialogs") and not {
             "message",
             "text",
             "topic",

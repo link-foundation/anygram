@@ -4,6 +4,7 @@ import {
   webRead,
   webProblem,
   matchesMessage,
+  isDialog,
   isArchive,
   matchesQueue,
   matchesArchive,
@@ -85,7 +86,7 @@ async function inspect(config, ctx, request, signal) {
 
 async function target(config, ctx, request, signal, found) {
   const facts = await inspect(config, ctx, request, signal);
-  if (isArchive(request.operation)) {
+  if (isDialog(request.operation)) {
     allowed(facts.exactDialogs === 1, 'ambiguous-dialog');
     return facts;
   }
@@ -215,7 +216,7 @@ function confirm(r, item) {
   if (!sameTarget(r, item)) {
     return false;
   }
-  if (isArchive(r.operation)) {
+  if (isDialog(r.operation)) {
     return matchesArchive(r, item);
   }
   if (!identifier(item.message) || !serverMessageId(Number(item.message))) {
@@ -257,6 +258,30 @@ async function needsSubmission(request, read) {
   return needed;
 }
 
+async function readReceipt(config, ctx, request, item, signal) {
+  if (request.operation === 'dialogs') {
+    return {
+      state: 'verified',
+      key: request.key,
+      peer: item.peer,
+      archived: item.archived,
+    };
+  }
+  const message = item.message;
+  if (request.operation === 'search') {
+    await target(config, ctx, request, signal, message);
+  }
+  return {
+    key: request.key,
+    state: 'verified',
+    message,
+    ...(request.operation === 'schedule' && {
+      scheduledAt: item.scheduledAt,
+    }),
+    ...(request.operation === 'thread' && { topic: request.topic }),
+  };
+}
+
 async function run(config, ctx, request, store, signal) {
   validate(config, request);
   const key = digest(JSON.stringify(['web', request.account, request.key]));
@@ -295,6 +320,7 @@ async function run(config, ctx, request, store, signal) {
   const read = () =>
     config.pacing.run(
       {
+        dialogs: 'getPeerDialogs',
         schedule: 'getScheduledMessages',
         thread: 'getReplies',
         search: 'searchMessages',
@@ -359,25 +385,17 @@ async function run(config, ctx, request, store, signal) {
     signal.throwIfAborted();
     const item = await read();
     signal.throwIfAborted();
-    await target(config, ctx, request, signal);
-    if (!confirm(request, item)) {
+    const current = await target(config, ctx, request, signal);
+    if (
+      !confirm(request, item) ||
+      (request.operation === 'dialogs' &&
+        current.dialogArchived !== item.archived)
+    ) {
       trace(config, 'evidence-mismatch');
       return unknown;
     }
     if (!write) {
-      const message = item.message;
-      if (request.operation === 'search') {
-        await target(config, ctx, request, signal, message);
-      }
-      return {
-        key: request.key,
-        state: 'verified',
-        message,
-        ...(request.operation === 'schedule' && {
-          scheduledAt: item.scheduledAt,
-        }),
-        ...(request.operation === 'thread' && { topic: request.topic }),
-      };
+      return await readReceipt(config, ctx, request, item, signal);
     }
     return await change(
       (state) =>

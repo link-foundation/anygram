@@ -57,12 +57,14 @@ for (const client of ['a', 'k']) {
         client,
         account: '1',
         peer: '-100',
-        ...(!['archive', 'unarchive'].includes(operation) && { message: '7' }),
+        ...(!['dialogs', 'archive', 'unarchive'].includes(operation) && {
+          message: '7',
+        }),
         ...(['edit', 'reply', 'reaction', 'unreact'].includes(operation) && {
           text: '🙂',
         }),
         operation,
-        write: true,
+        write: operation !== 'dialogs',
       },
       signal
     );
@@ -104,14 +106,19 @@ for (const client of ['a', 'k']) {
       await assert.rejects(run(key, operation));
     }
   }
-  for (const operation of ['archive', 'unarchive']) {
+  for (const operation of ['dialogs', 'archive', 'unarchive']) {
     assert.deepEqual(await run('ok', operation), {
       state: 'verified',
       key: 'ok',
       peer: '-100',
       archived: operation === 'archive',
     });
-    for (const key of ['absent', 'inverse', 'wrong', 'scoped']) {
+    for (const key of [
+      'absent',
+      operation === 'dialogs' ? 'type' : 'inverse',
+      'wrong',
+      'scoped',
+    ]) {
       await assert.rejects(run(key, operation));
     }
   }

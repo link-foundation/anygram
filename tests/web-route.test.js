@@ -92,6 +92,57 @@ const fixture = (client) => {
   return { request, options, session, item, trace, run };
 };
 for (const client of ['a', 'k']) {
+  it(`web ${client} compares one selected dialog with fresh list membership`, async () => {
+    const { options, session, item, run, trace } = fixture(client);
+    options.operations = ['dialogs'];
+    const request = {
+      operation: 'dialogs',
+      account: '1',
+      peer: '-100',
+      client,
+      key: 'change',
+    };
+    delete session.topic;
+    delete item.topic;
+    delete item.message;
+    await run(async (invoke) => {
+      for (const patch of [
+        { write: true },
+        { message: '1' },
+        { topic: '2' },
+        { text: 'x' },
+      ]) {
+        await assert.rejects(invoke({ ...request, ...patch }));
+      }
+      session.exactDialogs = 2;
+      await assert.rejects(invoke(request), { reason: 'ambiguous-dialog' });
+      session.exactDialogs = 1;
+      for (const archived of [false, true]) {
+        item.archived = archived;
+        session.dialogArchived = !archived;
+        assert.equal((await invoke(request)).state, 'uncertain');
+        session.dialogArchived = archived;
+        assert.deepEqual(await invoke(request), {
+          key: 'change',
+          state: 'verified',
+          peer: '-100',
+          archived,
+        });
+      }
+      for (const patch of [
+        { source: 'cache' },
+        { peer: '-101' },
+        { message: '1' },
+        { topic: '1' },
+        { archived: 1 },
+      ]) {
+        options.driver.verify = () => ({ ...item, ...patch });
+        assert.equal((await invoke(request)).state, 'uncertain');
+      }
+      assert.deepEqual(trace, Array(9).fill('getPeerDialogs'));
+    });
+  });
+
   it(`web ${client} isolates a scheduled item from the same ID in history`, async () => {
     const { request, options, session, item, run, trace } = fixture(client);
     options.operations = ['inspect', 'schedule'];

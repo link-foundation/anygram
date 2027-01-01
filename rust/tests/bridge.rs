@@ -161,7 +161,9 @@ async fn bridge() {
             }
         }
         request.message = None;
-        for operation in [Operation::Archive, Operation::Unarchive] {
+        for operation in [Operation::Dialogs, Operation::Archive, Operation::Unarchive] {
+            request.write = operation != Operation::Dialogs;
+            let invalid = if request.write { "inverse" } else { "type" };
             request.operation = operation;
             request.key = "ok";
             assert_eq!(
@@ -172,7 +174,7 @@ async fn bridge() {
                     archived: request.operation == Operation::Archive
                 }
             );
-            for key in ["absent", "inverse", "wrong", "scoped"] {
+            for key in ["absent", invalid, "wrong", "scoped"] {
                 request.key = key;
                 assert!(web(path, &request).await.unwrap_err().ambiguous());
             }

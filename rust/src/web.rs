@@ -21,6 +21,7 @@ pub enum Client {
 #[derive(Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Operation {
+    Dialogs,
     Archive,
     Unarchive,
     Schedule,
@@ -113,11 +114,15 @@ fn decode(data: &[u8], request: &WebRequest<'_>) -> Result<WebResult, Error> {
             return Err(Error::Response);
         }
     }
-    if matches!(request.operation, Operation::Archive | Operation::Unarchive) {
-        let archived = request.operation == Operation::Archive;
+    if matches!(
+        request.operation,
+        Operation::Dialogs | Operation::Archive | Operation::Unarchive
+    ) {
+        let archived = result["archived"].as_bool().ok_or(Error::Response)?;
         if result["state"] != "verified"
             || result["peer"] != request.peer
-            || result["archived"].as_bool() != Some(archived)
+            || (request.operation != Operation::Dialogs
+                && archived != (request.operation == Operation::Archive))
             || result.get("message").is_some()
             || result.get("topic").is_some()
         {
@@ -226,8 +231,11 @@ impl WebRequest<'_> {
         {
             return false;
         }
-        if matches!(self.operation, Operation::Archive | Operation::Unarchive) {
-            return self.write
+        if matches!(
+            self.operation,
+            Operation::Dialogs | Operation::Archive | Operation::Unarchive
+        ) {
+            return self.write == (self.operation != Operation::Dialogs)
                 && self.topic.is_none()
                 && self.message.is_none()
                 && self.text.is_none();

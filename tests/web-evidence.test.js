@@ -70,7 +70,7 @@ const direct = {
 };
 const react = { ...request, operation: 'reaction', text: '🙂', write: true };
 
-it('reads web evidence through the native client over a local Telegram RPC peer', async () => {
+async function localEvidence(expected, exercise) {
   const methods = [];
   const server = await secretRpcPeer((r) => {
     methods.push(r._);
@@ -147,7 +147,25 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
       adapters: [createAdapter('mtproto', server.client)],
     });
     const read = (req, hints) => readWebEvidence(client, req, signal, hints);
+    await exercise(read);
+    assert.equal(methods.length, expected);
+  } finally {
+    await server.close();
+  }
+}
+
+it('reads dialog membership and moves through a local Telegram RPC peer', async () => {
+  await localEvidence(4, async (read) => {
+    assert.equal(
+      (await read({ ...archive, operation: 'dialogs', write: false })).archived,
+      true
+    );
     assert.equal((await read(archive)).archived, true);
+  });
+});
+
+it('reads web evidence through the native client over a local Telegram RPC peer', async () => {
+  await localEvidence(18, async (read) => {
     assert.equal((await read(schedule)).scheduledAt, 2147483646);
     assert.equal((await read(thread)).topic, '3');
     assert.equal((await read(search)).exactMatches, 1);
@@ -170,10 +188,7 @@ it('reads web evidence through the native client over a local Telegram RPC peer'
     );
     assert.equal(reply.replyTo, '7');
     assert.equal(reply.replyPeer, '-1007');
-    assert.equal(methods.length, 20);
-  } finally {
-    await server.close();
-  }
+  });
 });
 
 function reader(row, result, account = me) {
