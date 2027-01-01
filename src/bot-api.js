@@ -60,6 +60,27 @@ function expectedSize(response, size) {
   return size ?? (length === null ? undefined : Number(length));
 }
 
+function requestError(error, received, signal, controller) {
+  // Once headers arrive, even a DNS-like reader error is ambiguous.
+  const code = error?.cause?.code ?? error?.code;
+  const setup = setupFailure(code);
+  if (error instanceof TelegramError && !(received && setup)) {
+    return error;
+  }
+  // Fetch error messages often contain the entire credential-bearing URL.
+  return new TelegramError(
+    signal?.aborted
+      ? 'Bot API request cancelled'
+      : controller.signal.aborted
+        ? 'Bot API request timed out'
+        : 'Bot API network request failed',
+    {
+      type: 'NETWORK_ERROR',
+      code: !received && setup ? code : undefined,
+    }
+  );
+}
+
 /** Dependency-free transport for every Bot API method, including local servers. */
 export class BotApi extends BotOperations {
   #token;
@@ -126,29 +147,17 @@ export class BotApi extends BotOperations {
       const prepared =
         typeof options === 'function' ? await options(combined) : options;
       combined.throwIfAborted();
+      let received = false;
       try {
         const response = await this.fetch(`${this.baseUrl}/${path}`, {
           ...prepared,
+          redirect: 'error',
           signal: combined,
         });
+        received = true;
         return await consume(response, combined);
       } catch (error) {
-        if (error instanceof TelegramError) {
-          throw error;
-        }
-        const code = error?.cause?.code ?? error?.code;
-        // Fetch error messages often contain the entire credential-bearing URL.
-        throw new TelegramError(
-          signal?.aborted
-            ? 'Bot API request cancelled'
-            : controller.signal.aborted
-              ? 'Bot API request timed out'
-              : 'Bot API network request failed',
-          {
-            type: 'NETWORK_ERROR',
-            code: setupFailure(code) ? code : undefined,
-          }
-        );
+        throw requestError(error, received, signal, controller);
       }
     } finally {
       scope.dispose();
@@ -263,7 +272,7 @@ export class BotApi extends BotOperations {
     }
     return this.request(
       `file/${this.apiMode}${this.#token}${this.testEnv ? '/test' : ''}/${file.file_path}`,
-      { redirect: 'error', headers: { 'accept-encoding': 'identity' } },
+      { headers: { 'accept-encoding': 'identity' } },
       options,
       async (response, signal) => {
         const expected = expectedSize(response, file.file_size);

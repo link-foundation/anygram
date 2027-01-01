@@ -515,3 +515,114 @@ for (const Type of [Bot, Telegraf]) {
     assert.deepEqual(jobs, ['/solve next', '/solve@HelperBot addressed']);
   });
 }
+
+function failedSend(fault) {
+  const error = Object.assign(new Error('123:fixture'), {
+    code: fault === 'body' ? 'ENOTFOUND' : fault,
+  });
+  if (fault === 'body') {
+    return new Response(
+      new globalThis.ReadableStream({
+        start(controller) {
+          controller.error(error);
+        },
+      })
+    );
+  }
+  if (fault === 'proxy') {
+    return new Response('Proxy Authentication Required', { status: 407 });
+  }
+  if (typeof fault === 'string') {
+    throw error;
+  }
+  return Response.json(
+    {
+      ok: false,
+      error_code: fault,
+      description: fault === 420 ? 'FLOOD_WAIT_5' : 'request refused',
+      ...(fault === 429 && { parameters: { retry_after: 5 } }),
+    },
+    { status: fault }
+  );
+}
+
+async function exerciseLimits(Type, fault, reason) {
+  const durability = isolatedJournal();
+  const requests = [];
+  const command = update('/limits', '');
+  const handlers = {
+    authorized: () => true,
+    receipts: [],
+    limits: () => ({ summary: 'Available' }),
+  };
+  async function start() {
+    const bot = new Type('123:fixture', {
+      durability,
+      botInfo: { id: 123, username: 'HelperBot' },
+      fetch(url, init) {
+        requests.push([url.split('/').at(-1), init.redirect]);
+        if (requests.length === 1) {
+          return failedSend(fault);
+        }
+        return Response.json({
+          ok: true,
+          result: {
+            from: { id: 123 },
+            chat: command.message.chat,
+            text: 'Available',
+            message_id: 42,
+            message_thread_id: 7,
+            reply_to_message: command.message,
+          },
+        });
+      },
+    });
+    await installCommands(bot, handlers);
+    return bot;
+  }
+  const first = await start();
+  await first.handleUpdate(command);
+  const report = await first.recovery.health();
+  assert.doesNotMatch(JSON.stringify(report), /123:fixture/);
+  const [intent] = report.receipts[0].intents;
+  assert.equal(intent.reason, reason, String(fault));
+  const retry = ['transport', 'flood'].includes(reason);
+  assert.equal(intent.status, retry ? 'pending' : reason);
+  if (reason === 'flood') {
+    assert.equal(intent.retryAfter, 5);
+    assert.ok(intent.due >= 5000);
+  }
+  const next = await start();
+  await next.handleUpdate(command);
+  await next.recovery.reconcile();
+  assert.equal(requests.length, 1);
+  durability.sleep(60000);
+  await next.recovery.reconcile();
+  await next.recovery.reconcile();
+  assert.equal(requests.length, retry ? 2 : 1, String(fault));
+  const final = (await next.recovery.health()).receipts[0].intents[0];
+  assert.equal(final.attempts, requests.length);
+  assert.equal(final.status, retry ? 'accepted' : reason);
+  for (const entry of requests) {
+    assert.deepEqual(entry, ['sendMessage', 'error']);
+  }
+}
+
+for (const Type of [Bot, Telegraf]) {
+  it(`holds ambiguous /limits writes through restart and only retries safe failures in ${Type.name}`, async () => {
+    for (const [fault, reason] of [
+      ['body', 'uncertain'],
+      ['proxy', 'uncertain'],
+      ['ECONNRESET', 'uncertain'],
+      [503, 'uncertain'],
+      [409, 'conflict'],
+      [420, 'flood'],
+      [429, 'flood'],
+      ['ENOTFOUND', 'transport'],
+      ['ECONNREFUSED', 'transport'],
+      ['ERR_TLS_CERT_ALTNAME_INVALID', 'transport'],
+    ]) {
+      await exerciseLimits(Type, fault, reason);
+    }
+  });
+}

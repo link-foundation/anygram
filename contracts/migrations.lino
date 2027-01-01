@@ -31,7 +31,7 @@ assertions tests/community-posts.test.js 57 0936ab89553ab071a7e7dc3a9ce35f8501a6
 assertions tests/community-recovery.test.js 31 c8f57decb2248d45ebeeda0e5dc1cd26fb8096e408fda25cb60ee49eaaddd1e1
 assertions tests/community-topics.test.js 23 c346828f2f2275957cae05996f532a0b70bb11b49896609aad1af8ed6d033933
 assertions tests/durable-adapters.test.js 50 737751baa1577361603a546136fe150f97834a3344c2e1465a40ebda725f470f
-assertions tests/durable-hive.test.js 58 7c641f873a8168c3456e274f008decd5aa22f0fddfe66932936afd3c3c243f2d
+assertions tests/durable-hive.test.js 68 e9a2d4d79472c46944778b3a24ce80ac8bd451a452f3fcff109c6e17cc45fce0
 assertions tests/durable-migration.test.js 124 8865e21c86263cbad5e268a3e4289658704e8d417919bfa8b7ef3c52e7ee815b
 assertions tests/durable-reply.test.js 16 5b5314704548225b0e6467ac77103bf953205978e31254ac869f062b28295ad9
 assertions tests/durable-work.test.js 112 01c704bebbf8ad66e7cfe0e752147a100d0fe5ad483a671ae7e508f7de42099f
@@ -277,6 +277,8 @@ case durable "expires the polling offset during slow non-durable processing"
 case durable "gates Hive Mind invitations on the exact group owner with Bot"
 case durable "gates Hive Mind invitations on the exact group owner with Telegraf"
 case durable "grammY and Anygram inspect the same updates through a shared writer fence"
+case durable "holds ambiguous /limits writes through restart and only retries safe failures in Bot"
+case durable "holds ambiguous /limits writes through restart and only retries safe failures in Telegraf"
 case durable "holds ambiguous effects across restarts unless lookup proves absence or supplies a result"
 case durable "holds lost confirmations across workers and recovers once on every transport"
 case durable "imports partial work, pending effects, callbacks and gaps once across handoff, restart and rollback"

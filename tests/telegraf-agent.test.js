@@ -204,3 +204,28 @@ for (const stage of ['headers', 'body']) {
     }
   });
 }
+
+it('does not replay a Bot API POST through an agent redirect', async () => {
+  const server = await agentServer({
+    handle: (request, response) => {
+      if (request.url !== '/second') {
+        response.writeHead(307, { location: '/second' });
+      }
+      response.end(JSON.stringify({ ok: true, result: true }));
+    },
+  });
+  const tracked = tracedAgent(server.cert);
+  try {
+    const bot = agentBot(false, {
+      apiRoot: `${server.root}/`,
+      agent: tracked.agent,
+    });
+    await assert.rejects(bot.telegram.sendMessage(11, 'once'), {
+      type: 'NETWORK_ERROR',
+    });
+    assert.equal(server.requests.length, 1);
+  } finally {
+    tracked.agent.destroy();
+    await server.close();
+  }
+});
