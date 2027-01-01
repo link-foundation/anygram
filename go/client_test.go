@@ -256,7 +256,7 @@ func TestBridge(t *testing.T) {
 				}
 			}
 			request.Topic = "7"
-			if request.valid() {
+			if request.Valid() {
 				t.Fatal("archive accepted topic")
 			}
 			request.Topic = ""

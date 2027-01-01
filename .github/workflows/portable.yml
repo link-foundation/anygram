@@ -148,7 +148,10 @@ jobs:
           python -I python/test_sdk_methods.py
           python -I experiments/python-bot-comparison.py
       - run: |
-          go test -count=1 ./...
+          set -o pipefail
+          go list ./... | grep -Fvx github.com/link-foundation/anygram/go/commander | xargs go test -count=1
+          go test -c -o "$RUNNER_TEMP/commander.test" ./commander
+          ../experiments/web-container.sh go
           ../experiments/package-go.sh
           GOMAXPROCS=1 go run -p 1 ../experiments/go-bot-comparison.go
         working-directory: go

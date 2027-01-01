@@ -12,6 +12,17 @@ case "${1-}" in
     runtime=/repo/experiments/web-runtime/node_modules
     set -- experiments/web-trigger.mjs "$runtime/browser-commander/src/core" "$runtime/playwright/index.mjs"
     ;;
+  go)
+    binary="${RUNNER_TEMP:?}/commander.test"
+    test -x "$binary"
+    exec docker run --rm --init -i --pull=never --network none --shm-size=512m \
+      -v "$binary:/commander.test:ro" "$image" bash -euc '
+        chrome=(/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell)
+        test -x "${chrome[0]}"
+        export ANYGRAM_TEST_CHROMIUM="${chrome[0]}"
+        exec /commander.test -test.v
+      '
+    ;;
   '') set -- experiments/web-engine.mjs ;;
   *) exit 2 ;;
 esac

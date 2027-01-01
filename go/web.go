@@ -60,7 +60,8 @@ func webMessageID(raw string) bool {
 	return err == nil && strconv.FormatInt(id, 10) == raw && ServerMessageId(id)
 }
 
-func (r WebRequest) valid() bool {
+// Valid reports whether the request fits the web protocol before opening a page or helper.
+func (r WebRequest) Valid() bool {
 	if (r.Client != "a" && r.Client != "k") || !ValidIntentSize(units(r.Key)) ||
 		!webNumber(r.Account, true) || !webNumber(r.Peer, false) ||
 		(r.Topic != "" && !webMessageID(r.Topic)) {
@@ -102,7 +103,7 @@ func (r WebRequest) valid() bool {
 // Web uses one trusted local helper per operation. Never retry on process exit.
 func Web(ctx context.Context, executable string, request WebRequest) (WebResult, error) {
 	var empty WebResult
-	if !filepath.IsAbs(executable) || !request.valid() {
+	if !filepath.IsAbs(executable) || !request.Valid() {
 		return empty, ErrInvalid
 	}
 	payload, err := json.Marshal(map[string]any{"version": 1, "request": request})
