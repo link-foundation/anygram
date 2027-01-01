@@ -466,3 +466,31 @@ it('does not return an unrelated update when a sent message has no random-ID cor
   }));
   assert.equal(await message.reply({ message: 'Uncorrelated' }), undefined);
 });
+
+it('preserves the forum root for both account styles without treating regular threads as topics', async () => {
+  for (const style of ['gramjs', 'teleproto']) {
+    for (const [reply, top] of [
+      [{ forum_topic: true, reply_to_msg_id: 3 }, 3],
+      [{ forum_topic: true, reply_to_top_id: 2 }, 2],
+      [{ forum_topic: true, reply_to_msg_id: 1 }, undefined],
+      [{ forum_topic: false, reply_to_top_id: 2 }, undefined],
+    ]) {
+      const page = messagePage();
+      Object.assign(page.messages[0].reply_to, reply);
+      const { message, calls } = await ownedMessage(style, page, () => ({
+        _: 'updateShortSentMessage',
+        out: true,
+        id: 8,
+        date: 1,
+        pts: 1,
+        pts_count: 1,
+      }));
+      const answer = await message.reply({ message: 'answer' });
+      await answer.reply({ message: 'again' });
+      assert.equal(calls[1][1].reply_to.reply_to_msg_id, 8);
+      assert.equal(calls[1][1].reply_to.top_msg_id, top);
+      assert.equal(calls[0][1].reply_to.reply_to_msg_id, 7);
+      assert.equal(calls[0][1].reply_to.top_msg_id, top);
+    }
+  }
+});

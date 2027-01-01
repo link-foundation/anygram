@@ -8,7 +8,7 @@ import { outgoing } from './pacing.js';
 import { HTMLParser } from './account-html.js';
 import { MarkdownV2Parser } from './account-markdown.js';
 
-import { samePeer, peerId } from './account-message-id.js';
+import { samePeer } from './account-message-id.js';
 export { peerId } from './account-message-id.js';
 
 function exact(id) {
@@ -199,10 +199,10 @@ function nativeRoute(m, p, sender) {
   return nativeSender(m, sender);
 }
 function nativeSender(m, sender) {
-  const from = peerId(m.from_id ?? m.fromId ?? m.sender_id);
+  const from = m.from_id ?? m.fromId ?? m.sender_id;
   return sender === undefined
     ? m.out === true || m.is_outgoing === true
-    : same(from, sender);
+    : samePeer(from, { _: 'peerUser', user_id: sender });
 }
 function nativeReply(m, p) {
   const expected = p.reply_to ?? p.replyTo ?? {};

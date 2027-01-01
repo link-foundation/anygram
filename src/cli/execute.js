@@ -87,7 +87,7 @@ function act(client, o, signal) {
         ...sending,
         ...(o.role === 'bot'
           ? { reply_parameters: { message_id: o.message } }
-          : { replyTo: o.message }),
+          : { replyTo: o.replyTo }),
       }),
     edit: () =>
       client.editMessage(o.chat, { id: o.message, text: o.text, signal }),

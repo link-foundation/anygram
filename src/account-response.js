@@ -6,7 +6,11 @@ function peerKey(value) {
   return id === undefined ? undefined : `${type}:${id}`;
 }
 
-function shortMessage(context, result, { peer, text, replyTo, entities }) {
+function shortMessage(
+  context,
+  result,
+  { peer, text, replyTo, entities, topic }
+) {
   const type = peer?._?.replace('inputPeer', '');
   if (!['User', 'Chat', 'Channel'].includes(type)) {
     return undefined;
@@ -25,7 +29,14 @@ function shortMessage(context, result, { peer, text, replyTo, entities }) {
       replyTo:
         replyTo === undefined
           ? undefined
-          : { _: 'messageReplyHeader', replyToMsgId: replyTo },
+          : {
+              _: 'messageReplyHeader',
+              replyToMsgId: replyTo,
+              ...(topic !== undefined && {
+                forumTopic: true,
+                replyToTopId: topic,
+              }),
+            },
       media: result.media,
       entities:
         result.entities ?? mtprotoEntities(entities ?? text?.entities ?? []),

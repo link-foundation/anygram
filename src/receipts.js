@@ -1,3 +1,4 @@
+import { forumTopic } from './account-topic.js';
 import {
   revoked,
   flood,
@@ -104,11 +105,15 @@ export function eventInfo(update) {
   const body = update[kind] ?? update;
   const message = eventMessage(update, body);
   const chat = eventChat(message, body);
-  const topic = eventTopic(message);
+  // Preserve the original partition and deduplication keys on replay.
+  const partition = eventTopic(message);
+  const topic = partition ?? (update._ ? forumTopic(message) : undefined);
   const business = message?.business_connection_id;
   const sender = eventSender(message, body);
   const stream = digest(
-    [message?.peer_id?._, chat ?? body.id ?? kind, topic, business].join('/')
+    [message?.peer_id?._, chat ?? body.id ?? kind, partition, business].join(
+      '/'
+    )
   );
   const { mid, logical } = messageIdentity(update, kind, message, chat, stream);
   const key = eventKey(update, logical);

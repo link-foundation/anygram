@@ -1,3 +1,4 @@
+import { forumReply, forumTopic } from '../account-topic.js';
 import { outputRows } from './stream.js';
 import { downloadMessage } from './download.js';
 import { randomId } from '../random.js';
@@ -24,8 +25,24 @@ function attachment(row) {
   return file;
 }
 
+function checkAuthor(row, o) {
+  if (o.command === 'edit') {
+    requireMatch(
+      forumTopic(row) === o.topic &&
+        (o.author === undefined
+          ? row.from_id === undefined
+          : samePeer(row.from_id, o.author))
+    );
+  } else if (row.from_id !== undefined) {
+    requireMatch(
+      row.from_id?._ === 'peerUser' && samePeer(row.from_id, o.author)
+    );
+  }
+}
+
 function checkContent(row, peer, o) {
   requireMatch(row._ === 'message');
+  checkAuthor(row, o);
   if (o.command === 'upload') {
     requireMatch(row.out === true && !row.reply_to);
     attachment(row);
@@ -40,6 +57,8 @@ function checkContent(row, peer, o) {
   if (o.command === 'reply') {
     requireMatch(
       row.id !== o.message &&
+        !reply?.reply_to_scheduled &&
+        forumTopic(row) === o.topic &&
         reply?._ === 'messageReplyHeader' &&
         reply.reply_to_msg_id === o.message &&
         (reply.reply_to_peer_id === undefined ||
@@ -126,6 +145,21 @@ async function history(client, o, chat, peer, signal) {
   return result;
 }
 
+function userRequest(o, chat, original, me, sending) {
+  const topic = o.command === 'delete' ? undefined : forumTopic(original);
+  return {
+    ...o,
+    chat,
+    topic,
+    author:
+      o.command === 'edit'
+        ? original.from_id
+        : { _: 'peerUser', user_id: me.id },
+    replyTo: o.command === 'reply' ? forumReply(o.message, topic) : undefined,
+    randomId: sending ? randomId() : undefined,
+  };
+}
+
 export async function userAction(client, o, me, signal, act) {
   const chat = await resolve(client, o.chat, me, signal);
   const peer = identity(chat, me);
@@ -145,14 +179,15 @@ export async function userAction(client, o, me, signal, act) {
       return attachment(row);
     });
   }
+  let original;
   if (['reply', 'edit', 'delete'].includes(o.command)) {
     // messages.getMessages and messages.deleteMessages can both address
     // account-wide IDs without sending the selected peer to Telegram.
-    await readMessage(client, chat, peer, o.message, signal);
+    original = await readMessage(client, chat, peer, o.message, signal);
   }
   signal.throwIfAborted();
   const sending = ['send', 'reply', 'upload'].includes(o.command);
-  const request = { ...o, chat, randomId: sending ? randomId() : undefined };
+  const request = userRequest(o, chat, original, me, sending);
   const result = await act(client, request, signal);
   signal.throwIfAborted();
   if (o.command === 'lookup') {

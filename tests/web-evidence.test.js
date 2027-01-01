@@ -409,10 +409,11 @@ it('requires complete search pages, exact reaction counts and explicit post corr
     await reader(row)(reply, { sent: { ...sent, key: 'other' } }),
     undefined
   );
-  assert.equal(
-    await reader({ ...row, from_id: { _: 'peerUser', user_id: 2n } })(reply, {
-      sent,
-    }),
-    undefined
-  );
+  for (const from_id of [
+    { _: 'peerUser', user_id: 2n },
+    { ...message.from_id, userId: 2n },
+    { ...message.from_id, channel_id: 1n },
+  ]) {
+    assert.equal(await reader({ ...row, from_id })(reply, { sent }), undefined);
+  }
 });

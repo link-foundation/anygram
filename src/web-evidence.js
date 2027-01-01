@@ -207,7 +207,7 @@ function fromAccount(row, request) {
   return (
     row.out === true &&
     row.from_id?._ === 'peerUser' &&
-    decimal(row.from_id.user_id) === request.account
+    samePeer(row.from_id, { _: 'peerUser', user_id: request.account })
   );
 }
 

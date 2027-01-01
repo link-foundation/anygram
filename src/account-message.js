@@ -1,3 +1,4 @@
+import { forumReply, forumTopic } from './account-topic.js';
 import { samePeer } from './account-message-id.js';
 import { AccountFile } from './account-file.js';
 import { responseMessage } from './account-response.js';
@@ -248,8 +249,12 @@ class AccountMessage extends AccountPeerView {
   async respond(params = {}) {
     const peer = await target(this, params);
     const nonce = params.randomId ?? params.random_id ?? randomId();
+    const topic = params.replyTo === this.id ? forumTopic(this) : undefined;
     const options = {
       ...params,
+      ...(topic !== undefined && {
+        replyTo: forumReply(this.id, topic),
+      }),
       parseMode: accountTextSettings(scope(this).client, params, true)
         .parseMode,
       randomId: nonce,
@@ -270,6 +275,7 @@ class AccountMessage extends AccountPeerView {
       peer,
       text: params.message,
       replyTo: params.replyTo,
+      topic,
       randomId: nonce,
       entities: options.entities,
     });

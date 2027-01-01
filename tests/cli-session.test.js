@@ -943,3 +943,91 @@ it('streams history and dialogs inside the authorized connection with backpressu
       assert.deepEqual(events, [7, 'closed', 'disconnected']);
     }
   }));
+
+it('binds native replies and edits to the original forum topic and sender', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const peer = { _: 'peerChannel', channel_id: 9n };
+    const header = {
+      _: 'messageReplyHeader',
+      forum_topic: true,
+      reply_to_msg_id: 3,
+    };
+    const source = {
+      ...original,
+      peer_id: peer,
+      reply_to: header,
+      from_id: { _: 'peerUser', user_id: 1n },
+    };
+    const sent = {
+      ...source,
+      id: 8,
+      message: 'answer',
+      out: true,
+      reply_to: { ...header, reply_to_msg_id: 7, reply_to_top_id: 3 },
+    };
+    const edit = { ...source, message: 'answer', out: true };
+    const writes = [];
+    const attempt = (command, result, before = source) =>
+      run(
+        [
+          command,
+          '--write',
+          '--chat',
+          '-1000000000009',
+          '--message',
+          '7',
+          '--text',
+          'answer',
+        ],
+        undefined,
+        nativeUser({
+          getInputEntity: async () => ({
+            _: 'inputPeerChannel',
+            channel_id: 9n,
+            access_hash: 11n,
+          }),
+          getMessages: async (_, { ids }) => [ids[0] === 7 ? before : result],
+          sendMessage: async (_, text, { replyTo }) => {
+            writes.push(replyTo);
+            return { _: 'updateShortSentMessage', id: 8, out: true };
+          },
+          editMessage: async () => {
+            writes.push('edit');
+            return {
+              _: 'updateShort',
+              update: { _: 'updateEditChannelMessage', message: result },
+            };
+          },
+        })
+      );
+    await attempt('reply', sent);
+    assert.deepEqual(writes[0], {
+      _: 'inputReplyToMessage',
+      reply_to_msg_id: 7,
+      top_msg_id: 3,
+    });
+    await attempt('edit', edit);
+    for (const [command, row] of [
+      ['reply', sent],
+      ['edit', edit],
+    ]) {
+      for (const patch of [
+        { reply_to: { ...row.reply_to, reply_to_top_id: 4 } },
+        { reply_to: { ...row.reply_to, forum_topic: false } },
+        { from_id: { _: 'peerChannel', channel_id: 1n } },
+        { from_id: { _: 'peerUser', user_id: 2n } },
+      ]) {
+        await assert.rejects(attempt(command, { ...row, ...patch }), {
+          type: 'MESSAGE_MISMATCH',
+        });
+      }
+    }
+    await assert.rejects(
+      attempt('reply', sent, {
+        ...source,
+        reply_to: { ...header, reply_to_top_id: 0 },
+      })
+    );
+    assert.equal(writes.length, 10);
+  }));
