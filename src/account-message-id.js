@@ -14,44 +14,76 @@ const exactPeerId = (id) =>
 export const samePeerId = (left, right) =>
   exactPeerId(left) && exactPeerId(right) && BigInt(left) === BigInt(right);
 
-export function peerId(peer) {
-  return (
-    peer?.user_id ??
-    peer?.userId ??
-    peer?.chat_id ??
-    peer?.chatId ??
-    peer?.channel_id ??
-    peer?.channelId ??
-    peer?.id ??
-    peer
-  );
+// MTProto shares numeric IDs across user, basic group and channel spaces.
+// A peer constructor must carry its own typed ID. Entity constructors
+// instead use the generic id field. Never prefer one conflicting alias.
+function kindOf(name) {
+  return typeof name === 'string'
+    ? name
+        .replace(/^(input)?peer/i, '')
+        .replace(/FromMessage$/i, '')
+        .toLowerCase()
+    : undefined;
 }
 
-// User, group and channel ID spaces overlap. Accept both SDK and TL spelling.
-function peerKind(peer) {
-  const tag = (peer?._ ?? peer?.className)
-    ?.replace(/^(input)?peer/i, '')
-    .replace(/FromMessage$/i, '')
-    .toLowerCase();
-  const kinds = ['user', 'chat', 'channel'].filter(
-    (name) =>
-      peer?.[`${name}_id`] !== undefined || peer?.[`${name}Id`] !== undefined
-  );
-  if (kinds.length > 1 || (tag && kinds.length && tag !== kinds[0])) {
-    return false;
+function typedPeer(peer, kind) {
+  let id;
+  for (const name of ['user', 'chat', 'channel']) {
+    for (const value of [peer[`${name}_id`], peer[`${name}Id`]]) {
+      if (value === undefined) {
+        continue;
+      }
+      if (
+        (kind && kind !== name) ||
+        !exactPeerId(value) ||
+        (id !== undefined && String(id) !== String(value))
+      ) {
+        return;
+      }
+      kind = name;
+      id = value;
+    }
   }
-  return tag ?? kinds[0];
+  return { id, kind };
+}
+
+function peerIdentity(peer) {
+  if (!peer || typeof peer !== 'object') {
+    return { id: peer };
+  }
+  const tag = peer._ ?? peer.className;
+  const kind = kindOf(tag);
+  if (
+    (tag !== undefined && !kind) ||
+    (peer.className !== undefined && kindOf(peer.className) !== kind)
+  ) {
+    return;
+  }
+  const typed = typedPeer(peer, kind);
+  if (!typed) {
+    return;
+  }
+  const { id } = typed;
+  if (id === undefined && /^(input)?peer/i.test(tag)) {
+    return;
+  }
+  if (id !== undefined && peer.id !== undefined && !samePeerId(id, peer.id)) {
+    return;
+  }
+  return { id: id ?? peer.id, kind: typed.kind };
+}
+
+export function peerId(peer) {
+  return peerIdentity(peer)?.id;
 }
 
 export function samePeer(a, b) {
-  const x = peerId(a);
-  const y = peerId(b);
-  if (!exactPeerId(x) || !exactPeerId(y) || String(x) !== String(y)) {
-    return false;
-  }
-  const left = peerKind(a);
-  const right = peerKind(b);
+  const left = peerIdentity(a);
+  const right = peerIdentity(b);
   return (
-    left !== false && right !== false && (!left || !right || left === right)
+    exactPeerId(left?.id) &&
+    exactPeerId(right?.id) &&
+    String(left.id) === String(right.id) &&
+    (!left.kind || !right.kind || left.kind === right.kind)
   );
 }

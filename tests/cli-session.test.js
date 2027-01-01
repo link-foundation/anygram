@@ -312,6 +312,44 @@ const nativeUser = (methods) => () => ({
   withConnection: (task) => task({ getMe: async () => signedIn, ...methods }),
 });
 
+it('checks resolved user lookup IDs, kinds and active names before output', () =>
+  setup(async ({ run }) => {
+    await run(importArgs, input(session.save()));
+    const user = { _: 'user', id: 9n, username: 'Target' };
+    const alias = { _: 'username', active: true, username: 'other' };
+    const lookup = async (chat, result) =>
+      (
+        await run(
+          ['lookup', '--chat', chat],
+          undefined,
+          nativeUser({
+            getInputEntity: async () => target,
+            getEntity: async (input) => {
+              assert.deepEqual(input, target);
+              return result;
+            },
+          })
+        )
+      ).value;
+    assert.deepEqual(await lookup('9', user), user);
+    assert.deepEqual(await lookup('@TARGET', user), user);
+    const named = { ...user, usernames: [alias] };
+    assert.deepEqual(await lookup('@Other', named), named);
+    for (const [chat, entity] of [
+      ['9', { ...user, id: 8n }],
+      ['9', { ...user, _: 'channel' }],
+      ['9', { ...user, _: 'userEmpty' }],
+      ['9', { ...user, deleted: true }],
+      ['9', { ...user, className: 'Channel' }],
+      ['9', { ...user, userId: 10n }],
+      ['9', { _: 'user', user_id: 9n }],
+      ['@Other', user],
+      ['@Other', { ...user, usernames: [{ ...alias, active: false }] }],
+    ]) {
+      await assert.rejects(lookup(chat, entity), { type: 'MESSAGE_MISMATCH' });
+    }
+  }));
+
 it('checks the exact message and peer before native account writes', () =>
   setup(async ({ run }) => {
     await run(importArgs, input(session.save()));
@@ -334,6 +372,8 @@ it('checks the exact message and peer before native account writes', () =>
         [{ ...original, peer_id: { _: 'peerUser', user_id: 10n } }],
         [{ ...original, peer_id: { _: 'peerChat', chat_id: 9n } }],
         [{ ...original, peer_id: 9n }],
+        [{ ...original, peer_id: { _: 'peerUser', user_id: 9n, userId: 10n } }],
+        [{ ...original, peer_id: { _: 'peerUser', id: 9n } }],
       ]) {
         await assert.rejects(
           run(

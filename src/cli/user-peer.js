@@ -125,6 +125,31 @@ async function history(client, o, chat, peer, signal) {
   return result;
 }
 
+function checkLookup(entity, peer, chat) {
+  requireMatch(
+    ['user', 'chat', 'channel'].includes(entity?._) &&
+      entity.id !== undefined &&
+      !entity.deleted &&
+      !entity.deactivated &&
+      samePeer(entity, peer)
+  );
+  if (chat.startsWith('@')) {
+    const name = chat.slice(1).toLowerCase();
+    const matches = (value) =>
+      typeof value === 'string' && value.toLowerCase() === name;
+    requireMatch(
+      matches(entity.username) ||
+        (Array.isArray(entity.usernames) &&
+          entity.usernames.some(
+            (row) =>
+              row?._ === 'username' &&
+              row.active === true &&
+              matches(row.username)
+          ))
+    );
+  }
+}
+
 export async function userAction(client, o, me, signal, act) {
   const chat = await resolve(client, o.chat, me, signal);
   const peer = identity(chat, me);
@@ -154,6 +179,9 @@ export async function userAction(client, o, me, signal, act) {
   const request = { ...o, chat, randomId: sending ? randomId() : undefined };
   const result = await act(client, request, signal);
   signal.throwIfAborted();
+  if (o.command === 'lookup') {
+    checkLookup(result, peer, o.chat);
+  }
   if (sending || o.command === 'edit') {
     await confirmWrite(client, request, peer, result, signal);
   }

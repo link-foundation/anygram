@@ -1,4 +1,4 @@
-import { samePeer } from './account-message-id.js';
+import { peerId, samePeer } from './account-message-id.js';
 import { TelegramError } from './errors.js';
 import { broadcastId, positive } from './telegram-id.js';
 
@@ -69,7 +69,11 @@ export function identity(input, me) {
   const kind = /^inputPeer(User|Chat|Channel)(?:FromMessage)?$/.exec(
     input?._
   )?.[1];
-  requireMatch(kind && positive(String(input[`${kind.toLowerCase()}_id`])));
+  requireMatch(
+    kind &&
+      peerId(input) !== undefined &&
+      positive(String(input[`${kind.toLowerCase()}_id`]))
+  );
   return input;
 }
 
