@@ -22,6 +22,13 @@ impl Client {
             bot.root = url.trim_end_matches('/').into();
             return Self::Native(bot);
         }
+        if route == "adapter" {
+            return Self::Adapter(
+                Teloxide::new("1:fixture".into())
+                    .unwrap()
+                    .with_api_url(url.parse().unwrap()),
+            );
+        }
         let http = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -31,7 +38,6 @@ impl Client {
         let sdk =
             teloxide_core::Bot::with_client("1:fixture", http).set_api_url(url.parse().unwrap());
         match route {
-            "adapter" => Self::Adapter(Teloxide(sdk)),
             "original" => Self::Original(sdk),
             _ => panic!("unexpected route"),
         }

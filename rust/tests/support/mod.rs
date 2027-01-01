@@ -9,11 +9,33 @@ pub fn serve(
     sequence: Vec<usize>,
     flood_status: bool,
 ) -> (String, thread::JoinHandle<()>) {
+    serve_responses(
+        corpus,
+        sequence
+            .into_iter()
+            .map(move |i| {
+                (
+                    i,
+                    if flood_status && i == 1 {
+                        "429 Too Many Requests"
+                    } else {
+                        "200 OK"
+                    },
+                )
+            })
+            .collect(),
+    )
+}
+
+pub fn serve_responses(
+    corpus: &'static str,
+    sequence: Vec<(usize, &'static str)>,
+) -> (String, thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/", listener.local_addr().unwrap());
     let host = thread::spawn(move || {
         let rows: Vec<serde_json::Value> = serde_json::from_str(corpus).unwrap();
-        for index in sequence {
+        for (index, status) in sequence {
             let body = rows[index].to_string();
             let (mut socket, _) = listener.accept().unwrap();
             socket
@@ -44,11 +66,6 @@ pub fn serve(
                 assert_eq!(request["text"], "🙂");
                 assert_eq!(request["chat_id"], -1001234567890i64);
             }
-            let status = if flood_status && index == 1 {
-                "429 Too Many Requests"
-            } else {
-                "200 OK"
-            };
             write!(socket,"HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",body.len(),body).unwrap();
         }
     });

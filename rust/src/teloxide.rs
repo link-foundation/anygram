@@ -9,6 +9,8 @@ use teloxide_core::{
     Bot, RequestError,
 };
 
+/// Use [Teloxide::new] for guarded transport. With a caller-supplied `Bot`,
+/// its HTTP redirect and retry policies remain the caller's responsibility.
 pub struct Teloxide(pub Bot);
 
 pub(crate) fn failure(error: RequestError) -> Error {
@@ -24,6 +26,20 @@ pub(crate) fn failure(error: RequestError) -> Error {
 }
 
 impl Teloxide {
+    /// Reject redirects before teloxide can parse a redirect body as a receipt.
+    pub fn new(token: String) -> Result<Self, Error> {
+        let redirects = reqwest::redirect::Policy::custom(|attempt| {
+            attempt.error("unexpected Bot API redirect")
+        });
+        let http = crate::Bot::http_client(&token, redirects)?;
+        Ok(Self(Bot::with_client(token, http)))
+    }
+
+    /// Select the trusted Bot API server before making any requests.
+    pub fn with_api_url(self, url: reqwest::Url) -> Self {
+        Self(self.0.set_api_url(url))
+    }
+
     pub async fn get_me(&mut self) -> Result<Me, Error> {
         let me = self.0.get_me().await.map_err(failure)?;
         if !me.is_bot

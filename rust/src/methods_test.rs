@@ -16,15 +16,11 @@ impl Client {
         let root = format!("http://{}", listener.local_addr().unwrap());
         #[cfg(feature = "teloxide")]
         if sdk {
-            let http = reqwest::Client::builder()
-                .no_proxy()
-                .redirect(reqwest::redirect::Policy::none())
-                .timeout(Duration::from_secs(5))
-                .build()
-                .unwrap();
-            let bot = teloxide_core::Bot::with_client("1:fixture", http)
-                .set_api_url(root.parse().unwrap());
-            return Self::Sdk(crate::teloxide::Teloxide(bot));
+            return Self::Sdk(
+                crate::teloxide::Teloxide::new("1:fixture".into())
+                    .unwrap()
+                    .with_api_url(root.parse().unwrap()),
+            );
         }
         assert!(!sdk);
         let mut bot = Bot::new("1:fixture".into()).unwrap();

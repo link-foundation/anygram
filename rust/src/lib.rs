@@ -247,6 +247,18 @@ pub struct Bot {
 
 impl Bot {
     pub fn new(token: String) -> Result<Self, Error> {
+        let http = Self::http_client(&token, reqwest::redirect::Policy::none())?;
+        Ok(Self {
+            http,
+            token,
+            root: "https://api.telegram.org".into(),
+        })
+    }
+
+    fn http_client(
+        token: &str,
+        redirects: reqwest::redirect::Policy,
+    ) -> Result<reqwest::Client, Error> {
         let (id, key) = token.split_once(':').ok_or(Error::Invalid)?;
         if id.is_empty()
             || key.is_empty()
@@ -257,18 +269,15 @@ impl Bot {
         {
             return Err(Error::Invalid);
         }
-        let http = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
+        reqwest::Client::builder()
+            .redirect(redirects)
+            .retry(reqwest::retry::never())
             .no_proxy()
             .timeout(Duration::from_secs(60))
             .build()
-            .map_err(|_| Error::Transport)?;
-        Ok(Self {
-            http,
-            token,
-            root: "https://api.telegram.org".into(),
-        })
+            .map_err(|_| Error::Transport)
     }
+
     pub async fn call(&mut self, method: &str, params: Value) -> Result<Value, Error> {
         self.request(method, params.into()).await
     }

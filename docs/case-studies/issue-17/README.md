@@ -92,6 +92,12 @@ The [Rust sample](bot-measurements.lino) comes from [the Linux CI job at 987a149
 
 Each route made exactly 24 requests and returned seven seconds of retry guidance. Direct teloxide-core returned a typed message for the wrong destination. Both Anygram clients rejected it. The fixture measures receipt checks under simulated responses. It cannot measure missed updates, Telegram network latency or production throughput.
 
+### Redirect and refusal evidence
+
+At 9c078b7, a synthetic HTTP 307 carrying a Bot API 429 body looked like a safe refusal in all four native clients. [Envelope tests](../../../contracts/envelopes.json) now require HTTP 200 or a matching client error for that classification. A mismatched, partial or redirected reply leaves the write uncertain. A server error can carry a delay without authorizing a retry.
+
+At 396b8e0, [aiogram 3.34.0](../../../python/test_aiogram.py) repeated both plain and named writes on a loopback 307. [PTB 22.8](../../../python/test_ptb.py) repeated requests when configured to follow redirects. The stock aiogram path now posts once even if middleware retries. PTB rejects redirect-enabled pools before dispatch. At 91da13f the [teloxide-core 0.13.0 fixture](../../../rust/tests/teloxide.rs) reproduced the same problem using a caller-supplied reqwest 0.12.28 client with default redirects. The guarded constructor rejects 307 and 308 redirects even with a success body and accepts a subsequent independent send. Caller-supplied transports still require separate review. Teloxide discards the original status in some paths, so full envelope equivalence remains unverified.
+
 ### Unknown Bot API fields
 
 At c188f99, a raw update with an extension containing 9007199254740993 arrived as 9007199254740992 through the JS client and four webhook adapters. The standard decoder rounded the integer before the handler ran. JS and Go also accepted invalid UTF-8 inside an otherwise successful result. Python accepted NaN and auto-detected UTF-16. Reproduce using [the JS wire cases](../../../tests/bot-json.test.js), TestWireIntegers in Go, test_wire_integers in Python and wire_integers in Rust. Check strict UTF-8 decoding, original integer digits, malformed keys and refusal of already rounded middleware input. The [client guide](../../portable.md#native-bot-api-calls) describes the representations. SDKs that decode the response before returning control need separate checks.

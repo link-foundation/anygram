@@ -10,13 +10,9 @@ async fn telegram_http() {
         vec![0, 1, 2, 3, 4, 5, 6, 7, 2, 4],
         false,
     );
-    let http = reqwest::Client::builder()
-        .no_proxy()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()
-        .unwrap();
-    let bot = teloxide_core::Bot::with_client("1:fixture", http).set_api_url(url.parse().unwrap());
-    let mut adapter = Teloxide(bot);
+    let mut adapter = Teloxide::new("1:fixture".into())
+        .unwrap()
+        .with_api_url(url.parse().unwrap());
     assert_eq!(
         adapter
             .send_message(-1001234567890, "🙂")
@@ -70,5 +66,47 @@ async fn telegram_http() {
         .await
         .unwrap();
     assert_eq!(changed.text(), Some("different"));
+    host.join().unwrap();
+}
+
+#[tokio::test]
+async fn redirect_is_an_uncertain_write() {
+    // Every row has a valid success body. Only the explicit third call
+    // should receive a successful response.
+    let (url, host) = support::serve_responses(
+        include_str!("bot-wire.json"),
+        vec![
+            (
+                0,
+                "307 Temporary Redirect\r\nLocation: /bot1:fixture/sendMessage",
+            ),
+            (
+                0,
+                "308 Permanent Redirect\r\nLocation: /bot1:fixture/sendMessage",
+            ),
+            (0, "200 OK"),
+        ],
+    );
+    let mut adapter = Teloxide::new("1:fixture".into())
+        .unwrap()
+        .with_api_url(url.parse().unwrap());
+    let first = adapter.send_message(-1001234567890, "🙂").await;
+    assert!(matches!(first, Err(anygram::Error::Transport)));
+    let named = adapter
+        .methods()
+        .send_message(serde_json::json!({
+            "chat_id": -1001234567890i64, "text": "🙂"
+        }))
+        .await;
+    assert!(matches!(named, Err(anygram::Error::Transport)));
+    assert_eq!(
+        adapter
+            .send_message(-1001234567890, "🙂")
+            .await
+            .unwrap()
+            .id
+            .0,
+        7
+    );
     host.join().unwrap();
 }
